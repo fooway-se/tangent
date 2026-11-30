@@ -52,7 +52,7 @@ The workspace sidebar is the main way to move between areas.
 | Roadmap | Milestones across accessible projects with progress and deadline signals. Internal team only. |
 | My Work | Inbox updates and open issues assigned to you. |
 | Scratchpad | One private quick note that saves when closed. |
-| Lounge | Workspace-wide off-topic conversation for internal team members. |
+| Lounge | Workspace-wide General chat, project channel links, and one-to-one direct messages for internal team members. |
 | Workspace admin | For admins: members, invitations, coding agents, and workspaces. |
 
 Open **Scratchpad** from workspace navigation, choose **Open Scratchpad** in the command palette, or press **g**, then **q**. Type a thought; close Scratchpad to save the note. It stays private to you in the current workspace.
@@ -72,7 +72,9 @@ Project chat keeps team conversation close to the work. Select a project to open
 - Type `@` followed by a member name to mention someone. Select the matching suggestion to insert the mention and notify that person.
 - The small presence indicator shows that another authorized viewer is active. It does not show names or a count. While the project chat is hidden (`b`), the indicator moves to the right end of the top bar so you can still see it.
 - Select a chat message and create an issue from it when the message describes work to track. The issue keeps a link back to the source thread.
-- Use the Lounge for workspace-wide off-topic conversation. It is internal and is not part of the client portal.
+- Use the Lounge for workspace-wide conversation. **General** is the shared team chat; the **Direct messages** area holds private one-to-one conversations. Select **New direct message** and choose a teammate to start one, or select a name in the DM list to reopen a conversation. DMs are internal and are not part of the client portal.
+- Reply to a message in a DM with its **Reply** button or select the message and press **r**. Replies stay in that conversation, can be nested, and follow the same 32-message thread limit as other chats. Use **Cancel reply** or press **Esc** to clear the selected parent.
+- In a focused chat, use **j/k** or **Up/Down** to move through messages, **Home/End** to jump to either end, **PageUp/PageDown** to move by a screen, and **Enter** to focus the composer.
 
 > **Guest conversations:** Guests write through the client portal. Their comments and replies in guest-visible threads are shown there; unrelated internal project chat stays private.
 
@@ -225,10 +227,13 @@ Keyboard shortcuts vary by view and pause while you type. In a member workspace,
 | e | Edit the selected issue. |
 | s | Open the selected issue's status picker. |
 | j/k or Up/Down | Move through the focused list or messages. |
+| Home / End | Move to the first or last focused message. |
+| PageUp / PageDown | Move through focused messages by a screen. |
+| Enter | Focus the composer when a chat message is selected. |
 | Shift+Enter | Insert a new line in chat, discussion, or a description. |
 | Esc | Close a dialog or leave the current field/view according to context. |
 
-When a chat or discussion message is selected, **r** starts a reply. When a chat message is selected, **i** can create an issue from it. The selected item and current focus determine which shortcut is available.
+When a chat or discussion message is selected, **r** starts a reply, including in Lounge DMs. When a project chat message is selected, **i** can create an issue from it. The selected item and current focus determine which shortcut is available.
 
 ## 11. A simple team workflow
 

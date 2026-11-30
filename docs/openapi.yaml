@@ -1030,7 +1030,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
     post:
       summary: Send a one-to-one Lounge direct message
-      description: Creates the private conversation on its first message and reuses it for later messages in either direction. Both users must be active admins or developers in the current workspace. Direct messages do not support threads or create project inbox events.
+      description: Creates the private conversation on its first message and reuses it for later messages in either direction. Both users must be active admins or developers in the current workspace. An optional parent_id replies to a message in this conversation; replies support nested threads up to the shared depth limit. Direct messages do not create project inbox events.
       parameters:
         - name: userId
           in: path
@@ -1046,6 +1046,7 @@ paths:
               required: [body]
               properties:
                 body: { type: string, minLength: 1, maxLength: 10000 }
+                parent_id: { type: integer, minimum: 1 }
       responses:
         '201':
           description: Direct message created.

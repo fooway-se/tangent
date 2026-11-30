@@ -19,7 +19,7 @@ import { initMilestoneUi } from './milestone-ui-e57eec3c5764.js';
 import { initLoungePresence } from './lounge-presence-d038552d25b4.js';
 import { initLoungeChatUi } from './lounge-chat-ui-b416cde07d46.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui-88dc4f5ceccc.js';
-import { initLoungeDmUi } from './lounge-dm-ui-20363f0d16bb.js';
+import { initLoungeDmUi } from './lounge-dm-ui-64a77dc5af73.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui-3a8325344a71.js';
 import { parseEmailNotificationLink } from './email-notification-links-72413b315b73.js';
 import { applyPresenceState } from './presence-indicator-5e1c76e720b6.js';
@@ -678,6 +678,7 @@ loungeDmUi = initLoungeDmUi({
         loungeProjectChannelPanel.replaceChildren();
         loungeChannelsUi.selectDirectMessage();
     },
+    selectMessage: (id, focus) => selectChatMessage(id, focus),
     onUnauthorized: () => showSignedOut(),
     report,
 });
@@ -1239,8 +1240,6 @@ function toggleProjectChat() {
     setProjectChatVisible(!projectChatVisible);
 }
 function replyToSelectedChatMessage() {
-    if (loungeDmUi?.hasActiveConversation())
-        return;
     if (selectedChatMessageId === null || selectedChatMessageId <= 0)
         return;
     const message = activeChatMessagesById().get(selectedChatMessageId);
@@ -1248,6 +1247,8 @@ function replyToSelectedChatMessage() {
         return;
     if (isProjectChatActive())
         projectChatUi.setReplyParent(message);
+    else if (loungeDmUi?.hasActiveConversation())
+        loungeDmUi.setReplyParent(message);
     else
         loungeChatUi.setReplyParent(message);
 }
@@ -1347,7 +1348,8 @@ function shortcutContext(target) {
             || (!projectView.hidden && (!issueDetailView.hidden || !issueDetailEditForm.hidden
                 || issueQuickAddEscapePending || projectChatUi.hasReplyParent()))
             || (isProjectChatActive() && projectChatUi.hasReplyParent())
-            || (!isProjectChatActive() && !loungeView.hidden && loungeChatUi.hasReplyParent())
+            || (!isProjectChatActive() && !loungeView.hidden
+                && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent()))
             || (!projectsView.hidden && !projectFormPanel.hidden)
             || !projectView.hidden || !roadmapView.hidden || !inboxView.hidden || !loungeView.hidden || !adminView.hidden)),
     };
@@ -1706,8 +1708,12 @@ function dismissCurrentView() {
         && (issueQuickAddEscapePending || issueForm.classList.contains('is-active'))) {
         cancelIssueQuickAdd();
     }
-    else if (!workspacePanel.hidden && !isProjectChatActive() && !loungeView.hidden && loungeChatUi.hasReplyParent()) {
-        loungeChatUi.clearReplyParent();
+    else if (!workspacePanel.hidden && !isProjectChatActive() && !loungeView.hidden
+        && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent())) {
+        if (loungeDmUi?.hasActiveConversation())
+            loungeDmUi.clearReplyParent();
+        else
+            loungeChatUi.clearReplyParent();
     }
     else if (!workspacePanel.hidden && isProjectChatActive() && projectChatUi.hasReplyParent()) {
         projectChatUi.clearReplyParent();

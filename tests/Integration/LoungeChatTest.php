@@ -304,6 +304,90 @@ final class LoungeChatTest extends ApiTestCase
         self::assertSame(['Second'], array_column($incremental->body['messages'], 'body'));
     }
 
+    public function testDirectMessagesSupportRepliesScopedToTheirConversation(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $developer = $this->login($this->developerEmail);
+        $otherId = $this->createInternalMember('Another developer', 'another-dm@example.test');
+
+        $root = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $this->developerId . '/messages',
+            $admin['cookie'],
+            ['body' => 'Can you review this?'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $root->status, json_encode($root->body));
+        $rootId = $root->body['message']['id'];
+        self::assertNull($root->body['message']['parent_id']);
+
+        $reply = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $this->adminId . '/messages',
+            $developer['cookie'],
+            ['body' => 'Yes, I will.', 'parent_id' => $rootId],
+            $developer['csrf'],
+        );
+        self::assertSame(201, $reply->status, json_encode($reply->body));
+        self::assertSame($rootId, $reply->body['message']['parent_id']);
+
+        $nestedReply = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $this->developerId . '/messages',
+            $admin['cookie'],
+            ['body' => 'Thanks!', 'parent_id' => $reply->body['message']['id']],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $nestedReply->status, json_encode($nestedReply->body));
+        self::assertSame($reply->body['message']['id'], $nestedReply->body['message']['parent_id']);
+
+        $history = $this->cookieRequest(
+            'GET',
+            '/api/v1/lounge/dms/' . $this->developerId . '/messages?since=0',
+            $admin['cookie'],
+        );
+        self::assertSame(200, $history->status, json_encode($history->body));
+        self::assertSame([null, $rootId, $reply->body['message']['id']], array_column($history->body['messages'], 'parent_id'));
+        self::assertSame(1, $history->body['messages'][0]['reply_count']);
+        self::assertSame($reply->body['message']['id'], $history->body['messages'][0]['first_reply_id']);
+        self::assertSame('Admin', $history->body['messages'][1]['parent_author_name']);
+        self::assertSame('Can you review this?', $history->body['messages'][1]['parent_body']);
+
+        $otherRoot = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $otherId . '/messages',
+            $admin['cookie'],
+            ['body' => 'A different conversation'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $otherRoot->status, json_encode($otherRoot->body));
+        $foreignParent = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $otherId . '/messages',
+            $admin['cookie'],
+            ['body' => 'This must not be attached elsewhere', 'parent_id' => $rootId],
+            $admin['csrf'],
+        );
+        self::assertSame(404, $foreignParent->status, json_encode($foreignParent->body));
+
+        $generalMessage = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/messages',
+            $admin['cookie'],
+            ['body' => 'General message'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $generalMessage->status, json_encode($generalMessage->body));
+        $generalParent = $this->cookieRequest(
+            'POST',
+            '/api/v1/lounge/dms/' . $otherId . '/messages',
+            $admin['cookie'],
+            ['body' => 'Wrong channel', 'parent_id' => $generalMessage->body['message']['id']],
+            $admin['csrf'],
+        );
+        self::assertSame(404, $generalParent->status, json_encode($generalParent->body));
+    }
+
     public function testLoungeRepliesSupportNestedThreadsUpToTheSharedDepthLimit(): void
     {
         $admin = $this->login($this->adminEmail);

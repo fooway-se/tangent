@@ -33,12 +33,23 @@ class FakeElement extends EventTarget {
       this.children.push(child);
     }
   }
+  insertBefore(child, before) {
+    if (before === null || !this.children.includes(before)) {
+      this.append(child);
+      return child;
+    }
+    child.parentElement = this;
+    this.children.splice(this.children.indexOf(before), 0, child);
+    return child;
+  }
   replaceChildren(...children) {
     for (const child of this.children) child.parentElement = null;
     this.children = [];
     this.append(...children);
   }
   matches(selector) {
+    const messageMatch = selector.match(/^\.chat-message\[data-message-id="(\d+)"\]$/);
+    if (messageMatch !== null) return this.className.split(' ').includes('chat-message') && this.dataset.messageId === messageMatch[1];
     if (selector.startsWith('.')) return this.className.split(' ').includes(selector.slice(1));
     if (selector === 'button[data-user-id]') return this.tagName === 'button' && this.dataset.userId !== undefined;
     return this.tagName === selector;
@@ -118,7 +129,12 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
     author_name: 'Admin',
     body: 'Private note',
     created_at: '2026-11-30T09:00:00Z',
+    reply_count: 0,
+    first_reply_id: null,
   };
+  let nextMessageId = 4;
+  const postedMessages = [];
+  const selectedMessages = [];
   const ui = initLoungeDmUi({
     links,
     emptyState,
@@ -135,6 +151,7 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
     avatarInitials: (name) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase(),
     compactMessage: (body) => body.replace(/\s+/g, ' ').trim(),
     onSelected() {},
+    selectMessage(id, focus) { selectedMessages.push({ id, focus }); },
     onUnauthorized() { assert.fail('unexpected unauthorized response'); },
     report(messageText) { assert.fail(messageText); },
     storage: {
@@ -152,8 +169,23 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
         ] };
       }
       if (path === '/lounge/dms/12/messages' && init.method === 'POST') {
-        conversations = [{ user_id: 12, name: 'Developer', last_message: message.body, last_message_at: message.created_at }];
-        return { message };
+        const input = JSON.parse(init.body);
+        postedMessages.push(input);
+        const sentMessage = postedMessages.length === 1 ? message : {
+          id: nextMessageId++,
+          channel_id: 9,
+          parent_id: input.parent_id ?? null,
+          author_id: 11,
+          author_name: 'Admin',
+          parent_author_name: input.parent_id === message.id ? message.author_name : null,
+          parent_body: input.parent_id === message.id ? message.body : null,
+          body: input.body,
+          created_at: '2026-11-30T09:01:00Z',
+          reply_count: 0,
+          first_reply_id: null,
+        };
+        conversations = [{ user_id: 12, name: 'Developer', last_message: sentMessage.body, last_message_at: sentMessage.created_at }];
+        return { message: sentMessage };
       }
       assert.fail(`unexpected request ${path}`);
     },
@@ -206,12 +238,36 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
     init: { method: 'POST', body: JSON.stringify({ body: 'Private note' }) },
   });
   assert.equal(panel.querySelector('.chat-message-body').textContent, 'Private note');
+  const rootMessage = panel.querySelector('.chat-message');
+  assert.equal(rootMessage.getAttribute('aria-keyshortcuts'), 'j k ArrowUp ArrowDown Home End PageUp PageDown Enter r');
+  rootMessage.dispatchEvent(new Event('focusin'));
+  assert.deepEqual(selectedMessages, [{ id: 3, focus: false }]);
+  const replyButton = rootMessage.querySelector('.chat-reply-button');
+  assert.equal(replyButton.textContent, 'Reply');
+  replyButton.dispatchEvent(new Event('click'));
+  assert.equal(panel.querySelector('.chat-reply-hint').hidden, false);
+  assert.equal(panel.querySelector('.chat-reply-hint').textContent, 'Replying to Admin: Private note');
+  form.querySelector('.chat-composer-actions').querySelector('button').dispatchEvent(new Event('click'));
+  assert.equal(panel.querySelector('.chat-reply-hint').hidden, true);
+  replyButton.dispatchEvent(new Event('click'));
+  assert.equal(panel.querySelector('.chat-reply-hint').hidden, false);
+  composer.value = 'Follow-up';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await flush();
+  assert.deepEqual(postedMessages, [
+    { body: 'Private note' },
+    { body: 'Follow-up', parent_id: 3 },
+  ]);
+  assert.equal(panel.querySelector('.chat-reply-hint').hidden, true);
+  assert.equal(panel.querySelectorAll('.chat-message').length, 2);
+  assert.equal(panel.querySelector('.chat-reply-context').textContent, '↳ Admin: Private note');
+  assert.equal(rootMessage.querySelector('.chat-message-reply-count').textContent, '1 reply');
   const conversationLink = links.querySelector('button[data-user-id]');
   assert.equal(conversationLink.className, 'chat-message lounge-dm-link');
   assert.equal(conversationLink.querySelector('.chat-message-avatar').textContent, 'D');
   assert.equal(conversationLink.querySelector('.chat-message-author').querySelector('strong').textContent, 'Developer');
-  assert.equal(conversationLink.querySelector('.chat-message-time').dateTime, message.created_at);
-  assert.equal(conversationLink.querySelector('.chat-message-body').textContent, 'Private note');
+  assert.equal(conversationLink.querySelector('.chat-message-time').dateTime, '2026-11-30T09:01:00Z');
+  assert.equal(conversationLink.querySelector('.chat-message-body').textContent, 'Follow-up');
   assert.equal(conversationLink.querySelector('.chat-message-body').hidden, false);
 
   previewToggle.checked = false;

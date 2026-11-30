@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-6793872e540c.js",
-      "sha256": "6793872e540cf51d2fa93ad779d197579adc9c0476a0cb5d5f2e58f8cd10fd04"
+      "file": "app-fbbe5b4c1223.js",
+      "sha256": "fbbe5b4c12235ddc829181fa7507f39bed0245323945261d02df70e5fbc5c9c5"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -193,8 +193,8 @@
       "sha256": "b416cde07d46e4d849eb90146962a0d889b77e7355d30c95f60e9f2746f37aa8"
     },
     "lounge-dm-ui.js": {
-      "file": "lounge-dm-ui-20363f0d16bb.js",
-      "sha256": "20363f0d16bba335ed96508541095be2e9a786420e95b92b498102b87712d4ad"
+      "file": "lounge-dm-ui-64a77dc5af73.js",
+      "sha256": "64a77dc5af7370df7c645efe7f4880516cc6ea7360323e1f1c118ed79d4f07e6"
     },
     "lounge-presence.js": {
       "file": "lounge-presence-d038552d25b4.js",

@@ -763,6 +763,7 @@ loungeDmUi = initLoungeDmUi({
     loungeProjectChannelPanel.replaceChildren();
     loungeChannelsUi.selectDirectMessage();
   },
+  selectMessage: (id, focus) => selectChatMessage(id, focus),
   onUnauthorized: () => showSignedOut(),
   report,
 });
@@ -1341,11 +1342,11 @@ function toggleProjectChat(): void {
 }
 
 function replyToSelectedChatMessage(): void {
-  if (loungeDmUi?.hasActiveConversation()) return;
   if (selectedChatMessageId === null || selectedChatMessageId <= 0) return;
   const message = activeChatMessagesById().get(selectedChatMessageId);
   if (message === undefined) return;
   if (isProjectChatActive()) projectChatUi.setReplyParent(message);
+  else if (loungeDmUi?.hasActiveConversation()) loungeDmUi.setReplyParent(message);
   else loungeChatUi.setReplyParent(message);
 }
 
@@ -1444,7 +1445,8 @@ function shortcutContext(target: EventTarget | null) {
       || (!projectView.hidden && (!issueDetailView.hidden || !issueDetailEditForm.hidden
         || issueQuickAddEscapePending || projectChatUi.hasReplyParent()))
       || (isProjectChatActive() && projectChatUi.hasReplyParent())
-      || (!isProjectChatActive() && !loungeView.hidden && loungeChatUi.hasReplyParent())
+      || (!isProjectChatActive() && !loungeView.hidden
+        && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent()))
       || (!projectsView.hidden && !projectFormPanel.hidden)
       || !projectView.hidden || !roadmapView.hidden || !inboxView.hidden || !loungeView.hidden || !adminView.hidden
     )),
@@ -1780,8 +1782,10 @@ function dismissCurrentView(): void {
   } else if (!workspacePanel.hidden && !projectView.hidden
     && (issueQuickAddEscapePending || issueForm.classList.contains('is-active'))) {
     cancelIssueQuickAdd();
-  } else if (!workspacePanel.hidden && !isProjectChatActive() && !loungeView.hidden && loungeChatUi.hasReplyParent()) {
-    loungeChatUi.clearReplyParent();
+  } else if (!workspacePanel.hidden && !isProjectChatActive() && !loungeView.hidden
+    && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent())) {
+    if (loungeDmUi?.hasActiveConversation()) loungeDmUi.clearReplyParent();
+    else loungeChatUi.clearReplyParent();
   } else if (!workspacePanel.hidden && isProjectChatActive() && projectChatUi.hasReplyParent()) {
     projectChatUi.clearReplyParent();
   } else if (!workspacePanel.hidden && (!projectView.hidden || !inboxView.hidden || !adminView.hidden)) {

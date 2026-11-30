@@ -26,6 +26,9 @@ export interface LoungeDmUiController {
   messagesById(): Map<number, ChatMessage>;
   focusComposer(): void;
   isComposer(target: EventTarget | null): boolean;
+  setReplyParent(message: ChatMessage): void;
+  hasReplyParent(): boolean;
+  clearReplyParent(): void;
   setFollowLatest(value: boolean): void;
   dispose(): void;
 }
@@ -46,6 +49,7 @@ export function initLoungeDmUi(options: {
   avatarInitials: (name: string) => string;
   compactMessage: (body: string) => string;
   onSelected: () => void;
+  selectMessage: (id: number, focus?: boolean) => void;
   onUnauthorized: () => void;
   report: (message: string, isError?: boolean) => void;
   request?: typeof api;
@@ -61,6 +65,8 @@ export function initLoungeDmUi(options: {
   let recipient: LoungeDmMember | null = null;
   let messageList: HTMLElement | null = null;
   let composer: HTMLTextAreaElement | null = null;
+  let replyHint: HTMLElement | null = null;
+  let cancelReply: HTMLButtonElement | null = null;
   let sendButton: HTMLButtonElement | null = null;
   let panelListeners: AbortController | null = null;
   let pollTimer: number | null = null;
@@ -68,6 +74,7 @@ export function initLoungeDmUi(options: {
   let latestMessageId = 0;
   let followLatest = true;
   let showMessagePreviews = true;
+  let replyParent: { id: number; name: string; body: string } | null = null;
   let members: LoungeDmMember[] = [];
   const messages = new Map<number, ChatMessage>();
 
@@ -245,24 +252,153 @@ export function initLoungeDmUi(options: {
     const item = doc.createElement('article');
     item.className = 'chat-message';
     item.dataset.messageId = String(message.id);
+    item.tabIndex = -1;
+    item.setAttribute('aria-keyshortcuts', 'j k ArrowUp ArrowDown Home End PageUp PageDown Enter r');
+    item.addEventListener('focusin', () => options.selectMessage(message.id, false));
+    item.addEventListener('click', (event) => {
+      if (!(event.target instanceof HTMLElement) || event.target.closest('button') === null) {
+        options.selectMessage(message.id);
+      }
+    });
+    if (message.parent_id !== null) {
+      const parent = messages.get(message.parent_id);
+      if (parent !== undefined) updateMessageReplyCount(parent);
+    }
     const heading = doc.createElement('div');
     heading.className = 'chat-message-heading';
+    const avatar = doc.createElement('span');
+    avatar.className = 'chat-message-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = options.avatarInitials(message.author_name);
+    const authorDetails = doc.createElement('span');
+    authorDetails.className = 'chat-message-author';
     const author = doc.createElement('strong');
-    author.className = 'chat-message-author';
     author.textContent = message.author_name;
     const time = doc.createElement('time');
     time.className = 'chat-message-time';
     time.dateTime = message.created_at;
     time.textContent = formatChatTimestamp(message.created_at);
-    heading.append(author, time);
+    authorDetails.append(author, time);
+    const actions = doc.createElement('div');
+    actions.className = 'chat-message-actions';
+    const reply = doc.createElement('button');
+    reply.className = 'button button-quiet chat-reply-button';
+    reply.type = 'button';
+    reply.textContent = 'Reply';
+    reply.setAttribute('aria-label', `Reply to ${message.author_name}`);
+    reply.addEventListener('click', () => {
+      options.selectMessage(message.id, false);
+      setReplyParent(message);
+    });
+    actions.append(reply);
+    heading.append(avatar, authorDetails, actions);
     const body = doc.createElement('p');
     body.className = 'chat-message-body';
     body.textContent = message.body;
-    item.append(heading, body);
-    messageList.append(item);
+    item.append(heading);
+    if (message.parent_id !== null) {
+      const parentMessage = messages.get(message.parent_id);
+      const parentAuthor = message.parent_author_name ?? parentMessage?.author_name ?? null;
+      const parentBody = message.parent_body ?? parentMessage?.body ?? null;
+      const parentExcerpt = parentBody === null ? '' : options.compactMessage(parentBody);
+      const parentLabel = parentAuthor === null
+        ? parentExcerpt || `Message #${message.parent_id}`
+        : parentExcerpt === '' ? parentAuthor : `${parentAuthor}: ${parentExcerpt}`;
+      const context = doc.createElement('button');
+      context.className = 'chat-reply-context';
+      context.type = 'button';
+      context.textContent = `↳ ${parentLabel}`;
+      context.title = `Reply to ${parentLabel}`;
+      context.setAttribute('aria-label', `Jump to message #${message.parent_id}: ${parentLabel}`);
+      context.addEventListener('click', () => { void focusMessageById(message.parent_id!); });
+      item.append(context);
+    }
+    item.append(body);
+    const followingMessage = Array.from(messageList.children).find((child) => {
+      const existingId = Number((child as HTMLElement).dataset.messageId);
+      return Number.isFinite(existingId) && existingId > message.id;
+    });
+    messageList.insertBefore(item, followingMessage ?? null);
+    updateMessageReplyCount(message);
     const empty = messageList.querySelector<HTMLElement>('.lounge-dm-history-empty');
     if (empty !== null) empty.hidden = true;
     if (followLatest) messageList.scrollTop = messageList.scrollHeight;
+  }
+
+  function updateMessageReplyCount(message: ChatMessage): void {
+    const item = messageList?.querySelector<HTMLElement>(`.chat-message[data-message-id="${message.id}"]`);
+    if (item === null || item === undefined) return;
+    const replies = Array.from(messages.values()).filter((candidate) => candidate.parent_id === message.id);
+    const replyCount = Math.max(message.reply_count ?? 0, replies.length);
+    const loadedFirstReplyId = replies.reduce<number | null>((firstId, reply) =>
+      firstId === null || reply.id < firstId ? reply.id : firstId, null);
+    const firstReplyId = message.first_reply_id === null || message.first_reply_id === undefined
+      ? loadedFirstReplyId
+      : loadedFirstReplyId === null ? message.first_reply_id : Math.min(message.first_reply_id, loadedFirstReplyId);
+    message.reply_count = replyCount;
+    message.first_reply_id = firstReplyId;
+    const existing = item.querySelector<HTMLButtonElement>('.chat-message-reply-count');
+    if (replyCount === 0 || firstReplyId === null) {
+      existing?.remove();
+      return;
+    }
+    const button = existing ?? doc.createElement('button');
+    button.className = 'chat-message-reply-count';
+    button.type = 'button';
+    button.dataset.firstReplyId = String(firstReplyId);
+    const label = `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
+    button.textContent = label;
+    button.title = `Show ${label} to ${message.author_name}'s message`;
+    button.setAttribute('aria-label', `Jump to the first of ${label} to ${message.author_name}'s message`);
+    if (existing === null) {
+      button.addEventListener('click', () => {
+        const targetId = Number(button.dataset.firstReplyId);
+        if (Number.isSafeInteger(targetId)) void focusMessageById(targetId);
+      });
+      item.append(button);
+    }
+  }
+
+  function setReplyParent(message: ChatMessage): void {
+    if (composer === null || replyHint === null || cancelReply === null) return;
+    replyParent = { id: message.id, name: message.author_name, body: message.body };
+    replyHint.textContent = `Replying to ${message.author_name}: ${options.compactMessage(message.body)}`;
+    replyHint.hidden = false;
+    cancelReply.hidden = false;
+    composer.focus();
+  }
+
+  function clearReplyParent(): void {
+    replyParent = null;
+    if (replyHint !== null) {
+      replyHint.hidden = true;
+      replyHint.textContent = '';
+    }
+    if (cancelReply !== null) cancelReply.hidden = true;
+  }
+
+  async function focusMessageById(messageId: number): Promise<void> {
+    if (!Number.isSafeInteger(messageId) || messageId < 1 || messageList === null || recipient === null) return;
+    const currentList = messageList;
+    const currentRecipient = recipient;
+    let target = currentList.querySelector<HTMLElement>(`.chat-message[data-message-id="${messageId}"]`);
+    if (target === null) {
+      try {
+        const result = await request<{ messages: ChatMessage[] }>(`/lounge/dms/${currentRecipient.id}/messages?since=${messageId - 1}`);
+        if (!active || recipient?.id !== currentRecipient.id || messageList !== currentList) return;
+        for (const message of result.messages) appendMessage(message);
+        target = currentList.querySelector<HTMLElement>(`.chat-message[data-message-id="${messageId}"]`);
+      } catch (error) {
+        options.report(error instanceof Error ? error.message : 'Could not open the replied-to direct message.', true);
+        return;
+      }
+    }
+    if (target === null) {
+      options.report('The replied-to message is unavailable in this conversation.', true);
+      return;
+    }
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    options.selectMessage(messageId);
   }
 
   async function fetchMessages(userId: number, sinceId: number | null): Promise<{
@@ -349,15 +485,18 @@ export function initLoungeDmUi(options: {
     const body = composer?.value.trim() ?? '';
     if (currentRecipient === null || body === '' || sendButton === null) return;
     const currentSendButton = sendButton;
+    const messageBody: { body: string; parent_id?: number } = { body };
+    if (replyParent !== null) messageBody.parent_id = replyParent.id;
     currentSendButton.disabled = true;
     try {
       const result = await request<{ message: ChatMessage }>(`/lounge/dms/${currentRecipient.id}/messages`, {
         method: 'POST',
-        body: JSON.stringify({ body }),
+        body: JSON.stringify(messageBody),
       });
       if (recipient?.id !== currentRecipient.id) return;
       appendMessage(result.message);
       if (composer !== null) composer.value = '';
+      clearReplyParent();
       etag = null;
       void loadConversations();
     } catch (error) {
@@ -380,6 +519,7 @@ export function initLoungeDmUi(options: {
     latestMessageId = 0;
     followLatest = true;
     messages.clear();
+    replyParent = null;
     options.onSelected();
     selectConversationLink(member.id);
     options.panel.replaceChildren();
@@ -413,14 +553,23 @@ export function initLoungeDmUi(options: {
     composer.setAttribute('aria-label', 'Message');
     composer.addEventListener('keydown', (event) => options.submitFormOnEnter(event, form), { signal: panelListeners.signal });
     label.append(composer);
+    replyHint = doc.createElement('p');
+    replyHint.className = 'chat-reply-hint';
+    replyHint.hidden = true;
     const actions = doc.createElement('div');
     actions.className = 'chat-composer-actions';
+    cancelReply = doc.createElement('button');
+    cancelReply.className = 'button button-quiet';
+    cancelReply.type = 'button';
+    cancelReply.textContent = 'Cancel reply';
+    cancelReply.hidden = true;
+    cancelReply.addEventListener('click', clearReplyParent, { signal: panelListeners.signal });
     sendButton = doc.createElement('button');
     sendButton.className = 'button button-primary';
     sendButton.type = 'submit';
     sendButton.textContent = 'Send';
-    actions.append(sendButton);
-    form.append(label, actions);
+    actions.append(cancelReply, sendButton);
+    form.append(label, replyHint, actions);
     form.addEventListener('submit', (event) => { void sendMessage(event); }, { signal: panelListeners.signal });
     options.panel.append(heading, messageList, form);
     composer.focus();
@@ -432,8 +581,11 @@ export function initLoungeDmUi(options: {
     panelListeners?.abort();
     panelListeners = null;
     recipient = null;
+    replyParent = null;
     messageList = null;
     composer = null;
+    replyHint = null;
+    cancelReply = null;
     sendButton = null;
     etag = null;
     latestMessageId = 0;
@@ -473,6 +625,9 @@ export function initLoungeDmUi(options: {
     messagesById: () => messages,
     focusComposer: () => composer?.focus(),
     isComposer: (target) => composer === target,
+    setReplyParent,
+    hasReplyParent: () => replyParent !== null,
+    clearReplyParent,
     setFollowLatest: (value) => { followLatest = value; },
     dispose: () => {
       active = false;

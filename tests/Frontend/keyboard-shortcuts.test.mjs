@@ -10,6 +10,7 @@ const keyboardHintsUi = await readFile(new URL('../../frontend/src/keyboard-hint
 const paletteCommands = await readFile(new URL('../../frontend/src/command-palette-commands.ts', import.meta.url), 'utf8');
 const workspaceAdminUi = await readFile(new URL('../../frontend/src/workspace-admin-ui.ts', import.meta.url), 'utf8');
 const loungeChatUi = await readFile(new URL('../../frontend/src/lounge-chat-ui.ts', import.meta.url), 'utf8');
+const loungeDmUi = await readFile(new URL('../../frontend/src/lounge-dm-ui.ts', import.meta.url), 'utf8');
 const projectChatUi = await readFile(new URL('../../frontend/src/project-chat-ui.ts', import.meta.url), 'utf8');
 const inboxUi = await readFile(new URL('../../frontend/src/inbox-ui.ts', import.meta.url), 'utf8');
 const themeUi = await readFile(new URL('../../frontend/src/theme-ui.ts', import.meta.url), 'utf8');
@@ -316,6 +317,29 @@ test('Lounge messages use the same keyboard traversal and reply shortcuts as pro
   assert.match(app, /function activeChatMessageList\(/);
   assert.match(app, /function activeChatMessagesById\(/);
   assert.match(app, /function focusActiveChatComposer\(/);
+});
+
+test('DM messages use the shared message navigation and reply shortcuts', () => {
+  const dmAppend = loungeDmUi.slice(loungeDmUi.indexOf('function appendMessage('), loungeDmUi.indexOf('async function fetchMessages('));
+  const replyHandler = app.slice(app.indexOf('function replyToSelectedChatMessage('), app.indexOf('function createIssueFromSelectedChatMessage('));
+  const dmSelection = { chatMessagesFocused: true, hasSelectedChatMessage: true };
+
+  assert.equal(resolve('j', dmSelection), 'next-chat-message');
+  assert.equal(resolve('ArrowUp', dmSelection), 'previous-chat-message');
+  assert.equal(resolve('Home', dmSelection), 'first-chat-message');
+  assert.equal(resolve('End', dmSelection), 'last-chat-message');
+  assert.equal(resolve('PageDown', dmSelection), 'page-down');
+  assert.equal(resolve('Enter', dmSelection), 'focus-chat-composer');
+  assert.equal(resolve('r', dmSelection), 'reply-to-chat-message');
+  assert.match(dmAppend, /aria-keyshortcuts', 'j k ArrowUp ArrowDown Home End PageUp PageDown Enter r'/);
+  assert.match(dmAppend, /item\.addEventListener\('focusin', \(\) => options\.selectMessage\(message\.id, false\)\)/);
+  assert.match(dmAppend, /reply\.addEventListener\('click', \(\) => \{[\s\S]*?options\.selectMessage\(message\.id, false\)[\s\S]*?setReplyParent\(message\)/);
+  assert.match(replyHandler, /if \(loungeDmUi\?\.hasActiveConversation\(\)\) loungeDmUi\.setReplyParent\(message\)/);
+  assert.match(loungeDmUi, /setReplyParent\(message: ChatMessage\): void/);
+  assert.match(app, /selectMessage: \(id, focus\) => selectChatMessage\(id, focus\)/);
+  const dismiss = app.slice(app.indexOf('function dismissCurrentView('), app.indexOf('function focusIssueQuickAddReturnTarget('));
+  assert.match(dismiss, /loungeDmUi\?\.hasActiveConversation\(\) \? loungeDmUi\.hasReplyParent\(\)/);
+  assert.match(dismiss, /loungeDmUi\.clearReplyParent\(\)/);
 });
 
 test('issue discussion messages use the chat navigation, reply, and composer shortcuts', () => {

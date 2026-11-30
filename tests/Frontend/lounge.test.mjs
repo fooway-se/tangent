@@ -5,6 +5,7 @@ import { resolveShortcut } from '../../public/assets/shortcuts.js';
 
 const html = await readFile(new URL('../../public/app.html', import.meta.url), 'utf8');
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
+const openapi = await readFile(new URL('../../docs/openapi.yaml', import.meta.url), 'utf8');
 const loungeChatUi = await readFile(new URL('../../frontend/src/lounge-chat-ui.ts', import.meta.url), 'utf8');
 const loungeChannelsUi = await readFile(new URL('../../frontend/src/lounge-channels-ui.ts', import.meta.url), 'utf8');
 const projectChatUi = await readFile(new URL('../../frontend/src/project-chat-ui.ts', import.meta.url), 'utf8');
@@ -165,6 +166,16 @@ test('Lounge messages can be replied to and the selected parent is sent with the
   assert.match(loungeChatUi, /JSON\.stringify\(messageBody\)/);
   assert.match(html, /id="lounge-reply-hint"/);
   assert.match(html, /id="lounge-cancel-reply"/);
+});
+
+test('DM reply support is part of the OpenAPI request contract', () => {
+  const dmOperation = openapi.slice(
+    openapi.indexOf('  /lounge/dms/{userId}/messages:'),
+    openapi.indexOf('  /lounge/messages:'),
+  );
+  const sendOperation = dmOperation.slice(dmOperation.indexOf('    post:'));
+  assert.match(sendOperation, /optional parent_id replies to a message in this conversation/);
+  assert.match(sendOperation, /parent_id: \{ type: integer, minimum: 1/);
 });
 
 test('Lounge presence stays visible in navigation without adding the viewer to presence', () => {

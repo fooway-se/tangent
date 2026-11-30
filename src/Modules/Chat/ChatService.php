@@ -129,8 +129,9 @@ final class ChatService
         if ($body === '' || mb_strlen($body, 'UTF-8') > 10_000) {
             throw new ApiException(422, 'validation_failed', 'Message must be between 1 and 10000 characters.');
         }
+        $parentId = null;
         if (array_key_exists('parent_id', $input) && $input['parent_id'] !== null) {
-            throw new ApiException(422, 'validation_failed', 'Direct messages do not support threaded replies.');
+            $parentId = self::positiveInteger($input['parent_id']);
         }
 
         $ownsTransaction = !$this->pdo->inTransaction();
@@ -141,10 +142,17 @@ final class ChatService
             }
             $channelId = $this->chat->findDmChannel($user->workspaceId, $user->id, $recipientId);
             if ($channelId === null) {
+                if ($parentId !== null) {
+                    throw new ApiException(404, 'not_found', 'The parent message was not found.');
+                }
                 $channelId = $this->chat->createDmChannel($user->workspaceId);
                 $this->chat->createDmConversation($user->workspaceId, $channelId, $user->id, $recipientId);
             }
-            $message = $this->chat->createMessage($user->workspaceId, $channelId, $user->id, null, $body);
+            if ($parentId !== null) {
+                $root = $this->threadRootOrThrow($user->workspaceId, $channelId, $parentId);
+                $this->assertReplyDepthAllowed($root);
+            }
+            $message = $this->chat->createMessage($user->workspaceId, $channelId, $user->id, $parentId, $body);
             if ($ownsTransaction) $this->pdo->commit();
             return $message;
         } catch (Throwable $exception) {
