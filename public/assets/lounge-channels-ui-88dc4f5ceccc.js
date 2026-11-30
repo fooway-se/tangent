@@ -245,6 +245,16 @@ export function initLoungeChannelsUi(options) {
     function selectGeneral() {
         setSelectedChannel(options.generalLink, null);
     }
+    function selectDirectMessage() {
+        selectedId = null;
+        for (const candidate of [options.generalLink, ...projectLinks.values()]) {
+            candidate.removeAttribute('aria-current');
+            candidate.classList.remove('is-active');
+        }
+        options.generalPanel.hidden = true;
+        options.projectPanel.hidden = true;
+        options.projectPanel.removeAttribute('aria-labelledby');
+    }
     function stop() {
         active = false;
         if (timer !== null)
@@ -313,6 +323,7 @@ export function initLoungeChannelsUi(options) {
             void loadProjects();
         },
         stop,
+        selectDirectMessage,
         selectedProjectId: () => selectedId,
         selectedProject: () => projects.find((project) => project.id === selectedId) ?? null,
         dispose: () => {

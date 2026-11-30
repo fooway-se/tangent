@@ -115,6 +115,134 @@ final class ChatRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    public function loungeDmMember(int $workspaceId, int $userId): ?array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT id, name FROM users
+             WHERE workspace_id = :workspace_id AND id = :user_id AND is_active = 1
+               AND role IN ('admin', 'developer')
+             LIMIT 1"
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        $member = $statement->fetch(PDO::FETCH_ASSOC);
+        if ($member === false) return null;
+        $member['id'] = (int) $member['id'];
+        return $member;
+    }
+
+    public function listLoungeDmConversations(int $workspaceId, int $userId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT peer.id AS user_id, peer.name,
+                    latest.body AS last_message, latest.created_at AS last_message_at
+             FROM dm_conversations conversations
+             INNER JOIN channels ON channels.workspace_id = conversations.workspace_id
+                                AND channels.id = conversations.channel_id
+                                AND channels.channel_type = 'dm'
+             INNER JOIN users peer
+               ON peer.workspace_id = conversations.workspace_id
+              AND peer.id = CASE
+                    WHEN conversations.user_one_id = :user_one_id THEN conversations.user_two_id
+                    ELSE conversations.user_one_id
+                  END
+             INNER JOIN messages latest
+               ON latest.workspace_id = conversations.workspace_id
+              AND latest.channel_id = conversations.channel_id
+              AND latest.id = (
+                    SELECT MAX(message.id) FROM messages message
+                    WHERE message.workspace_id = conversations.workspace_id
+                      AND message.channel_id = conversations.channel_id
+                  )
+             WHERE conversations.workspace_id = :workspace_id
+               AND (conversations.user_one_id = :conversation_user_one_id
+                    OR conversations.user_two_id = :conversation_user_two_id)
+               AND peer.is_active = 1 AND peer.role IN ('admin', 'developer')
+             ORDER BY latest.id DESC, peer.name, peer.id"
+        );
+        $statement->execute([
+            'user_one_id' => $userId,
+            'workspace_id' => $workspaceId,
+            'conversation_user_one_id' => $userId,
+            'conversation_user_two_id' => $userId,
+        ]);
+        return array_map(static function (array $conversation): array {
+            $conversation['user_id'] = (int) $conversation['user_id'];
+            return $conversation;
+        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function findDmChannel(int $workspaceId, int $firstUserId, int $secondUserId): ?int
+    {
+        [$userOneId, $userTwoId] = self::orderedPair($firstUserId, $secondUserId);
+        $statement = $this->pdo->prepare(
+            "SELECT conversations.channel_id
+             FROM dm_conversations conversations
+             INNER JOIN channels ON channels.workspace_id = conversations.workspace_id
+                                AND channels.id = conversations.channel_id
+                                AND channels.channel_type = 'dm'
+             WHERE conversations.workspace_id = :workspace_id
+               AND conversations.user_one_id = :user_one_id
+               AND conversations.user_two_id = :user_two_id
+             LIMIT 1"
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'user_one_id' => $userOneId,
+            'user_two_id' => $userTwoId,
+        ]);
+        $channelId = $statement->fetchColumn();
+        return $channelId === false ? null : (int) $channelId;
+    }
+
+    public function lockLoungeDmMembers(int $workspaceId, int $firstUserId, int $secondUserId): bool
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT id FROM users
+             WHERE workspace_id = :workspace_id
+               AND id IN (:first_user_id, :second_user_id)
+               AND is_active = 1 AND role IN ('admin', 'developer')
+             ORDER BY id FOR UPDATE"
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'first_user_id' => $firstUserId,
+            'second_user_id' => $secondUserId,
+        ]);
+        return count($statement->fetchAll(PDO::FETCH_COLUMN)) === 2;
+    }
+
+    public function createDmChannel(int $workspaceId): int
+    {
+        $statement = $this->pdo->prepare(
+            "INSERT INTO channels (workspace_id, project_id, channel_type, name)
+             VALUES (:workspace_id, NULL, 'dm', NULL)"
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function createDmConversation(int $workspaceId, int $channelId, int $firstUserId, int $secondUserId): void
+    {
+        [$userOneId, $userTwoId] = self::orderedPair($firstUserId, $secondUserId);
+        $statement = $this->pdo->prepare(
+            'INSERT INTO dm_conversations (workspace_id, channel_id, user_one_id, user_two_id)
+             VALUES (:workspace_id, :channel_id, :user_one_id, :user_two_id)'
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'channel_id' => $channelId,
+            'user_one_id' => $userOneId,
+            'user_two_id' => $userTwoId,
+        ]);
+    }
+
+    private static function orderedPair(int $firstUserId, int $secondUserId): array
+    {
+        return $firstUserId < $secondUserId
+            ? [$firstUserId, $secondUserId]
+            : [$secondUserId, $firstUserId];
+    }
+
     public function listLoungeMembers(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(

@@ -76,6 +76,50 @@ final class ChatRoutes
             ]);
         });
 
+        $router->add('GET', '/api/v1/lounge/dms', function (
+            Request $request,
+            array $params,
+            AuthenticatedUser $user,
+        ): Response {
+            return Response::json(200, $this->service->loungeDms($user));
+        });
+
+        $router->add('GET', '/api/v1/lounge/dms/{userId}/messages', function (
+            Request $request,
+            array $params,
+            AuthenticatedUser $user,
+        ): Response {
+            $result = $this->service->loungeDmMessages(
+                $user,
+                PositiveId::parse($params['userId']),
+                self::sinceId($request),
+                $request->header('If-None-Match'),
+            );
+            if ($result['not_modified']) {
+                return Response::notModified([
+                    'ETag' => $result['etag'],
+                    'Cache-Control' => 'no-cache',
+                ]);
+            }
+
+            return Response::json(200, ['messages' => $result['messages']], [
+                'ETag' => $result['etag'],
+                'Cache-Control' => 'no-cache',
+            ]);
+        });
+
+        $router->add('POST', '/api/v1/lounge/dms/{userId}/messages', function (
+            Request $request,
+            array $params,
+            AuthenticatedUser $user,
+        ): Response {
+            return Response::json(201, ['message' => $this->service->sendLoungeDmMessage(
+                $user,
+                PositiveId::parse($params['userId']),
+                $request->body,
+            )]);
+        });
+
         $router->add('GET', '/api/v1/projects/{id}/messages/{messageId}', function (
             Request $request,
             array $params,

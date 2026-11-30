@@ -19,6 +19,7 @@ import { initMilestoneUi } from './milestone-ui.js';
 import { initLoungePresence } from './lounge-presence.js';
 import { initLoungeChatUi } from './lounge-chat-ui.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui.js';
+import { initLoungeDmUi } from './lounge-dm-ui.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui.js';
 import { parseEmailNotificationLink } from './email-notification-links.js';
 import { applyPresenceState } from './presence-indicator.js';
@@ -53,7 +54,7 @@ import { parseQuickIssueInput } from './quick-issue.js';
 import { initRoadmapUi } from './roadmap-ui.js';
 import { loadIssueCollections, refreshDeletedIssuesOnOpen, shouldDeferIssueUpdates, } from './issue-polling.js';
 import { dom } from './dom.js';
-const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, deletedIssuesDetails, deletedIssueCount, deletedIssueList, }, guest: { guestLogoutButton, }, } = dom;
+const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog, loungeDmMemberFilter, loungeDmMemberList, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, deletedIssuesDetails, deletedIssueCount, deletedIssueList, }, guest: { guestLogoutButton, }, } = dom;
 function issueStatusLabel(status) {
     return ISSUE_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 }
@@ -602,6 +603,7 @@ const projectChatUi = initProjectChatUi({
     onPresenceChange: (state) => applyPresenceState(topbarPresence, state),
 });
 let loungeProjectLoadVersion = 0;
+let loungeDmUi = null;
 const loungeChannelsUi = initLoungeChannelsUi({
     links: loungeChannelLinks,
     generalLink: loungeGeneralChannelLink,
@@ -612,11 +614,13 @@ const loungeChannelsUi = initLoungeChannelsUi({
     getWorkspaceId: () => activeUser?.workspace_id ?? null,
     getUserId: () => activeUser?.id ?? null,
     onGeneralSelected: () => {
+        loungeDmUi?.close();
         loungeProjectLoadVersion += 1;
         projectChatUi.stop();
         loungeProjectChannelPanel.replaceChildren();
     },
     onProjectSelected: (project) => {
+        loungeDmUi?.close();
         const requestVersion = ++loungeProjectLoadVersion;
         projectChatUi.stop();
         loungeProjectChannelPanel.replaceChildren();
@@ -652,6 +656,31 @@ const loungeChannelsUi = initLoungeChannelsUi({
     report,
     realtime: realtimeTransport,
 });
+loungeDmUi = initLoungeDmUi({
+    links: loungeDmLinks,
+    emptyState: loungeDmEmptyState,
+    newMessageButton: loungeNewDmButton,
+    previewToggle: loungeDmPreviewToggle,
+    dialog: loungeNewDmDialog,
+    memberFilter: loungeDmMemberFilter,
+    memberList: loungeDmMemberList,
+    panel: loungeDmPanel,
+    isVisible: () => !loungeView.hidden,
+    isDocumentHidden: () => document.hidden,
+    getUserId: () => activeUser?.id ?? null,
+    submitFormOnEnter,
+    avatarInitials,
+    compactMessage: compactChatMessage,
+    onSelected: () => {
+        loungeProjectLoadVersion += 1;
+        projectChatUi.stop();
+        selectedChatMessageId = null;
+        loungeProjectChannelPanel.replaceChildren();
+        loungeChannelsUi.selectDirectMessage();
+    },
+    onUnauthorized: () => showSignedOut(),
+    report,
+});
 const chatMessageNavigationUi = initChatMessageNavigationUi({
     getMessageList: activeChatMessageList,
     getSelectedMessageId: () => selectedChatMessageId,
@@ -659,6 +688,8 @@ const chatMessageNavigationUi = initChatMessageNavigationUi({
     setFollowLatest: (followLatest) => {
         if (isProjectChatActive())
             projectChatUi.setFollowLatest(followLatest);
+        else if (loungeDmUi?.hasActiveConversation())
+            loungeDmUi.setFollowLatest(followLatest);
         else
             loungeChatUi.setFollowLatest(followLatest);
     },
@@ -770,6 +801,7 @@ function showSignedOut() {
     projectChatUi.stop();
     loungeChatUi.stop();
     loungeChannelsUi.stop();
+    loungeDmUi?.stop();
     loungePresenceUi.reset();
     if (clientSummaryUi.dialog.open)
         clientSummaryUi.close();
@@ -811,6 +843,7 @@ function showSignedIn(user) {
     projectChatVisible = true;
     loungeChatUi.stop();
     loungeChannelsUi.stop();
+    loungeDmUi?.stop();
     loungePresenceUi.reset();
     activeUser = user;
     workspacePickerUi.setGuestVisible(user.role === 'guest');
@@ -884,6 +917,8 @@ function showWorkspaceView(view) {
         loungeChatUi.stop();
     if (view !== 'lounge')
         loungeChannelsUi.stop();
+    if (view !== 'lounge')
+        loungeDmUi?.stop();
     if (view !== 'project') {
         if (activeProject !== null)
             projectReturnFocusId = activeProject.id;
@@ -1002,6 +1037,7 @@ function goToLounge() {
     loungeHeading.focus();
     loungeChatUi.load();
     loungeChannelsUi.load();
+    loungeDmUi?.load();
 }
 function goBackWorkspaceView() {
     const currentLocation = currentWorkspaceLocation();
@@ -1026,6 +1062,7 @@ function goBackWorkspaceView() {
         loungeHeading.focus();
         void loungeChatUi.load();
         loungeChannelsUi.load();
+        loungeDmUi?.load();
     }
     else if (previousLocation?.view === 'admin') {
         showWorkspaceView('admin');
@@ -1134,14 +1171,24 @@ function latestChatIssueButton() {
     return messages.at(-1)?.querySelector('.chat-create-issue-button:not(:disabled)') ?? null;
 }
 function activeChatMessageList() {
-    return isProjectChatActive() ? projectChatUi.messageList() : loungeMessageList;
+    if (isProjectChatActive())
+        return projectChatUi.messageList();
+    if (loungeDmUi?.hasActiveConversation())
+        return loungeDmUi.messageList();
+    return loungeMessageList;
 }
 function activeChatMessagesById() {
-    return isProjectChatActive() ? projectChatUi.messagesById() : loungeChatUi.messagesById();
+    if (isProjectChatActive())
+        return projectChatUi.messagesById();
+    if (loungeDmUi?.hasActiveConversation())
+        return loungeDmUi.messagesById();
+    return loungeChatUi.messagesById();
 }
 function focusActiveChatComposer() {
     if (isProjectChatActive())
         projectChatUi.focusComposer();
+    else if (loungeDmUi?.hasActiveConversation())
+        loungeDmUi.focusComposer();
     else
         loungeChatUi.focusComposer();
 }
@@ -1192,6 +1239,8 @@ function toggleProjectChat() {
     setProjectChatVisible(!projectChatVisible);
 }
 function replyToSelectedChatMessage() {
+    if (loungeDmUi?.hasActiveConversation())
+        return;
     if (selectedChatMessageId === null || selectedChatMessageId <= 0)
         return;
     const message = activeChatMessagesById().get(selectedChatMessageId);
@@ -1203,6 +1252,8 @@ function replyToSelectedChatMessage() {
         loungeChatUi.setReplyParent(message);
 }
 function createIssueFromSelectedChatMessage() {
+    if (loungeDmUi?.hasActiveConversation())
+        return;
     if (selectedChatMessageId !== null) {
         const selectedButton = projectChatUi.messageList()
             ?.querySelector(`.chat-message[data-message-id="${selectedChatMessageId}"]`)
@@ -1792,6 +1843,17 @@ function blurTextInput() {
     }
     if (issueDiscussionUi.isComposer(focused)) {
         issueDiscussionUi.focusSelectedMessageOrLatest();
+        return;
+    }
+    if (loungeDmUi?.isComposer(focused)) {
+        const selected = selectedChatMessageId === null
+            ? null
+            : activeChatMessageList()?.querySelector(`.chat-message[data-message-id="${selectedChatMessageId}"]`) ?? null;
+        const target = selected ?? chatMessageElements().at(-1) ?? null;
+        if (target !== null)
+            selectChatMessage(Number(target.dataset.messageId));
+        else
+            loungeHeading.focus();
         return;
     }
     if (loungeChatUi.isComposer(focused)) {

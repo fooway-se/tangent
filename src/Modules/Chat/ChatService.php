@@ -79,6 +79,80 @@ final class ChatService
         ];
     }
 
+    public function loungeDms(AuthenticatedUser $user): array
+    {
+        if (!Permissions::can($user, 'lounge.read')) {
+            throw new ApiException(403, 'forbidden', 'You cannot read Lounge direct messages.');
+        }
+        return ['conversations' => $this->chat->listLoungeDmConversations($user->workspaceId, $user->id)];
+    }
+
+    public function loungeDmMessages(
+        AuthenticatedUser $user,
+        int $recipientId,
+        ?int $sinceId,
+        ?string $ifNoneMatch,
+    ): array {
+        if (!Permissions::can($user, 'lounge.read')) {
+            throw new ApiException(403, 'forbidden', 'You cannot read Lounge direct messages.');
+        }
+        $this->loungeDmMemberOrThrow($user, $recipientId);
+
+        $lowUserId = min($user->id, $recipientId);
+        $highUserId = max($user->id, $recipientId);
+        $channelId = $this->chat->findDmChannel($user->workspaceId, $user->id, $recipientId);
+        $latestId = $channelId === null ? 0 : $this->chat->latestMessageId($user->workspaceId, $channelId);
+        $etag = '"lounge-dm-' . $user->workspaceId . '-' . $lowUserId . '-' . $highUserId . '-' . $latestId . '"';
+        $noNewMessages = $sinceId !== null && $sinceId >= $latestId;
+        $notModified = $ifNoneMatch !== null
+            && hash_equals($etag, trim($ifNoneMatch))
+            && ($sinceId === null || $noNewMessages);
+        $messages = $channelId === null || $noNewMessages || $notModified
+            ? []
+            : $this->chat->listMessages($user->workspaceId, $channelId, $sinceId);
+
+        return [
+            'messages' => $messages,
+            'etag' => $etag,
+            'not_modified' => $notModified,
+        ];
+    }
+
+    public function sendLoungeDmMessage(AuthenticatedUser $user, int $recipientId, array $input): array
+    {
+        if (!Permissions::can($user, 'lounge.send')) {
+            throw new ApiException(403, 'forbidden', 'You cannot send Lounge direct messages.');
+        }
+        $this->loungeDmMemberOrThrow($user, $recipientId);
+
+        $body = is_string($input['body'] ?? null) ? trim($input['body']) : '';
+        if ($body === '' || mb_strlen($body, 'UTF-8') > 10_000) {
+            throw new ApiException(422, 'validation_failed', 'Message must be between 1 and 10000 characters.');
+        }
+        if (array_key_exists('parent_id', $input) && $input['parent_id'] !== null) {
+            throw new ApiException(422, 'validation_failed', 'Direct messages do not support threaded replies.');
+        }
+
+        $ownsTransaction = !$this->pdo->inTransaction();
+        if ($ownsTransaction) $this->pdo->beginTransaction();
+        try {
+            if (!$this->chat->lockLoungeDmMembers($user->workspaceId, $user->id, $recipientId)) {
+                throw new ApiException(404, 'not_found', 'The Lounge member was not found.');
+            }
+            $channelId = $this->chat->findDmChannel($user->workspaceId, $user->id, $recipientId);
+            if ($channelId === null) {
+                $channelId = $this->chat->createDmChannel($user->workspaceId);
+                $this->chat->createDmConversation($user->workspaceId, $channelId, $user->id, $recipientId);
+            }
+            $message = $this->chat->createMessage($user->workspaceId, $channelId, $user->id, null, $body);
+            if ($ownsTransaction) $this->pdo->commit();
+            return $message;
+        } catch (Throwable $exception) {
+            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $exception;
+        }
+    }
+
     public function loungeMembers(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'lounge.read')) {
@@ -330,6 +404,17 @@ final class ChatService
         }
 
         return $channelId;
+    }
+
+    private function loungeDmMemberOrThrow(AuthenticatedUser $user, int $recipientId): void
+    {
+        if ($recipientId === $user->id) {
+            throw new ApiException(404, 'not_found', 'The Lounge member was not found.');
+        }
+        $member = $this->chat->loungeDmMember($user->workspaceId, $recipientId);
+        if ($member === null) {
+            throw new ApiException(404, 'not_found', 'The Lounge member was not found.');
+        }
     }
 
     private function threadRootOrThrow(int $workspaceId, int $channelId, int $messageId): array

@@ -14,8 +14,8 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-f6041a12e169.css">
-    <link rel="stylesheet" href="./assets/app-23b1a733010d.css">
-    <script type="module" src="./assets/app-6f3090d4e459.js"></script>
+    <link rel="stylesheet" href="./assets/app-ad2f7aa43d5b.css">
+    <script type="module" src="./assets/app-6793872e540c.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -233,6 +233,19 @@
                 <p id="lounge-presence" class="lounge-presence" role="status" aria-live="polite">Checking who’s here…</p>
               </div>
             </header>
+            <section id="lounge-dm-section" class="panel lounge-dm-section" aria-labelledby="lounge-dm-heading">
+              <div class="lounge-dm-section-heading">
+                <h2 id="lounge-dm-heading">Direct messages</h2>
+                <button id="lounge-new-dm-button" class="button button-quiet" type="button">New direct message</button>
+                <label class="form-check-label lounge-dm-preview-setting">
+                  <input id="lounge-dm-preview-toggle" type="checkbox" checked>
+                  <span>Show message previews</span>
+                </label>
+              </div>
+              <nav id="lounge-dm-links" class="lounge-dm-links" aria-label="Direct messages">
+                <p id="lounge-dm-empty-state" class="lounge-dm-empty-state">No direct messages yet.</p>
+              </nav>
+            </section>
             <nav id="lounge-channel-links" class="lounge-channel-links" aria-label="Lounge channels">
               <a id="lounge-general-channel-link" class="lounge-channel-link is-active" href="#lounge-general-channel-panel" aria-current="page"><span class="lounge-channel-link-title"><span aria-hidden="true">#</span><span>General</span></span></a>
             </nav>
@@ -255,6 +268,22 @@
               </form>
             </section>
             <section id="lounge-project-channel-panel" class="lounge-chat-panel lounge-project-channel-panel" aria-label="Project channel" hidden></section>
+            <section id="lounge-dm-panel" class="lounge-chat-panel lounge-dm-panel" aria-label="Direct message" hidden>
+              <p class="chat-empty-state" role="status">Choose a teammate to start a direct message.</p>
+            </section>
+            <dialog id="lounge-new-dm-dialog" class="lounge-dm-dialog" aria-labelledby="lounge-new-dm-heading">
+              <div class="lounge-dm-dialog-content">
+                <h2 id="lounge-new-dm-heading">New direct message</h2>
+                <p>Choose a teammate to message.</p>
+                <label class="lounge-dm-member-search-label" for="lounge-dm-member-filter">Find teammate
+                  <input id="lounge-dm-member-filter" type="search" autocomplete="off" placeholder="Search by name…">
+                </label>
+                <ul id="lounge-dm-member-list" aria-label="Workspace teammates">
+                  <li>Loading teammates…</li>
+                </ul>
+                <form method="dialog"><button class="button button-quiet" type="submit">Cancel</button></form>
+              </div>
+            </dialog>
           </section>
 
           <section id="project-view" class="workspace-view project-view" hidden aria-live="polite">

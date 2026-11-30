@@ -31,6 +31,7 @@ import { initMilestoneUi } from './milestone-ui.js';
 import { initLoungePresence } from './lounge-presence.js';
 import { initLoungeChatUi } from './lounge-chat-ui.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui.js';
+import { initLoungeDmUi, type LoungeDmUiController } from './lounge-dm-ui.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui.js';
 import { parseEmailNotificationLink } from './email-notification-links.js';
 import { applyPresenceState } from './presence-indicator.js';
@@ -106,6 +107,8 @@ const {
   lounge: {
     loungeNavButton, loungeView, loungeHeading, loungeMessageList,
     loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel,
+    loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog,
+    loungeDmMemberFilter, loungeDmMemberList,
   },
   shortcuts: {
     toggleProjectFormButton, keyboardHints,
@@ -688,6 +691,7 @@ const projectChatUi = initProjectChatUi({
 });
 
 let loungeProjectLoadVersion = 0;
+let loungeDmUi: LoungeDmUiController | null = null;
 const loungeChannelsUi = initLoungeChannelsUi({
   links: loungeChannelLinks,
   generalLink: loungeGeneralChannelLink,
@@ -698,11 +702,13 @@ const loungeChannelsUi = initLoungeChannelsUi({
   getWorkspaceId: () => activeUser?.workspace_id ?? null,
   getUserId: () => activeUser?.id ?? null,
   onGeneralSelected: () => {
+    loungeDmUi?.close();
     loungeProjectLoadVersion += 1;
     projectChatUi.stop();
     loungeProjectChannelPanel.replaceChildren();
   },
   onProjectSelected: (project) => {
+    loungeDmUi?.close();
     const requestVersion = ++loungeProjectLoadVersion;
     projectChatUi.stop();
     loungeProjectChannelPanel.replaceChildren();
@@ -735,12 +741,39 @@ const loungeChannelsUi = initLoungeChannelsUi({
   realtime: realtimeTransport,
 });
 
+loungeDmUi = initLoungeDmUi({
+  links: loungeDmLinks,
+  emptyState: loungeDmEmptyState,
+  newMessageButton: loungeNewDmButton,
+  previewToggle: loungeDmPreviewToggle,
+  dialog: loungeNewDmDialog,
+  memberFilter: loungeDmMemberFilter,
+  memberList: loungeDmMemberList,
+  panel: loungeDmPanel,
+  isVisible: () => !loungeView.hidden,
+  isDocumentHidden: () => document.hidden,
+  getUserId: () => activeUser?.id ?? null,
+  submitFormOnEnter,
+  avatarInitials,
+  compactMessage: compactChatMessage,
+  onSelected: () => {
+    loungeProjectLoadVersion += 1;
+    projectChatUi.stop();
+    selectedChatMessageId = null;
+    loungeProjectChannelPanel.replaceChildren();
+    loungeChannelsUi.selectDirectMessage();
+  },
+  onUnauthorized: () => showSignedOut(),
+  report,
+});
+
 const chatMessageNavigationUi = initChatMessageNavigationUi({
   getMessageList: activeChatMessageList,
   getSelectedMessageId: () => selectedChatMessageId,
   setSelectedMessageId: (id) => { selectedChatMessageId = id; },
   setFollowLatest: (followLatest) => {
     if (isProjectChatActive()) projectChatUi.setFollowLatest(followLatest);
+    else if (loungeDmUi?.hasActiveConversation()) loungeDmUi.setFollowLatest(followLatest);
     else loungeChatUi.setFollowLatest(followLatest);
   },
   focusComposer: focusActiveChatComposer,
@@ -859,6 +892,7 @@ function showSignedOut(): void {
   projectChatUi.stop();
   loungeChatUi.stop();
   loungeChannelsUi.stop();
+  loungeDmUi?.stop();
   loungePresenceUi.reset();
   if (clientSummaryUi.dialog.open) clientSummaryUi.close();
   if (scratchpadUi.isOpen()) scratchpadUi.close(false);
@@ -898,6 +932,7 @@ function showSignedIn(user: User): void {
   projectChatVisible = true;
   loungeChatUi.stop();
   loungeChannelsUi.stop();
+  loungeDmUi?.stop();
   loungePresenceUi.reset();
   activeUser = user;
   workspacePickerUi.setGuestVisible(user.role === 'guest');
@@ -973,6 +1008,7 @@ function showWorkspaceView(view: 'projects' | 'roadmap' | 'inbox' | 'lounge' | '
   }
   if (view !== 'lounge') loungeChatUi.stop();
   if (view !== 'lounge') loungeChannelsUi.stop();
+  if (view !== 'lounge') loungeDmUi?.stop();
   if (view !== 'project') {
     if (activeProject !== null) projectReturnFocusId = activeProject.id;
     projectChatUi.stop();
@@ -1090,6 +1126,7 @@ function goToLounge(): void {
   loungeHeading.focus();
   loungeChatUi.load();
   loungeChannelsUi.load();
+  loungeDmUi?.load();
 }
 
 function goBackWorkspaceView(): void {
@@ -1111,6 +1148,7 @@ function goBackWorkspaceView(): void {
     loungeHeading.focus();
     void loungeChatUi.load();
     loungeChannelsUi.load();
+    loungeDmUi?.load();
   } else if (previousLocation?.view === 'admin') {
     showWorkspaceView('admin');
     adminHeading.focus();
@@ -1232,15 +1270,20 @@ function latestChatIssueButton(): HTMLButtonElement | null {
 }
 
 function activeChatMessageList(): HTMLElement | null {
-  return isProjectChatActive() ? projectChatUi.messageList() : loungeMessageList;
+  if (isProjectChatActive()) return projectChatUi.messageList();
+  if (loungeDmUi?.hasActiveConversation()) return loungeDmUi.messageList();
+  return loungeMessageList;
 }
 
 function activeChatMessagesById(): Map<number, ChatMessage> {
-  return isProjectChatActive() ? projectChatUi.messagesById() : loungeChatUi.messagesById();
+  if (isProjectChatActive()) return projectChatUi.messagesById();
+  if (loungeDmUi?.hasActiveConversation()) return loungeDmUi.messagesById();
+  return loungeChatUi.messagesById();
 }
 
 function focusActiveChatComposer(): void {
   if (isProjectChatActive()) projectChatUi.focusComposer();
+  else if (loungeDmUi?.hasActiveConversation()) loungeDmUi.focusComposer();
   else loungeChatUi.focusComposer();
 }
 
@@ -1298,6 +1341,7 @@ function toggleProjectChat(): void {
 }
 
 function replyToSelectedChatMessage(): void {
+  if (loungeDmUi?.hasActiveConversation()) return;
   if (selectedChatMessageId === null || selectedChatMessageId <= 0) return;
   const message = activeChatMessagesById().get(selectedChatMessageId);
   if (message === undefined) return;
@@ -1306,6 +1350,7 @@ function replyToSelectedChatMessage(): void {
 }
 
 function createIssueFromSelectedChatMessage(): void {
+  if (loungeDmUi?.hasActiveConversation()) return;
   if (selectedChatMessageId !== null) {
     const selectedButton = projectChatUi.messageList()
       ?.querySelector<HTMLElement>(`.chat-message[data-message-id="${selectedChatMessageId}"]`)
@@ -1873,6 +1918,15 @@ function blurTextInput(): void {
   }
   if (issueDiscussionUi.isComposer(focused)) {
     issueDiscussionUi.focusSelectedMessageOrLatest();
+    return;
+  }
+  if (loungeDmUi?.isComposer(focused)) {
+    const selected = selectedChatMessageId === null
+      ? null
+      : activeChatMessageList()?.querySelector<HTMLElement>(`.chat-message[data-message-id="${selectedChatMessageId}"]`) ?? null;
+    const target = selected ?? chatMessageElements().at(-1) ?? null;
+    if (target !== null) selectChatMessage(Number(target.dataset.messageId));
+    else loungeHeading.focus();
     return;
   }
   if (loungeChatUi.isComposer(focused)) {

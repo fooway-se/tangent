@@ -971,6 +971,95 @@ paths:
                     items: { $ref: '#/components/schemas/LoungeMentionMember' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /lounge/dms:
+    get:
+      summary: List the authenticated user's one-to-one Lounge conversations
+      description: Returns only direct conversations involving the authenticated user in the current workspace, ordered by latest message. Guests cannot access Lounge direct messages.
+      responses:
+        '200':
+          description: The user's direct conversations and their latest message preview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversations]
+                properties:
+                  conversations:
+                    type: array
+                    items: { $ref: '#/components/schemas/LoungeDmConversation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /lounge/dms/{userId}/messages:
+    get:
+      summary: Read or poll a one-to-one Lounge conversation
+      description: Returns the latest 100 messages when since is omitted, or messages after the supplied ID. The other user must be an active admin or developer in the current workspace. Matching If-None-Match returns 304.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: since
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0 }
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Direct message history and the current conversation ETag.
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages]
+                properties:
+                  messages:
+                    type: array
+                    items: { $ref: '#/components/schemas/Message' }
+        '304':
+          description: No messages changed since the supplied ETag.
+          headers:
+            ETag: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      summary: Send a one-to-one Lounge direct message
+      description: Creates the private conversation on its first message and reuses it for later messages in either direction. Both users must be active admins or developers in the current workspace. Direct messages do not support threads or create project inbox events.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 10000 }
+      responses:
+        '201':
+          description: Direct message created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /lounge/messages:
     get:
       summary: Read or poll the workspace Lounge
@@ -2388,6 +2477,14 @@ components:
         id: { type: integer }
         name: { type: string }
         email: { type: string, format: email }
+    LoungeDmConversation:
+      type: object
+      required: [user_id, name, last_message, last_message_at]
+      properties:
+        user_id: { type: integer, minimum: 1 }
+        name: { type: string }
+        last_message: { type: string }
+        last_message_at: { type: string, format: date-time }
     Project:
       type: object
       required: [id, workspace_id, name, slug, description, status, created_by]

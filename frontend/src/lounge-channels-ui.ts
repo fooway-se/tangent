@@ -16,6 +16,7 @@ const MAX_POLL_DELAY_MS = 10_000;
 export interface LoungeChannelsUiController {
   load(): void;
   stop(): void;
+  selectDirectMessage(): void;
   selectedProjectId(): number | null;
   selectedProject(): Project | null;
   dispose(): void;
@@ -272,6 +273,17 @@ export function initLoungeChannelsUi(options: {
     setSelectedChannel(options.generalLink, null);
   }
 
+  function selectDirectMessage(): void {
+    selectedId = null;
+    for (const candidate of [options.generalLink, ...projectLinks.values()]) {
+      candidate.removeAttribute('aria-current');
+      candidate.classList.remove('is-active');
+    }
+    options.generalPanel.hidden = true;
+    options.projectPanel.hidden = true;
+    options.projectPanel.removeAttribute('aria-labelledby');
+  }
+
   function stop(): void {
     active = false;
     if (timer !== null) window.clearTimeout(timer);
@@ -337,6 +349,7 @@ export function initLoungeChannelsUi(options: {
       void loadProjects();
     },
     stop,
+    selectDirectMessage,
     selectedProjectId: () => selectedId,
     selectedProject: () => projects.find((project) => project.id === selectedId) ?? null,
     dispose: () => {

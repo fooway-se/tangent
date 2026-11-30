@@ -12,6 +12,7 @@ const mentionsUi = await readFile(new URL('../../frontend/src/chat-mentions-ui.t
 const css = await readFile(new URL('../../public/assets/app.css', import.meta.url), 'utf8');
 const shortcuts = await readFile(new URL('../../frontend/src/shortcuts.ts', import.meta.url), 'utf8');
 const presence = await readFile(new URL('../../frontend/src/lounge-presence.ts', import.meta.url), 'utf8');
+const loungeDmUi = await readFile(new URL('../../frontend/src/lounge-dm-ui.ts', import.meta.url), 'utf8').catch(() => '');
 
 test('Lounge is a fixed workspace destination between Inbox and workspace admin', () => {
   const projectsNav = html.indexOf('id="projects-nav"');
@@ -43,6 +44,48 @@ test('Lounge presents General and project chats as simple channel links', () => 
   assert.match(loungeChannelsUi, /\/events\?cursor=\$\{cursor\}/);
   assert.match(loungeChannelsUi, /request<\{ projects: Project\[\] \}>\('\/projects'\)/);
   assert.doesNotMatch(html, /role="tablist"[^>]*aria-label="Lounge channels"/);
+});
+
+test('Lounge separates one-to-one DMs from channels and starts them from a member picker', () => {
+  const lounge = html.slice(html.indexOf('id="lounge-view"'), html.indexOf('id="project-view"'));
+  const directMessagesPosition = lounge.indexOf('id="lounge-dm-section"');
+  const channelLinksPosition = lounge.indexOf('id="lounge-channel-links"');
+  const generalPanelPosition = lounge.indexOf('id="lounge-general-channel-panel"');
+  assert.ok(directMessagesPosition < channelLinksPosition && channelLinksPosition < generalPanelPosition,
+    'the DM group sits above channel links, with channels immediately before the chat panels');
+  assert.match(lounge, /id="lounge-general-channel-link"/);
+  assert.match(lounge, /id="lounge-dm-section"[^>]*class="panel lounge-dm-section"[^>]*aria-labelledby="lounge-dm-heading"/);
+  assert.match(lounge, /<h2 id="lounge-dm-heading">Direct messages<\/h2>/);
+  assert.match(lounge, /id="lounge-new-dm-button"[^>]*>New direct message<\/button>/);
+  assert.match(lounge, /id="lounge-dm-preview-toggle"[^>]*type="checkbox"[^>]*checked/);
+  assert.match(lounge, /<span>Show message previews<\/span>/);
+  assert.match(lounge, /<nav id="lounge-dm-links"[^>]*aria-label="Direct messages"/);
+  assert.match(lounge, /<section id="lounge-dm-panel"[^>]*hidden/);
+  assert.match(lounge, /<dialog id="lounge-new-dm-dialog"/);
+  assert.match(lounge, /<h2 id="lounge-new-dm-heading">New direct message<\/h2>/);
+  assert.match(lounge, /id="lounge-dm-member-filter"[^>]*type="search"/);
+  assert.match(lounge, /id="lounge-dm-member-list"/);
+  assert.match(app, /initLoungeDmUi\(/);
+  assert.match(loungeDmUi, /request<\{ conversations: LoungeDmConversation\[\] \}>\('\/lounge\/dms'\)/);
+  assert.match(loungeDmUi, /\/lounge\/dms\/\$\{[^}]+\}\/messages/);
+  assert.match(loungeDmUi, /request<\{ members: LoungeDmMember\[\] \}>\('\/lounge\/members'\)/);
+  assert.match(loungeDmUi, /\.textContent\s*=/);
+  assert.match(css, /\.lounge-dm-section\s*\{[^}]*width:\s*100%/);
+  const dmLinksStyles = css.match(/\.lounge-dm-links\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(dmLinksStyles, /display:\s*flex/);
+  assert.match(dmLinksStyles, /flex-wrap:\s*wrap/);
+  assert.doesNotMatch(dmLinksStyles, /overflow-x:\s*auto/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)\s*\{[\s\S]*?\.lounge-dm-links\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto/);
+  assert.match(css, /\.lounge-dm-section\.panel\s*\{[^}]*padding:\s*8px 12px/);
+  assert.match(css, /\.lounge-dm-link\s*\{[^}]*max-width:\s*270px;[^}]*flex:\s*1 1 200px;[^}]*padding:\s*6px 0/);
+  assert.match(css, /\.lounge-dm-link \.chat-message-body\s*\{[^}]*font-size:\s*12px/);
+  assert.match(css, /\.lounge-dm-preview-setting\s*\{[^}]*margin-left:\s*auto/);
+  assert.match(loungeDmUi, /className = 'chat-message lounge-dm-link'/);
+  assert.match(loungeDmUi, /className = 'chat-message-avatar'/);
+  assert.match(loungeDmUi, /className = 'chat-message-body'/);
+  assert.doesNotMatch(css, /\.lounge-dm-avatar\s*\{/);
+  assert.doesNotMatch(css, /\.lounge-dm-section-heading \.button\s*\{[^}]*margin-left:\s*auto/);
+  assert.doesNotMatch(lounge, /Group direct messages/i);
 });
 
 test('Lounge General chat has the same simple titlebar style as project chats', () => {
