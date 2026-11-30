@@ -12,6 +12,7 @@ A keyboard-first, self-hosted workspace for small dev teams and freelancers: pro
 - **Keyboard first.** Move, open, change status, create and reply without the mouse. There is a command palette (`Ctrl/Cmd+K`) and a shortcut list (`?`). Press `h` or use the command palette to toggle hints. On short desktop windows (560 px high or less), hints start hidden to leave room for project links; `h` reveals a compact row. In taller desktop layouts, the hint preference is saved in this browser. Statuses are changed with a key or a menu, never by drag and drop.
 - **See when someone else is around.** A small power light in project chat shows whether another authorized viewer is active, without showing names or a count.
 - **Chat mentions.** Type `@` to find a project member by their saved name; selecting them inserts an exact mention and sends them an inbox notification.
+- **Workspace Lounge.** Use General for shared team conversation, browse accessible project channels, or start a private one-to-one DM. DMs support threaded replies.
 - **Project notes.** Each project has one internal Markdown page for durable context, with a safe rendered preview. Guest clients cannot access it.
 - **Quick scratchpad.** Keep one private rough note handy; it saves when you close the scratchpad.
 - **Thirty-two themes.** Choose from 30 machine-inspired themes, including the Commodore PET 2001, Atari 400, Sinclair ZX80, and Sord M5, plus Clean (neutral light) and Clean (dark). The choice is saved in this browser across the login, guest, and workspace views.
@@ -60,7 +61,7 @@ Open [http://localhost:8081](http://localhost:8081). The seed command prompts yo
 
 ## Status
 
-Implemented: authentication and invites, workspaces, project chat with viewer presence, the workspace-wide Lounge for internal off-topic conversation, a private scratchpad, issue tracking, scoped coding-agent identities and issue API, optional GitHub pull-request, commit, and check tracking, My Work with inbox events and assigned tasks, the internal team roadmap, the restricted client guest view, the shared-host installer, and admin-generated client summaries.
+Implemented: authentication and invites, workspaces, project chat with viewer presence, the workspace Lounge with General, project channel links, and one-to-one DMs with threaded replies, a private scratchpad, issue tracking, scoped coding-agent identities and issue API, optional GitHub pull-request, commit, and check tracking, My Work with inbox events and assigned tasks, the internal team roadmap, the restricted client guest view, the shared-host installer, and admin-generated client summaries.
 
 Planned: expanded GitHub and GitLab integrations, plus an optional CLI adapter if agent workflows call for one. See [ROADMAP.md](ROADMAP.md).
 
