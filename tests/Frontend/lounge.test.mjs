@@ -56,6 +56,7 @@ test('Lounge separates one-to-one DMs from channels and starts them from a membe
   assert.match(lounge, /id="lounge-general-channel-link"/);
   assert.match(lounge, /id="lounge-dm-section"[^>]*class="panel lounge-dm-section"[^>]*aria-labelledby="lounge-dm-heading"/);
   assert.match(lounge, /<h2 id="lounge-dm-heading">Direct messages<\/h2>/);
+  assert.match(lounge, /<h2 id="lounge-dm-heading">Direct messages<\/h2>[\s\S]*?class="form-check-label lounge-dm-preview-setting"[\s\S]*?id="lounge-new-dm-button"/);
   assert.match(lounge, /id="lounge-new-dm-button"[^>]*>New direct message<\/button>/);
   assert.match(lounge, /id="lounge-dm-preview-toggle"[^>]*type="checkbox"[^>]*checked/);
   assert.match(lounge, /<span>Show message previews<\/span>/);
