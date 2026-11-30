@@ -678,6 +678,7 @@ loungeDmUi = initLoungeDmUi({
     isVisible: () => !loungeView.hidden,
     isDocumentHidden: () => document.hidden,
     getUserId: () => activeUser?.id ?? null,
+    getWorkspaceId: () => activeUser?.workspace_id ?? null,
     submitFormOnEnter,
     avatarInitials,
     compactMessage: compactChatMessage,
@@ -688,9 +689,14 @@ loungeDmUi = initLoungeDmUi({
         loungeProjectChannelPanel.replaceChildren();
         loungeChannelsUi.selectDirectMessage();
     },
+    onDismissed: () => {
+        loungeChannelsUi.selectGeneral();
+        loungeGeneralChannelLink.focus();
+    },
     selectMessage: (id, focus) => selectChatMessage(id, focus),
     onUnauthorized: () => showSignedOut(),
     report,
+    realtime: realtimeTransport,
 });
 const chatMessageNavigationUi = initChatMessageNavigationUi({
     getMessageList: activeChatMessageList,

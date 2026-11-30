@@ -1,5 +1,6 @@
 import { ApiFailure, api, apiBaseUrl } from './api.js';
 import { formatChatTimestamp } from './chat-time.js';
+import type { RealtimeUpdates } from './realtime-transport.js';
 import type { ChatMessage } from './types.js';
 
 const POLL_INTERVAL_MS = 5_000;
@@ -15,6 +16,7 @@ export interface LoungeDmConversation {
   name: string;
   last_message: string;
   last_message_at: string;
+  last_message_id: number;
 }
 
 export interface LoungeDmUiController {
@@ -49,12 +51,15 @@ export function initLoungeDmUi(options: {
   avatarInitials: (name: string) => string;
   compactMessage: (body: string) => string;
   onSelected: () => void;
+  onDismissed: () => void;
   selectMessage: (id: number, focus?: boolean) => void;
   onUnauthorized: () => void;
   report: (message: string, isError?: boolean) => void;
+  getWorkspaceId: () => number | null;
   request?: typeof api;
   fetcher?: typeof fetch;
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+  realtime?: RealtimeUpdates;
   doc?: Document;
 }): LoungeDmUiController {
   const doc = options.doc ?? document;
@@ -70,6 +75,8 @@ export function initLoungeDmUi(options: {
   let sendButton: HTMLButtonElement | null = null;
   let panelListeners: AbortController | null = null;
   let pollTimer: number | null = null;
+  let conversationPollTimer: number | null = null;
+  let conversationLoadVersion = 0;
   let etag: string | null = null;
   let latestMessageId = 0;
   let followLatest = true;
@@ -90,6 +97,51 @@ export function initLoungeDmUi(options: {
   function previewPreferenceKey(): string | null {
     const userId = options.getUserId();
     return userId === null ? null : `tangent:lounge-dm-previews:${userId}`;
+  }
+
+  function hiddenConversationsKey(): string | null {
+    const workspaceId = options.getWorkspaceId();
+    const userId = options.getUserId();
+    return workspaceId === null || userId === null
+      ? null : `tangent:lounge-dm-hidden:${workspaceId}:${userId}`;
+  }
+
+  function readHiddenConversations(): Map<number, number> {
+    const key = hiddenConversationsKey();
+    if (key === null) return new Map();
+    try {
+      const raw = storage()?.getItem(key);
+      if (raw === null || raw === undefined) return new Map();
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return new Map();
+      const hidden = new Map<number, number>();
+      for (const [peerId, messageId] of Object.entries(parsed)) {
+        const userId = Number(peerId);
+        const cursor = Number(messageId);
+        if (Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(cursor) && cursor > 0) {
+          hidden.set(userId, cursor);
+        }
+      }
+      return hidden;
+    } catch {
+      return new Map();
+    }
+  }
+
+  function persistHiddenConversations(hidden: Map<number, number>): void {
+    const key = hiddenConversationsKey();
+    if (key === null) return;
+    try {
+      storage()?.setItem(key, JSON.stringify(Object.fromEntries(hidden)));
+    } catch {
+      // A missing or full preference store should not affect direct messages.
+    }
+  }
+
+  function clearHiddenConversation(userId: number): void {
+    const hidden = readHiddenConversations();
+    if (!hidden.delete(userId)) return;
+    persistHiddenConversations(hidden);
   }
 
   function readPreviewPreference(): boolean {
@@ -141,12 +193,28 @@ export function initLoungeDmUi(options: {
 
   function renderConversations(conversations: LoungeDmConversation[]): void {
     options.links.replaceChildren();
-    options.emptyState.hidden = conversations.length > 0;
-    if (conversations.length === 0) {
+    const hidden = readHiddenConversations();
+    let hiddenStateChanged = false;
+    const visibleConversations = conversations.filter((conversation) => {
+      const hiddenThroughId = hidden.get(conversation.user_id);
+      if (hiddenThroughId === undefined) return true;
+      if (conversation.last_message_id > hiddenThroughId) {
+        hidden.delete(conversation.user_id);
+        hiddenStateChanged = true;
+        return true;
+      }
+      return false;
+    });
+    if (hiddenStateChanged) persistHiddenConversations(hidden);
+    options.emptyState.hidden = visibleConversations.length > 0;
+    if (visibleConversations.length === 0) {
+      options.emptyState.textContent = 'No visible conversations.';
       options.links.append(options.emptyState);
       return;
     }
-    for (const conversation of conversations) {
+    for (const conversation of visibleConversations) {
+      const entry = doc.createElement('div');
+      entry.className = 'lounge-dm-entry';
       const button = doc.createElement('button');
       button.className = 'chat-message lounge-dm-link';
       button.type = 'button';
@@ -176,23 +244,60 @@ export function initLoungeDmUi(options: {
       button.addEventListener('click', () => {
         renderConversation({ id: conversation.user_id, name: conversation.name, email: '' });
       });
-      options.links.append(button);
+      const dismissButton = doc.createElement('button');
+      dismissButton.className = 'lounge-dm-dismiss';
+      dismissButton.type = 'button';
+      dismissButton.textContent = '×';
+      dismissButton.setAttribute('aria-label', `Hide conversation with ${conversation.name}`);
+      dismissButton.title = 'Hide conversation';
+      dismissButton.addEventListener('click', () => {
+        const hidden = readHiddenConversations();
+        hidden.set(conversation.user_id, conversation.last_message_id);
+        persistHiddenConversations(hidden);
+        if (recipient?.id === conversation.user_id) {
+          close();
+          options.onDismissed();
+        }
+        void loadConversations();
+      });
+      entry.append(button, dismissButton);
+      options.links.append(entry);
     }
+    updatePreviewVisibility();
   }
 
   async function loadConversations(): Promise<void> {
+    const version = ++conversationLoadVersion;
     try {
       const result = await request<{ conversations: LoungeDmConversation[] }>('/lounge/dms');
-      if (!active) return;
+      if (!active || version !== conversationLoadVersion) return;
       renderConversations(result.conversations);
     } catch (error) {
-      if (!active) return;
+      if (!active || version !== conversationLoadVersion) return;
       if (error instanceof ApiFailure && error.status === 401) {
         options.onUnauthorized();
         return;
       }
       options.report(error instanceof Error ? error.message : 'Could not load direct messages.', true);
     }
+  }
+
+  function stopConversationPolling(): void {
+    if (conversationPollTimer !== null) window.clearTimeout(conversationPollTimer);
+    conversationPollTimer = null;
+  }
+
+  function scheduleConversationPoll(delay = POLL_INTERVAL_MS): void {
+    if (!active || !options.isVisible()) return;
+    stopConversationPolling();
+    conversationPollTimer = window.setTimeout(() => {
+      conversationPollTimer = null;
+      if (options.isDocumentHidden()) {
+        scheduleConversationPoll(POLL_INTERVAL_MS * 2);
+        return;
+      }
+      void loadConversations().finally(() => scheduleConversationPoll());
+    }, delay);
   }
 
   function renderMembers(): void {
@@ -216,6 +321,8 @@ export function initLoungeDmUi(options: {
       button.textContent = member.name;
       button.addEventListener('click', () => {
         options.dialog.close();
+        clearHiddenConversation(member.id);
+        void loadConversations();
         renderConversation(member);
       }, { signal: listeners.signal });
       row.append(button);
@@ -603,15 +710,22 @@ export function initLoungeDmUi(options: {
   }, { signal: listeners.signal });
   options.memberFilter.addEventListener('input', renderMembers, { signal: listeners.signal });
 
+  const unbindRealtime = options.realtime?.onUpdate(() => {
+    if (active && options.isVisible()) void loadConversations();
+  }) ?? (() => undefined);
+
   return {
     load: () => {
+      stopConversationPolling();
       close();
       active = true;
       loadPreviewPreference();
       void loadConversations();
+      scheduleConversationPoll();
     },
     stop: () => {
       active = false;
+      stopConversationPolling();
       close();
       members = [];
       options.links.replaceChildren(options.emptyState);
@@ -631,8 +745,10 @@ export function initLoungeDmUi(options: {
     setFollowLatest: (value) => { followLatest = value; },
     dispose: () => {
       active = false;
+      stopConversationPolling();
       close();
       listeners.abort();
+      unbindRealtime();
     },
   };
 }

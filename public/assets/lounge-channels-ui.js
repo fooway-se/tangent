@@ -323,6 +323,7 @@ export function initLoungeChannelsUi(options) {
             void loadProjects();
         },
         stop,
+        selectGeneral,
         selectDirectMessage,
         selectedProjectId: () => selectedId,
         selectedProject: () => projects.find((project) => project.id === selectedId) ?? null,

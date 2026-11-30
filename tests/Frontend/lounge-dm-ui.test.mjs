@@ -121,6 +121,9 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
   const preferences = new Map();
   let conversations = [];
   let currentUserId = 11;
+  const history = [];
+  const updateListeners = new Set();
+  let dismissedCount = 0;
   const message = {
     id: 3,
     channel_id: 9,
@@ -147,16 +150,23 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
     isVisible: () => true,
     isDocumentHidden: () => false,
     getUserId: () => currentUserId,
+    getWorkspaceId: () => 5,
     submitFormOnEnter() {},
     avatarInitials: (name) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase(),
     compactMessage: (body) => body.replace(/\s+/g, ' ').trim(),
     onSelected() {},
+    onDismissed() { dismissedCount += 1; },
     selectMessage(id, focus) { selectedMessages.push({ id, focus }); },
     onUnauthorized() { assert.fail('unexpected unauthorized response'); },
     report(messageText) { assert.fail(messageText); },
     storage: {
       getItem(key) { return preferences.get(key) ?? null; },
       setItem(key, value) { preferences.set(key, value); },
+    },
+    realtime: {
+      isConnected: () => true,
+      onUpdate(listener) { updateListeners.add(listener); return () => updateListeners.delete(listener); },
+      onConnectionChange() { return () => {}; },
     },
     request: async (path, init = {}) => {
       requests.push({ path, init });
@@ -184,7 +194,14 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
           reply_count: 0,
           first_reply_id: null,
         };
-        conversations = [{ user_id: 12, name: 'Developer', last_message: sentMessage.body, last_message_at: sentMessage.created_at }];
+        history.push(sentMessage);
+        conversations = [{
+          user_id: 12,
+          name: 'Developer',
+          last_message: sentMessage.body,
+          last_message_at: sentMessage.created_at,
+          last_message_id: sentMessage.id,
+        }];
         return { message: sentMessage };
       }
       assert.fail(`unexpected request ${path}`);
@@ -195,7 +212,7 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
         status: 200,
         ok: true,
         headers: { get: (name) => name === 'ETag' ? '"dm-3"' : null },
-        json: async () => ({ messages: [] }),
+        json: async () => ({ messages: history }),
       };
     },
     doc,
@@ -269,6 +286,11 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
   assert.equal(conversationLink.querySelector('.chat-message-time').dateTime, '2026-11-30T09:01:00Z');
   assert.equal(conversationLink.querySelector('.chat-message-body').textContent, 'Follow-up');
   assert.equal(conversationLink.querySelector('.chat-message-body').hidden, false);
+  const dismissButton = conversationLink.parentElement.querySelector('.lounge-dm-dismiss');
+  assert.ok(dismissButton);
+  assert.equal(conversationLink.parentElement.className, 'lounge-dm-entry');
+  assert.equal(dismissButton.parentElement, conversationLink.parentElement, 'the hide action belongs to the same DM card');
+  assert.equal(dismissButton.getAttribute('aria-label'), 'Hide conversation with Developer');
 
   previewToggle.checked = false;
   previewToggle.dispatchEvent(new Event('change'));
@@ -279,10 +301,65 @@ test('Lounge starts a one-to-one DM from the member picker and sends into its co
   assert.equal(conversationLink.querySelector('.chat-message-body').hidden, false);
   assert.equal(preferences.get('tangent:lounge-dm-previews:11'), 'true');
 
+  dismissButton.dispatchEvent(new Event('click'));
+  await flush();
+  assert.equal(links.querySelector('button[data-user-id]'), null);
+  assert.equal(emptyState.hidden, false);
+  assert.equal(emptyState.textContent, 'No visible conversations.');
+  assert.equal(panel.hidden, true, 'dismissing an open conversation closes it');
+  assert.equal(dismissedCount, 1);
+  assert.deepEqual(JSON.parse(preferences.get('tangent:lounge-dm-hidden:5:11')), { '12': 4 });
+
+  currentUserId = 12;
+  ui.load();
+  await flush();
+  assert.notEqual(links.querySelector('button[data-user-id]'), null, 'the other participant still sees the conversation');
+  currentUserId = 11;
+  ui.load();
+  await flush();
+  assert.equal(links.querySelector('button[data-user-id]'), null, 'the hidden state follows the current participant');
+
+  newMessageButton.dispatchEvent(new Event('click'));
+  await flush();
+  memberList.querySelector('button[data-user-id]').dispatchEvent(new Event('click'));
+  await flush();
+  assert.notEqual(links.querySelector('button[data-user-id]'), null, 'opening the same person restores the list entry');
+  assert.equal(panel.querySelectorAll('.chat-message').length, 2, 'reopening shows the existing history');
+
+  const reopenedDismissButton = links.querySelector('.lounge-dm-dismiss');
+  reopenedDismissButton.dispatchEvent(new Event('click'));
+  await flush();
+  assert.equal(links.querySelector('button[data-user-id]'), null);
+  conversations = [{
+    user_id: 12,
+    name: 'Developer',
+    last_message: 'Incoming update',
+    last_message_at: '2026-11-30T09:02:00Z',
+    last_message_id: 5,
+  }];
+  for (const listener of updateListeners) listener();
+  await flush();
+  assert.notEqual(links.querySelector('button[data-user-id]'), null, 'a new message restores the hidden conversation');
+  assert.deepEqual(JSON.parse(preferences.get('tangent:lounge-dm-hidden:5:11')), {}, 'the restored conversation clears its hidden marker');
+
   currentUserId = 12;
   ui.load();
   await flush();
   assert.equal(previewToggle.checked, true);
+  assert.notEqual(links.querySelector('button[data-user-id]'), null, 'another participant keeps their own list state');
+  conversations = [{
+    user_id: 12,
+    name: 'Developer',
+    last_message: 'Polled preview',
+    last_message_at: '2026-11-30T09:03:00Z',
+    last_message_id: 6,
+  }];
+  const listPoll = [...timers.entries()].find(([, timer]) => timer.delay === 5_000);
+  assert.ok(listPoll, 'DM previews keep polling while realtime is connected');
+  timers.delete(listPoll[0]);
+  listPoll[1].callback();
+  await flush();
+  assert.equal(links.querySelector('.chat-message-body').textContent, 'Polled preview');
   previewToggle.checked = false;
   previewToggle.dispatchEvent(new Event('change'));
   assert.equal(preferences.get('tangent:lounge-dm-previews:11'), 'true');

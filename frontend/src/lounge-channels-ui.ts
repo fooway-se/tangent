@@ -16,6 +16,7 @@ const MAX_POLL_DELAY_MS = 10_000;
 export interface LoungeChannelsUiController {
   load(): void;
   stop(): void;
+  selectGeneral(): void;
   selectDirectMessage(): void;
   selectedProjectId(): number | null;
   selectedProject(): Project | null;
@@ -349,6 +350,7 @@ export function initLoungeChannelsUi(options: {
       void loadProjects();
     },
     stop,
+    selectGeneral,
     selectDirectMessage,
     selectedProjectId: () => selectedId,
     selectedProject: () => projects.find((project) => project.id === selectedId) ?? null,

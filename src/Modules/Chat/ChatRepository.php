@@ -133,7 +133,7 @@ final class ChatRepository
     public function listLoungeDmConversations(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
-            "SELECT peer.id AS user_id, peer.name,
+            "SELECT peer.id AS user_id, peer.name, latest.id AS last_message_id,
                     latest.body AS last_message, latest.created_at AS last_message_at
              FROM dm_conversations conversations
              INNER JOIN channels ON channels.workspace_id = conversations.workspace_id
@@ -167,6 +167,7 @@ final class ChatRepository
         ]);
         return array_map(static function (array $conversation): array {
             $conversation['user_id'] = (int) $conversation['user_id'];
+            $conversation['last_message_id'] = (int) $conversation['last_message_id'];
             return $conversation;
         }, $statement->fetchAll(PDO::FETCH_ASSOC));
     }

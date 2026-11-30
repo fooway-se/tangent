@@ -15,6 +15,8 @@ export function initLoungeDmUi(options) {
     let sendButton = null;
     let panelListeners = null;
     let pollTimer = null;
+    let conversationPollTimer = null;
+    let conversationLoadVersion = 0;
     let etag = null;
     let latestMessageId = 0;
     let followLatest = true;
@@ -35,6 +37,54 @@ export function initLoungeDmUi(options) {
     function previewPreferenceKey() {
         const userId = options.getUserId();
         return userId === null ? null : `tangent:lounge-dm-previews:${userId}`;
+    }
+    function hiddenConversationsKey() {
+        const workspaceId = options.getWorkspaceId();
+        const userId = options.getUserId();
+        return workspaceId === null || userId === null
+            ? null : `tangent:lounge-dm-hidden:${workspaceId}:${userId}`;
+    }
+    function readHiddenConversations() {
+        const key = hiddenConversationsKey();
+        if (key === null)
+            return new Map();
+        try {
+            const raw = storage()?.getItem(key);
+            if (raw === null || raw === undefined)
+                return new Map();
+            const parsed = JSON.parse(raw);
+            if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+                return new Map();
+            const hidden = new Map();
+            for (const [peerId, messageId] of Object.entries(parsed)) {
+                const userId = Number(peerId);
+                const cursor = Number(messageId);
+                if (Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(cursor) && cursor > 0) {
+                    hidden.set(userId, cursor);
+                }
+            }
+            return hidden;
+        }
+        catch {
+            return new Map();
+        }
+    }
+    function persistHiddenConversations(hidden) {
+        const key = hiddenConversationsKey();
+        if (key === null)
+            return;
+        try {
+            storage()?.setItem(key, JSON.stringify(Object.fromEntries(hidden)));
+        }
+        catch {
+            // A missing or full preference store should not affect direct messages.
+        }
+    }
+    function clearHiddenConversation(userId) {
+        const hidden = readHiddenConversations();
+        if (!hidden.delete(userId))
+            return;
+        persistHiddenConversations(hidden);
     }
     function readPreviewPreference() {
         const key = previewPreferenceKey();
@@ -86,12 +136,30 @@ export function initLoungeDmUi(options) {
     }
     function renderConversations(conversations) {
         options.links.replaceChildren();
-        options.emptyState.hidden = conversations.length > 0;
-        if (conversations.length === 0) {
+        const hidden = readHiddenConversations();
+        let hiddenStateChanged = false;
+        const visibleConversations = conversations.filter((conversation) => {
+            const hiddenThroughId = hidden.get(conversation.user_id);
+            if (hiddenThroughId === undefined)
+                return true;
+            if (conversation.last_message_id > hiddenThroughId) {
+                hidden.delete(conversation.user_id);
+                hiddenStateChanged = true;
+                return true;
+            }
+            return false;
+        });
+        if (hiddenStateChanged)
+            persistHiddenConversations(hidden);
+        options.emptyState.hidden = visibleConversations.length > 0;
+        if (visibleConversations.length === 0) {
+            options.emptyState.textContent = 'No visible conversations.';
             options.links.append(options.emptyState);
             return;
         }
-        for (const conversation of conversations) {
+        for (const conversation of visibleConversations) {
+            const entry = doc.createElement('div');
+            entry.className = 'lounge-dm-entry';
             const button = doc.createElement('button');
             button.className = 'chat-message lounge-dm-link';
             button.type = 'button';
@@ -122,18 +190,37 @@ export function initLoungeDmUi(options) {
             button.addEventListener('click', () => {
                 renderConversation({ id: conversation.user_id, name: conversation.name, email: '' });
             });
-            options.links.append(button);
+            const dismissButton = doc.createElement('button');
+            dismissButton.className = 'lounge-dm-dismiss';
+            dismissButton.type = 'button';
+            dismissButton.textContent = '×';
+            dismissButton.setAttribute('aria-label', `Hide conversation with ${conversation.name}`);
+            dismissButton.title = 'Hide conversation';
+            dismissButton.addEventListener('click', () => {
+                const hidden = readHiddenConversations();
+                hidden.set(conversation.user_id, conversation.last_message_id);
+                persistHiddenConversations(hidden);
+                if (recipient?.id === conversation.user_id) {
+                    close();
+                    options.onDismissed();
+                }
+                void loadConversations();
+            });
+            entry.append(button, dismissButton);
+            options.links.append(entry);
         }
+        updatePreviewVisibility();
     }
     async function loadConversations() {
+        const version = ++conversationLoadVersion;
         try {
             const result = await request('/lounge/dms');
-            if (!active)
+            if (!active || version !== conversationLoadVersion)
                 return;
             renderConversations(result.conversations);
         }
         catch (error) {
-            if (!active)
+            if (!active || version !== conversationLoadVersion)
                 return;
             if (error instanceof ApiFailure && error.status === 401) {
                 options.onUnauthorized();
@@ -141,6 +228,24 @@ export function initLoungeDmUi(options) {
             }
             options.report(error instanceof Error ? error.message : 'Could not load direct messages.', true);
         }
+    }
+    function stopConversationPolling() {
+        if (conversationPollTimer !== null)
+            window.clearTimeout(conversationPollTimer);
+        conversationPollTimer = null;
+    }
+    function scheduleConversationPoll(delay = POLL_INTERVAL_MS) {
+        if (!active || !options.isVisible())
+            return;
+        stopConversationPolling();
+        conversationPollTimer = window.setTimeout(() => {
+            conversationPollTimer = null;
+            if (options.isDocumentHidden()) {
+                scheduleConversationPoll(POLL_INTERVAL_MS * 2);
+                return;
+            }
+            void loadConversations().finally(() => scheduleConversationPoll());
+        }, delay);
     }
     function renderMembers() {
         options.memberList.replaceChildren();
@@ -163,6 +268,8 @@ export function initLoungeDmUi(options) {
             button.textContent = member.name;
             button.addEventListener('click', () => {
                 options.dialog.close();
+                clearHiddenConversation(member.id);
+                void loadConversations();
                 renderConversation(member);
             }, { signal: listeners.signal });
             row.append(button);
@@ -562,15 +669,22 @@ export function initLoungeDmUi(options) {
         setPreviewPreference(options.previewToggle.checked);
     }, { signal: listeners.signal });
     options.memberFilter.addEventListener('input', renderMembers, { signal: listeners.signal });
+    const unbindRealtime = options.realtime?.onUpdate(() => {
+        if (active && options.isVisible())
+            void loadConversations();
+    }) ?? (() => undefined);
     return {
         load: () => {
+            stopConversationPolling();
             close();
             active = true;
             loadPreviewPreference();
             void loadConversations();
+            scheduleConversationPoll();
         },
         stop: () => {
             active = false;
+            stopConversationPolling();
             close();
             members = [];
             options.links.replaceChildren(options.emptyState);
@@ -591,8 +705,10 @@ export function initLoungeDmUi(options) {
         setFollowLatest: (value) => { followLatest = value; },
         dispose: () => {
             active = false;
+            stopConversationPolling();
             close();
             listeners.abort();
+            unbindRealtime();
         },
     };
 }

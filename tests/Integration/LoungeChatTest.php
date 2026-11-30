@@ -154,6 +154,7 @@ final class LoungeChatTest extends ApiTestCase
         self::assertSame(200, $adminDms->status, json_encode($adminDms->body));
         self::assertSame([$this->developerId], array_column($adminDms->body['conversations'], 'user_id'));
         self::assertSame('Sure.', $adminDms->body['conversations'][0]['last_message']);
+        self::assertSame((int) $sentBack->body['message']['id'], $adminDms->body['conversations'][0]['last_message_id']);
         $developerDms = $this->cookieRequest('GET', '/api/v1/lounge/dms', $developer['cookie']);
         self::assertSame([$this->adminId], array_column($developerDms->body['conversations'], 'user_id'));
     }

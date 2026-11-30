@@ -18,8 +18,8 @@ import { initScratchpadUi } from './scratchpad-ui-2decead809cc.js';
 import { initMilestoneUi } from './milestone-ui-e57eec3c5764.js';
 import { initLoungePresence } from './lounge-presence-d038552d25b4.js';
 import { initLoungeChatUi } from './lounge-chat-ui-b416cde07d46.js';
-import { initLoungeChannelsUi } from './lounge-channels-ui-88dc4f5ceccc.js';
-import { initLoungeDmUi } from './lounge-dm-ui-64a77dc5af73.js';
+import { initLoungeChannelsUi } from './lounge-channels-ui-6261c2c2e0b8.js';
+import { initLoungeDmUi } from './lounge-dm-ui-890d588a14e3.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui-3a8325344a71.js';
 import { parseEmailNotificationLink } from './email-notification-links-72413b315b73.js';
 import { applyPresenceState } from './presence-indicator-5e1c76e720b6.js';
@@ -678,6 +678,7 @@ loungeDmUi = initLoungeDmUi({
     isVisible: () => !loungeView.hidden,
     isDocumentHidden: () => document.hidden,
     getUserId: () => activeUser?.id ?? null,
+    getWorkspaceId: () => activeUser?.workspace_id ?? null,
     submitFormOnEnter,
     avatarInitials,
     compactMessage: compactChatMessage,
@@ -688,9 +689,14 @@ loungeDmUi = initLoungeDmUi({
         loungeProjectChannelPanel.replaceChildren();
         loungeChannelsUi.selectDirectMessage();
     },
+    onDismissed: () => {
+        loungeChannelsUi.selectGeneral();
+        loungeGeneralChannelLink.focus();
+    },
     selectMessage: (id, focus) => selectChatMessage(id, focus),
     onUnauthorized: () => showSignedOut(),
     report,
+    realtime: realtimeTransport,
 });
 const chatMessageNavigationUi = initChatMessageNavigationUi({
     getMessageList: activeChatMessageList,

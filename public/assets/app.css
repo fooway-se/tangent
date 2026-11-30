@@ -287,9 +287,13 @@ kbd {
 .lounge-dm-section-heading .button { margin-left: 0; border-color: var(--screen-border); padding: 3px 7px; color: var(--screen-ink); background: var(--screen-inset); font-size: 11px; white-space: nowrap; }
 .lounge-dm-preview-setting { margin-left: auto; color: var(--screen-muted); font-size: 11px; white-space: nowrap; }
 .lounge-dm-links { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 8px; }
-.lounge-dm-link { width: 100%; min-width: 0; max-width: 270px; flex: 1 1 200px; border: 0; border-bottom: 1px solid var(--screen-line); padding: 6px 0; color: var(--screen-ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.lounge-dm-link:hover, .lounge-dm-link[aria-current="page"] { background: var(--screen-hover); }
+.lounge-dm-entry { display: flex; width: 100%; min-width: 0; max-width: 270px; flex: 1 1 200px; align-items: stretch; }
+.lounge-dm-link { width: auto; min-width: 0; max-width: none; flex: 1 1 auto; border: 0; padding: 6px 0; border-bottom: 1px solid var(--screen-line); color: var(--screen-ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.lounge-dm-entry:hover .lounge-dm-link, .lounge-dm-entry:focus-within .lounge-dm-link, .lounge-dm-link[aria-current="page"] { background: var(--screen-hover); }
 .lounge-dm-link .chat-message-body { margin: 2px 0 0; overflow: hidden; font-size: 12px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.lounge-dm-dismiss { flex: 0 0 auto; align-self: stretch; border: 0; padding: 4px 8px; border-bottom: 1px solid var(--screen-line); color: var(--screen-muted); background: var(--screen-panel); font: 700 16px/1 var(--font-display); opacity: 0; visibility: hidden; cursor: pointer; }
+.lounge-dm-entry:hover .lounge-dm-dismiss, .lounge-dm-entry:focus-within .lounge-dm-dismiss, .lounge-dm-dismiss:hover, .lounge-dm-dismiss:focus-visible { opacity: 1; visibility: visible; color: var(--screen-ink); background: var(--screen-hover); }
+@media (hover: none) { .lounge-dm-dismiss { opacity: 1; visibility: visible; } }
 .lounge-dm-empty-state { margin: 0; padding: 3px 0; color: var(--screen-muted); font-size: 11px; }
 .lounge-dm-panel { min-height: 0; }
 .lounge-dm-dialog { width: min(420px, calc(100vw - 32px)); max-height: min(80vh, 560px); border: 1px solid var(--screen-border); border-radius: var(--radius-panel); padding: 0; color: var(--screen-ink); background: var(--screen-panel); box-shadow: 0 18px 50px var(--inset-shade); }
@@ -841,9 +845,17 @@ dialog::backdrop { background: var(--backdrop); }
   .workspace-stage { grid-column: 1; grid-row: 2; flex-direction: column; padding: 12px; }
   .workspace-screen { flex: none; }
   .workspace-content, .project-view { overflow: visible; }
-  .lounge-view { flex: 0 0 auto; height: min(70vh, 640px); height: min(70dvh, 640px); min-height: 320px; overflow: hidden; padding: 12px 14px 18px; }
+  .lounge-view { flex: 0 0 auto; height: min(82vh, 760px); height: min(82dvh, 760px); min-height: 420px; overflow: hidden; padding: 12px 14px 18px; }
+  .lounge-page-heading { margin-bottom: 8px; padding-bottom: 8px; }
+  .lounge-page-heading .eyebrow, .lounge-description { display: none; }
+  .lounge-presence { margin: 0; }
+  .lounge-dm-section-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title create" "preview preview"; align-items: center; gap: 4px 8px; }
+  .lounge-dm-section-heading h2 { grid-area: title; }
+  .lounge-dm-section-heading .button { grid-area: create; justify-self: end; }
+  .lounge-dm-preview-setting { grid-area: preview; justify-self: start; margin-left: 0; }
   .lounge-dm-links { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  .lounge-dm-link { flex: 0 0 min(280px, 82vw); max-width: none; }
+  .lounge-dm-entry { flex: 0 0 min(280px, 82vw); max-width: none; }
+  .lounge-channel-links { flex-wrap: nowrap; overflow-x: auto; }
   .lounge-chat-panel { min-height: 0; }
   .lounge-message-list { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
   .project-main { overflow: visible; padding: 12px 14px 18px; }

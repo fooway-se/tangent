@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-7bb346211532.js",
-      "sha256": "7bb346211532d4749022a67225fdb3220ef29b0faf42ef60fb2a66c8e497ee80"
+      "file": "app-fc1aeff5a485.js",
+      "sha256": "fc1aeff5a485229ddcc0178608d3695190d0199470d886d0a3034ed91dd4f23b"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -185,16 +185,16 @@
       "sha256": "2ca99ba6ba860ab852f610021eddda639fda5182ff27ffc72281063ceba68380"
     },
     "lounge-channels-ui.js": {
-      "file": "lounge-channels-ui-88dc4f5ceccc.js",
-      "sha256": "88dc4f5ceccc1d3683caed26ee70b7170338b6d9f9b36948cd4a74c4b13c4d28"
+      "file": "lounge-channels-ui-6261c2c2e0b8.js",
+      "sha256": "6261c2c2e0b85689228167afa6d60be67b64c866f5dd08c86d4d039b1b52cb35"
     },
     "lounge-chat-ui.js": {
       "file": "lounge-chat-ui-b416cde07d46.js",
       "sha256": "b416cde07d46e4d849eb90146962a0d889b77e7355d30c95f60e9f2746f37aa8"
     },
     "lounge-dm-ui.js": {
-      "file": "lounge-dm-ui-64a77dc5af73.js",
-      "sha256": "64a77dc5af7370df7c645efe7f4880516cc6ea7360323e1f1c118ed79d4f07e6"
+      "file": "lounge-dm-ui-890d588a14e3.js",
+      "sha256": "890d588a14e3252ab5637a4170d419bb3388a6b5fe3d612edd23a1b8c94f1985"
     },
     "lounge-presence.js": {
       "file": "lounge-presence-d038552d25b4.js",
@@ -315,8 +315,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-361ed3871b04.css",
-      "sha256": "361ed3871b042f2a9c9923369a2a6bc939f6127c1a313386ba563c5287152c24"
+      "file": "app-29b1c204db53.css",
+      "sha256": "29b1c204db538e15ce91cca00a41ee9de3aadb01f13928f65b538f96879adb9b"
     },
     "tokens.css": {
       "file": "tokens-f6041a12e169.css",
