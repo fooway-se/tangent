@@ -1,6 +1,9 @@
 import { ApiFailure, api } from './api.js';
 import { DEFAULT_PROJECT_NOTES_MODE, renderMarkdown } from './project-notes.js';
-import type { Project } from './types.js';
+import type { Project, User } from './types.js';
+
+const NOTES_READ_STATE_KEY = 'tangent:project-notes:last-seen';
+const NO_NOTES_VERSION = 'none';
 
 export interface ProjectNotesUi {
   readonly view: HTMLElement;
@@ -9,12 +12,15 @@ export interface ProjectNotesUi {
   setMode(mode: 'write' | 'preview'): void;
   setReadOnly(readOnly: boolean): void;
   isLoadedFor(projectId: number): boolean;
+  observeUpdatedAt(projectId: number, updatedAt: string | null): void;
+  checkForUpdates(projectId: number): Promise<void>;
   load(projectId: number): Promise<void>;
   dispose(): void;
 }
 
 export function initProjectNotesUi(options: {
   getProject: () => Project | null;
+  getUser?: () => Pick<User, 'id' | 'workspace_id'> | null;
   onUnauthorized: () => void;
   copyToClipboard?: (value: string) => Promise<void>;
 }): ProjectNotesUi {
@@ -24,6 +30,7 @@ export function initProjectNotesUi(options: {
   const projectNotesPreview = document.querySelector<HTMLElement>('#project-notes-preview')!;
   const projectNotesStatus = document.querySelector<HTMLElement>('#project-notes-status')!;
   const projectNotesSave = document.querySelector<HTMLButtonElement>('#project-notes-save')!;
+  const projectNotesNew = document.querySelector<HTMLElement>('#project-notes-new')!;
   const projectNotesWrite = document.querySelector<HTMLButtonElement>('#project-notes-write')!;
   const projectNotesPreviewToggle = document.querySelector<HTMLButtonElement>('#project-notes-preview-toggle')!;
   const projectRepositoryCard = document.querySelector<HTMLElement>('#project-repository-card')!;
@@ -38,6 +45,75 @@ export function initProjectNotesUi(options: {
   let savedProjectNotes = '';
   let cloneCommand = '';
   let projectNotesMode: 'write' | 'preview' = DEFAULT_PROJECT_NOTES_MODE;
+  const inMemoryReadState = new Map<string, string>();
+  const updateChecks = new Set<number>();
+
+  function readStateKey(projectId: number): string | null {
+    const project = options.getProject();
+    const user = options.getUser?.();
+    if (project?.id !== projectId || user === null || user === undefined) return null;
+    return `${NOTES_READ_STATE_KEY}:${user.workspace_id}:${user.id}:${project.id}`;
+  }
+
+  function readLastSeen(key: string): string | null {
+    try {
+      return globalThis.localStorage.getItem(key) ?? inMemoryReadState.get(key) ?? null;
+    } catch {
+      return inMemoryReadState.get(key) ?? null;
+    }
+  }
+
+  function saveLastSeen(key: string, updatedAt: string | null): void {
+    const version = updatedAt ?? NO_NOTES_VERSION;
+    inMemoryReadState.set(key, version);
+    try {
+      globalThis.localStorage.setItem(key, version);
+    } catch {
+      // Keep the indicator useful for this session when browser storage is unavailable.
+    }
+  }
+
+  function markRead(projectId: number, updatedAt: string | null): void {
+    const key = readStateKey(projectId);
+    if (key !== null) saveLastSeen(key, updatedAt);
+    projectNotesNew.hidden = true;
+  }
+
+  function observeUpdatedAt(projectId: number, updatedAt: string | null): void {
+    if (options.getProject()?.id !== projectId) return;
+    const key = readStateKey(projectId);
+    if (key === null) {
+      projectNotesNew.hidden = true;
+      return;
+    }
+    const currentVersion = updatedAt ?? NO_NOTES_VERSION;
+    const lastSeen = readLastSeen(key);
+    if (lastSeen === null) {
+      if (updatedAt === null) {
+        saveLastSeen(key, null);
+        projectNotesNew.hidden = true;
+      } else {
+        projectNotesNew.hidden = false;
+      }
+      return;
+    }
+    projectNotesNew.hidden = lastSeen === currentVersion;
+  }
+
+  async function checkForUpdates(projectId: number): Promise<void> {
+    if (options.getProject()?.id !== projectId
+      || projectNotesView.hidden === false
+      || updateChecks.has(projectId)) return;
+    updateChecks.add(projectId);
+    try {
+      const result = await api<{ project: Project }>(`/projects/${projectId}`);
+      if (options.getProject()?.id === projectId) observeUpdatedAt(projectId, result.project.notes_updated_at ?? null);
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) options.onUnauthorized();
+    } finally {
+      updateChecks.delete(projectId);
+    }
+  }
 
   function renderRepository(project: Project | null): void {
     const repository = project?.github_repository ?? null;
@@ -116,6 +192,7 @@ export function initProjectNotesUi(options: {
   function reset(): void {
     loadedProjectNotesId = null;
     savedProjectNotes = '';
+    projectNotesNew.hidden = true;
     renderRepository(null);
     projectNotesInput.value = '';
     projectNotesStatus.textContent = 'Notes are private to the internal team.';
@@ -131,6 +208,7 @@ export function initProjectNotesUi(options: {
   }
 
   async function load(projectId: number): Promise<void> {
+    if (loadedProjectNotesId === projectId && projectNotesInput.value !== savedProjectNotes) return;
     const project = options.getProject();
     renderRepository(project?.id === projectId ? project : null);
     projectNotesStatus.textContent = 'Loading notes…';
@@ -143,6 +221,7 @@ export function initProjectNotesUi(options: {
       projectNotesInput.value = result.notes;
       savedProjectNotes = result.notes;
       loadedProjectNotesId = projectId;
+      markRead(projectId, result.updated_at);
       projectNotesInput.disabled = project.status === 'completed' || project.status === 'archived';
       projectNotesStatus.textContent = result.updated_at === null
         ? 'No notes yet. Notes are private to the internal team.'
@@ -177,6 +256,7 @@ export function initProjectNotesUi(options: {
       if (options.getProject()?.id !== projectId) return;
       savedProjectNotes = result.notes;
       projectNotesInput.value = result.notes;
+      markRead(projectId, result.updated_at);
       projectNotesStatus.textContent = 'Saved. Notes are private to the internal team.';
       updateDirtyState();
     } catch (error) {
@@ -209,6 +289,8 @@ export function initProjectNotesUi(options: {
     setMode,
     setReadOnly,
     isLoadedFor: (projectId) => loadedProjectNotesId === projectId,
+    observeUpdatedAt,
+    checkForUpdates,
     load,
     dispose: () => listeners.abort(),
   };

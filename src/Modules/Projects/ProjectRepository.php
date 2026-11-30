@@ -46,6 +46,11 @@ final class ProjectRepository
             'SELECT id, workspace_id, name, slug, description, status, archived_from_status,
                     github_installation_id, github_repository_id, github_repository_owner, github_repository_name,
                     github_repository_full_name, github_repository_url, github_repository_default_branch,
+                    (SELECT project_notes.updated_at
+                     FROM project_notes
+                     WHERE project_notes.workspace_id = projects.workspace_id
+                       AND project_notes.project_id = projects.id
+                     LIMIT 1) AS notes_updated_at,
                     created_by, created_at, updated_at
              FROM projects
              WHERE workspace_id = :workspace_id AND id = :id

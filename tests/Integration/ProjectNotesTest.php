@@ -43,6 +43,30 @@ final class ProjectNotesTest extends ApiTestCase
         self::assertSame('Saved by a member', $updated->body['notes']);
     }
 
+    public function testProjectDetailIncludesTheNotesUpdateTimestamp(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Notes update timestamp');
+        $path = "/api/v1/projects/{$projectId}";
+
+        $beforeSave = $this->cookieRequest('GET', $path, $admin['cookie']);
+        self::assertSame(200, $beforeSave->status, json_encode($beforeSave->body));
+        self::assertNull($beforeSave->body['project']['notes_updated_at']);
+
+        $saved = $this->cookieRequest(
+            'PUT',
+            "/api/v1/projects/{$projectId}/notes",
+            $admin['cookie'],
+            ['notes' => 'A useful note'],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $saved->status, json_encode($saved->body));
+
+        $afterSave = $this->cookieRequest('GET', $path, $admin['cookie']);
+        self::assertSame(200, $afterSave->status, json_encode($afterSave->body));
+        self::assertSame($saved->body['updated_at'], $afterSave->body['project']['notes_updated_at']);
+    }
+
     public function testProjectNotesAreUnavailableToGuestsAndNonMembers(): void
     {
         $admin = $this->login($this->adminEmail);

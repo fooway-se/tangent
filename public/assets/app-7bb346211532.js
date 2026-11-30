@@ -13,7 +13,7 @@ import { initClientSummaryUi } from './client-summary-ui-66b5dd62c65d.js';
 import { resolveShortcut, shouldSubmitOnEnter } from './shortcuts-96ace9c0d72d.js';
 import { nextTheme, themeLabel } from './theme-dfb823dc6450.js';
 import { initThemeUi } from './theme-ui-db7a5a7b0970.js';
-import { initProjectNotesUi } from './project-notes-ui-601fe0768253.js';
+import { initProjectNotesUi } from './project-notes-ui-9624f4fe8409.js';
 import { initScratchpadUi } from './scratchpad-ui-2decead809cc.js';
 import { initMilestoneUi } from './milestone-ui-e57eec3c5764.js';
 import { initLoungePresence } from './lounge-presence-d038552d25b4.js';
@@ -171,8 +171,18 @@ const clientSummaryUi = initClientSummaryUi({
 });
 const projectNotesUi = initProjectNotesUi({
     getProject: () => activeProject,
+    getUser: () => activeUser,
     onUnauthorized: () => showSignedOut(),
 });
+realtimeTransport.onUpdate(() => {
+    if (activeProject !== null && !projectView.hidden)
+        void projectNotesUi.checkForUpdates(activeProject.id);
+});
+window.setInterval(() => {
+    if (activeProject !== null && !projectView.hidden && !document.hidden && !realtimeTransport.isConnected()) {
+        void projectNotesUi.checkForUpdates(activeProject.id);
+    }
+}, 30_000);
 const scratchpadUi = initScratchpadUi({
     doc: document,
     onUnauthorized: () => showSignedOut(),
@@ -2576,12 +2586,15 @@ function switchProjectTab(tab, returnFocusIssueId, loadIssues = true) {
         }
         return;
     }
+    if (tab === 'notes') {
+        void projectNotesUi.load(activeProject.id);
+        return;
+    }
+    void projectNotesUi.checkForUpdates(activeProject.id);
     if (tab === 'members') {
         void projectMembersUi.load(activeProject.id);
         return;
     }
-    if (!projectNotesUi.isLoadedFor(activeProject.id))
-        void projectNotesUi.load(activeProject.id);
 }
 async function loadProjectIssues(projectId) {
     pauseIssuePolling();

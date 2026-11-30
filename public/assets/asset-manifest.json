@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-fbbe5b4c1223.js",
-      "sha256": "fbbe5b4c12235ddc829181fa7507f39bed0245323945261d02df70e5fbc5c9c5"
+      "file": "app-7bb346211532.js",
+      "sha256": "7bb346211532d4749022a67225fdb3220ef29b0faf42ef60fb2a66c8e497ee80"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -233,8 +233,8 @@
       "sha256": "772a893986897d52a7488f2a6e894a87f64a779d81ab153b47cb0e9ef931db7b"
     },
     "project-notes-ui.js": {
-      "file": "project-notes-ui-601fe0768253.js",
-      "sha256": "601fe0768253b75f14cc6afa187da5e7e0b48bc6de1ff311cc80eebe27913623"
+      "file": "project-notes-ui-9624f4fe8409.js",
+      "sha256": "9624f4fe8409caa13b84d85b9865f8ddf1257c3bdfef3f766a87e58765efac5b"
     },
     "project-notes.js": {
       "file": "project-notes-7b5e291ec841.js",
@@ -315,8 +315,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-ad2f7aa43d5b.css",
-      "sha256": "ad2f7aa43d5bd025abb3d9f848e6281a270b3b1a29cede0251427e325b70cf2a"
+      "file": "app-361ed3871b04.css",
+      "sha256": "361ed3871b042f2a9c9923369a2a6bc939f6127c1a313386ba563c5287152c24"
     },
     "tokens.css": {
       "file": "tokens-f6041a12e169.css",

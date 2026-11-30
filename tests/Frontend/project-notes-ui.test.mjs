@@ -26,15 +26,17 @@ class FakeElement extends EventTarget {
 }
 
 function withPage(t) {
-  const previous = { document: globalThis.document, fetch: globalThis.fetch };
+  const previous = { document: globalThis.document, fetch: globalThis.fetch, localStorage: globalThis.localStorage };
   const selectors = [
     '#project-notes-view', '#project-notes-form', '#project-notes-input', '#project-notes-preview',
-    '#project-notes-status', '#project-notes-save', '#project-notes-write', '#project-notes-preview-toggle',
+    '#project-notes-status', '#project-notes-save', '#project-notes-write', '#project-notes-preview-toggle', '#project-notes-new',
     '#project-repository-card', '#project-repository-link', '#project-repository-branch-row',
     '#project-repository-default-branch', '#project-repository-clone-command', '#project-repository-copy',
     '#project-repository-status',
   ];
   const elements = new Map(selectors.map((selector) => [selector, new FakeElement()]));
+  elements.get('#project-notes-view').hidden = true;
+  elements.get('#project-notes-new').textContent = 'New';
   elements.get('#project-repository-card').hidden = true;
   elements.get('#project-repository-branch-row').hidden = true;
   elements.get('#project-repository-copy').disabled = true;
@@ -42,11 +44,19 @@ function withPage(t) {
     cookie: 'tangent_csrf=test-token',
     querySelector: (selector) => elements.get(selector) ?? null,
   };
+  const storedValues = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => storedValues.get(key) ?? null,
+    setItem: (key, value) => storedValues.set(key, String(value)),
+    removeItem: (key) => storedValues.delete(key),
+  };
   t.after(() => {
     if (previous.document === undefined) delete globalThis.document;
     else globalThis.document = previous.document;
     if (previous.fetch === undefined) delete globalThis.fetch;
     else globalThis.fetch = previous.fetch;
+    if (previous.localStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previous.localStorage;
   });
   return elements;
 }
@@ -100,6 +110,52 @@ test('project notes load in Preview, track edits, and save with the CSRF header'
   assert.equal(save.disabled, true);
   assert.equal(elements.get('#project-notes-status').textContent, 'Saved. Notes are private to the internal team.');
 
+  ui.dispose();
+});
+
+test('shows a per-user New badge for changed project notes until they are opened', async (t) => {
+  const elements = withPage(t);
+  const project = { id: 23, workspace_id: 4, status: 'active' };
+  const user = { id: 8, workspace_id: 4, role: 'developer' };
+  let updatedAt = null;
+  globalThis.fetch = async (url) => String(url).endsWith('/notes')
+    ? response({ notes: 'Updated notes', updated_at: updatedAt })
+    : response({ project: { notes_updated_at: updatedAt } });
+  const ui = initProjectNotesUi({
+    getProject: () => project,
+    getUser: () => user,
+    onUnauthorized: () => assert.fail('session should remain signed in'),
+  });
+  const newBadge = elements.get('#project-notes-new');
+
+  await ui.checkForUpdates(project.id);
+  assert.equal(newBadge.hidden, true, 'projects without notes do not show the badge');
+
+  updatedAt = '2026-11-20 10:00:00';
+  await ui.checkForUpdates(project.id);
+  assert.equal(newBadge.hidden, false);
+  assert.equal(newBadge.textContent, 'New');
+
+  await ui.load(project.id);
+  assert.equal(newBadge.hidden, true, 'opening Notes marks the current version as read');
+  await ui.checkForUpdates(project.id);
+  assert.equal(newBadge.hidden, true, 'the same version stays read after checking again');
+
+  updatedAt = '2026-11-20 10:05:00';
+  await ui.checkForUpdates(project.id);
+  assert.equal(newBadge.hidden, false, 'a later update becomes new again');
+
+  const otherUser = { id: 9, workspace_id: 4, role: 'developer' };
+  const otherUserUi = initProjectNotesUi({
+    getProject: () => project,
+    getUser: () => otherUser,
+    onUnauthorized: () => assert.fail('session should remain signed in'),
+  });
+  const otherUserBadge = elements.get('#project-notes-new');
+  await otherUserUi.checkForUpdates(project.id);
+  assert.equal(otherUserBadge.hidden, false, 'another user has not read the existing notes');
+
+  otherUserUi.dispose();
   ui.dispose();
 });
 

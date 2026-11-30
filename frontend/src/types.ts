@@ -49,6 +49,7 @@ export interface Project {
   description: string;
   status: 'active' | 'paused' | 'completed' | 'archived';
   archived_from_status: 'active' | 'paused' | 'completed' | null;
+  notes_updated_at?: string | null;
   github_repository: GitHubRepository | null;
 }
 

@@ -414,6 +414,7 @@ select { padding-right: 28px; background: var(--screen-inset) var(--chevron-ligh
 .project-tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -1px; padding: 8px 12px; color: var(--screen-muted); background: transparent; font: var(--font-key); cursor: pointer; }
 .project-tab:hover { color: var(--screen-ink); }
 .project-tab.is-active { border-bottom-color: var(--accent); color: var(--screen-ink); }
+.project-tab-badge { display: inline-flex; align-items: center; border: 1px solid var(--accent-edge); border-radius: var(--radius-cap); padding: 1px 5px; color: var(--accent); font: 700 11px/1.2 var(--font-mono); }
 .project-tab-view { min-height: 240px; }
 .tab-panel-offset { padding-top: 14px; }
 #issues-view { container-type: inline-size; }
