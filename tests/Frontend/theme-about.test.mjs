@@ -95,6 +95,33 @@ test('PET, Atari 400, ZX80, and Sord M5 have credited machine photos', () => {
   assert.equal(THEME_MACHINES['sord-m5'].licenseUrl, 'https://creativecommons.org/licenses/by-sa/2.0/');
 });
 
+test('high-newness themes have bundled photos with matching credits and licenses', () => {
+  assert.deepEqual(
+    ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius'].map((id) => [THEME_MACHINES[id].model, THEME_MACHINES[id].year]),
+    [
+      ['Sony Hit-Bit HB-10P', '1984'],
+      ['Sega SC-3000', '1983'],
+      ['Fujitsu FM Towns', '1989'],
+      ['Commodore Plus/4', '1984'],
+      ['Acorn Archimedes A3000', '1989'],
+      ['Mattel Aquarius', '1983'],
+    ],
+  );
+  assert.equal(THEME_MACHINES['sony-msx2'].photoCredit, 'Doppelgangland · retouched by Ubcule');
+  assert.equal(THEME_MACHINES['sony-msx2'].license, 'Public domain');
+  assert.equal(THEME_MACHINES['sony-msx2'].imagePage, 'https://commons.wikimedia.org/wiki/File:Sony_HitBit_HB-10P_(White_Background).jpg');
+  assert.equal(THEME_MACHINES['sega-sc-3000'].photoCredit, 'Bilby · cutout and shadow removal by Xiejunmingsa');
+  assert.equal(THEME_MACHINES['sega-sc-3000'].license, 'CC BY 3.0');
+  assert.equal(THEME_MACHINES['fm-towns'].photoCredit, 'lee leblanc');
+  assert.equal(THEME_MACHINES['fm-towns'].license, 'CC BY 2.0');
+  assert.equal(THEME_MACHINES['plus-4'].photoCredit, 'Thomas Conté');
+  assert.equal(THEME_MACHINES['plus-4'].license, 'CC BY-SA 2.0');
+  assert.equal(THEME_MACHINES['archimedes-a3000'].photoCredit, 'Binarysequence');
+  assert.equal(THEME_MACHINES['archimedes-a3000'].license, 'CC BY-SA 3.0');
+  assert.equal(THEME_MACHINES.aquarius.photoCredit, 'Evan-Amos');
+  assert.equal(THEME_MACHINES.aquarius.license, 'Public domain');
+});
+
 test('theme selectors have a silent computer icon that opens the accessible card', () => {
   assert.equal((html.match(/data-theme-about\b/g) ?? []).length, 2);
   assert.equal((html.match(/class="theme-about-button"/g) ?? []).length, 2);

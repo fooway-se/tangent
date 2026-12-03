@@ -26,7 +26,7 @@ for (const values of Object.values(themes)) values['--key-ink'] ??= values['--ca
 
 test('classic computer themes use the chosen indirect names', () => {
   assert.deepEqual(
-    THEMES.filter(({ id }) => ['broadcast', 'cassette', 'mono', 'stripe', 'paper', 'desk', 'silver', 'blue', 'cartridge', 'nordic', 'desktop', 'copper', 'altair', 'atari-st', 'x68000', 'coco-2'].includes(id)).map(({ id, label }) => [id, label]),
+    THEMES.filter(({ id }) => ['broadcast', 'cassette', 'mono', 'stripe', 'paper', 'desk', 'silver', 'blue', 'cartridge', 'nordic', 'desktop', 'copper', 'altair', 'atari-st', 'x68000', 'coco-2', 'sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius'].includes(id)).map(({ id, label }) => [id, label]),
     [
       ['broadcast', 'Broadcast & Beige'],
       ['cassette', 'Cassette & Colour'],
@@ -44,31 +44,48 @@ test('classic computer themes use the chosen indirect names', () => {
       ['atari-st', 'Studio & Sound'],
       ['x68000', 'Arcade & Towers'],
       ['coco-2', 'Color BASIC & RGB'],
+      ['sony-msx2', 'Hit Bit & Hotkey'],
+      ['sega-sc-3000', 'Sega & BASIC'],
+      ['fm-towns', 'Towns & Hypermedia'],
+      ['plus-4', 'Lilac & Letters'],
+      ['archimedes-a3000', 'Red Keys & RISC'],
+      ['aquarius', 'Blue Keys & BASIC'],
     ],
   );
 });
 
-test('four new computer themes bring the picker to thirty machines', () => {
-  assert.equal(THEMES.length, 32);
-  assert.equal(THEMES.filter(({ id }) => !['clean', 'clean-dark'].includes(id)).length, 30);
+test('high-newness themes bring the picker to thirty-six machines', () => {
+  assert.equal(THEMES.length, 38);
+  assert.equal(THEMES.filter(({ id }) => !['clean', 'clean-dark'].includes(id)).length, 36);
   assert.deepEqual(
-    THEMES.slice(-6, -2).map(({ id, label }) => [id, label]),
+    THEMES.slice(-8, -2).map(({ id, label }) => [id, label]),
     [
-      ['pet', 'PET & Phosphor'],
-      ['atari-400', 'Membrane & Gold'],
-      ['zx80', 'White & Inverse'],
-      ['sord-m5', 'Keys & Cartridge'],
+      ['sony-msx2', 'Hit Bit & Hotkey'],
+      ['sega-sc-3000', 'Sega & BASIC'],
+      ['fm-towns', 'Towns & Hypermedia'],
+      ['plus-4', 'Lilac & Letters'],
+      ['archimedes-a3000', 'Red Keys & RISC'],
+      ['aquarius', 'Blue Keys & BASIC'],
     ],
   );
   assert.equal(normalizeTheme('pet'), 'pet');
   assert.equal(normalizeTheme('atari-400'), 'atari-400');
   assert.equal(normalizeTheme('zx80'), 'zx80');
   assert.equal(normalizeTheme('sord-m5'), 'sord-m5');
+  assert.equal(normalizeTheme('newbrain'), 'putty');
+  assert.equal(normalizeTheme('osborne'), 'putty');
+  assert.equal(normalizeTheme('sony-msx2'), 'sony-msx2');
+  assert.equal(normalizeTheme('sega-sc-3000'), 'sega-sc-3000');
+  assert.equal(normalizeTheme('fm-towns'), 'fm-towns');
+  assert.equal(normalizeTheme('plus-4'), 'plus-4');
+  assert.equal(normalizeTheme('archimedes-a3000'), 'archimedes-a3000');
+  assert.equal(normalizeTheme('aquarius'), 'aquarius');
   assert.equal(nextTheme('acorn-atom'), 'pet');
   assert.equal(nextTheme('pet'), 'atari-400');
   assert.equal(nextTheme('atari-400'), 'zx80');
   assert.equal(nextTheme('zx80'), 'sord-m5');
-  assert.equal(nextTheme('sord-m5'), 'clean');
+  assert.equal(nextTheme('sord-m5'), 'sony-msx2');
+  assert.equal(nextTheme('aquarius'), 'clean');
 });
 
 test('theme helpers normalise and cycle', () => {
@@ -89,6 +106,9 @@ test('theme helpers normalise and cycle', () => {
   assert.equal(normalizeTheme('atari-st'), 'atari-st');
   assert.equal(normalizeTheme('x68000'), 'x68000');
   assert.equal(normalizeTheme('coco-2'), 'coco-2');
+  assert.equal(normalizeTheme('newbrain'), 'putty');
+  assert.equal(normalizeTheme('osborne'), 'putty');
+  assert.equal(normalizeTheme('aquarius'), 'aquarius');
   assert.equal(normalizeTheme('unknown'), 'putty');
   assert.equal(normalizeTheme(null), 'putty');
   assert.equal(nextTheme('putty'), 'rainbow');
@@ -103,6 +123,8 @@ test('theme helpers normalise and cycle', () => {
   assert.equal(nextTheme('x68000'), 'pc88');
   assert.equal(nextTheme('dragon-32'), 'coco-2');
   assert.equal(nextTheme('coco-2'), 'acorn-atom');
+  assert.equal(nextTheme('sord-m5'), 'sony-msx2');
+  assert.equal(nextTheme('aquarius'), 'clean');
   assert.equal(nextTheme('clean'), 'clean-dark');
   assert.equal(nextTheme('clean-dark'), 'putty');
   assert.equal(normalizeTheme('clean-dark'), 'clean-dark');
@@ -127,6 +149,14 @@ test('every theme defines every colour token of the default theme', () => {
   }
 });
 
+test('high-newness themes keep the established font tokens', () => {
+  for (const id of ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius']) {
+    assert.equal(themes[id]['--font-key'], base['--font-key'], `${id} uses the shared key label font`);
+    assert.equal(themes[id]['--font-display'], base['--font-display'], `${id} uses the shared display font`);
+    assert.equal(themes[id]['--font-mono'], base['--font-mono'], `${id} uses the shared monospace font`);
+  }
+});
+
 test('CoCo 2 theme uses its RGB badge colors and a dedicated red key accent', () => {
   const coco = declarations(block(':root[data-theme="coco-2"]'));
   assert.match(coco['--signal-stripe'], /linear-gradient\(to right, #[\da-f]{6} 0 33\.33%, #[\da-f]{6} 33\.33% 66\.66%, #[\da-f]{6} 66\.66% 100%\)/i);
@@ -140,6 +170,12 @@ test('new computer palettes pick out their case, keyboard and signal colors', ()
   const atari = declarations(block(':root[data-theme="atari-400"]'));
   const zx80 = declarations(block(':root[data-theme="zx80"]'));
   const sord = declarations(block(':root[data-theme="sord-m5"]'));
+  const sony = declarations(block(':root[data-theme="sony-msx2"]'));
+  const sega = declarations(block(':root[data-theme="sega-sc-3000"]'));
+  const towns = declarations(block(':root[data-theme="fm-towns"]'));
+  const plus4 = declarations(block(':root[data-theme="plus-4"]'));
+  const archimedes = declarations(block(':root[data-theme="archimedes-a3000"]'));
+  const aquarius = declarations(block(':root[data-theme="aquarius"]'));
   assert.equal(pet['--case-top'], '#f2eee2');
   assert.equal(pet['--key-top'], '#e3e9e9');
   assert.equal(pet['--plate'], '#171a1e');
@@ -162,6 +198,35 @@ test('new computer palettes pick out their case, keyboard and signal colors', ()
   assert.equal(sord['--key-top'], '#34383b');
   assert.equal(sord['--accent'], '#e3bd55');
   assert.equal(sord['--signal-stripe'], 'linear-gradient(to right, #252827 0 28%, #d2ad38 28% 100%)');
+  assert.equal(sony['--case-top'], '#1d2027');
+  assert.equal(sony['--special-key'], '#d95537');
+  assert.equal(sony['--screen'], '#101b36');
+  assert.equal(sony['--power-light'], '#f05a3b');
+  assert.equal(sega['--case-top'], '#22272c');
+  assert.equal(sega['--key-top'], '#3d4245');
+  assert.equal(sega['--accent'], '#56a9e3');
+  assert.equal(sega['--screen'], '#101a18');
+  assert.equal(towns['--case-top'], '#c8c8c8');
+  assert.equal(towns['--accent'], '#e078a5');
+  assert.equal(towns['--power-light'], '#72b78b');
+  assert.equal(towns['--screen'], '#171b33');
+  assert.equal(plus4['--case-top'], '#353431');
+  assert.equal(plus4['--key-top'], '#dedbd2');
+  assert.equal(plus4['--accent'], '#6d4d8c');
+  assert.equal(plus4['--screen'], '#e7e6ec');
+  assert.equal(archimedes['--case-top'], '#e4e0d4');
+  assert.equal(archimedes['--special-key'], '#bd3b37');
+  assert.equal(archimedes['--screen'], '#dbe5d2');
+  assert.equal(aquarius['--case-top'], '#e5e3d8');
+  assert.equal(aquarius['--key-top'], '#2371a8');
+  assert.equal(aquarius['--plate'], '#20252a');
+  assert.equal(aquarius['--screen'], '#a9d8ec');
+  assert.equal(aquarius['--screen-ink'], '#101c2a');
+  assert.equal(aquarius['--accent'], '#1f5f82');
+  for (const [name, palette] of [['Sony', sony], ['Sega', sega], ['FM Towns', towns], ['Plus/4', plus4], ['Archimedes', archimedes], ['Aquarius', aquarius]]) {
+    assert.ok(contrast(palette['--accent-ink'], palette['--accent']) >= 4.5, `${name} accent text has readable contrast`);
+    assert.ok(contrast(palette['--key-ink'], palette['--key-top']) >= 4.5, `${name} key labels have readable contrast`);
+  }
 });
 
 test('PET active navigation key uses the red key color with readable white text', () => {
@@ -181,22 +246,34 @@ test('CoCo 2 vent grille stays as subtle as the Dragon 32 light case', () => {
 
 test('horizontal-grille themes use horizontal vent slots', () => {
   const vents = appCss.match(/\/\* Horizontal grille slots echo the rear vents on these machines\. \*\/[\s\S]*?\n\}/)?.[0] ?? '';
-  for (const id of ['dragon-32', 'coco-2', 'breadbin', 'blue', 'stripe', 'paper', 'silver', 'cartridge', 'zx80']) {
+  for (const id of ['dragon-32', 'coco-2', 'breadbin', 'blue', 'stripe', 'paper', 'silver', 'cartridge', 'zx80', 'sega-sc-3000', 'fm-towns', 'aquarius']) {
     assert.ok(vents.includes(`:root[data-theme="${id}"] .workspace-sidebar::before`), `${id} has horizontal vents`);
   }
   assert.match(vents, /repeating-linear-gradient\(180deg,\s*var\(--vent-dark\) 0 2px,\s*var\(--vent-light\) 2px 6px\)/);
 });
 
-test('PET and Sord omit vents while Atari 400 keeps vertical vents', () => {
+test('Hit Bit shows cartridge slots instead of vent stripes', () => {
+  const slots = appCss.match(/\/\* Sony Hit-Bit: twin cartridge slots\. \*\/[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(slots.includes(':root[data-theme="sony-msx2"] .workspace-sidebar::before'));
+  assert.equal((slots.match(/linear-gradient\(180deg,/g) ?? []).length, 3);
+  assert.doesNotMatch(slots, /repeating-linear-gradient/);
+  assert.match(slots, /\) left 7% center \/ 41% 7px no-repeat,/);
+  assert.match(slots, /\) right 7% center \/ 41% 7px no-repeat,/);
+});
+
+test('PET and Sord omit vents while Atari 400 and Archimedes keep vertical vents', () => {
   const hiddenVents = appCss.match(/\/\* Hide the vent detail[\s\S]*?\{ display: none; \}/)?.[0] ?? '';
   const horizontalVents = appCss.match(/\/\* Horizontal grille slots echo the rear vents on these machines\. \*\/[\s\S]*?\n\}/)?.[0] ?? '';
   const atariVents = appCss.match(/:root\[data-theme="atari-400"\] \.workspace-sidebar::before\s*\{([^}]+)\}/)?.[1] ?? '';
+  const archimedesVents = appCss.match(/:root\[data-theme="archimedes-a3000"\] \.workspace-sidebar::before\s*\{([^}]+)\}/)?.[1] ?? '';
   for (const id of ['pet', 'sord-m5']) {
     assert.ok(hiddenVents.includes(`:root[data-theme="${id}"] .workspace-sidebar::before`), `${id} hides the vent detail`);
     assert.ok(!horizontalVents.includes(`:root[data-theme="${id}"] .workspace-sidebar::before`), `${id} has no horizontal vents`);
   }
   assert.ok(!horizontalVents.includes(':root[data-theme="atari-400"] .workspace-sidebar::before'));
   assert.match(atariVents, /repeating-linear-gradient\(90deg,/);
+  assert.ok(!horizontalVents.includes(':root[data-theme="archimedes-a3000"] .workspace-sidebar::before'));
+  assert.match(archimedesVents, /repeating-linear-gradient\(90deg,/);
 });
 
 test('PC-8801 grille uses three thin horizontal vent lines', () => {

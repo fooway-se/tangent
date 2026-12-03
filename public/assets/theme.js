@@ -30,6 +30,12 @@ export const THEMES = [
     { id: 'atari-400', label: 'Membrane & Gold' },
     { id: 'zx80', label: 'White & Inverse' },
     { id: 'sord-m5', label: 'Keys & Cartridge' },
+    { id: 'sony-msx2', label: 'Hit Bit & Hotkey' },
+    { id: 'sega-sc-3000', label: 'Sega & BASIC' },
+    { id: 'fm-towns', label: 'Towns & Hypermedia' },
+    { id: 'plus-4', label: 'Lilac & Letters' },
+    { id: 'archimedes-a3000', label: 'Red Keys & RISC' },
+    { id: 'aquarius', label: 'Blue Keys & BASIC' },
     { id: 'clean', label: 'Clean' },
     { id: 'clean-dark', label: 'Clean (dark)' },
 ];

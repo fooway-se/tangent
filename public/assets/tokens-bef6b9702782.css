@@ -2093,6 +2093,498 @@
   --signal-stripe: linear-gradient(to right, #252827 0 28%, #d2ad38 28% 100%);
 }
 
+/* Hit Bit & Hotkey: a dark Sony shell, pale keycaps, blue function keys, and a red stop key. */
+:root[data-theme="sony-msx2"] {
+  --key-depth: 2px;
+  --key-depth-lg: 3px;
+  --radius-screen: 7px;
+  --radius-panel: 3px;
+  --radius-key: 3px;
+  --radius-cap: 2px;
+  --radius-nav: 3px;
+
+  --night: #080d16;
+  --night-glow: #142d47;
+  --night-muted: #dbe6ef;
+
+  --case-top: #1d2027;
+  --case-mid: #282b32;
+  --case-bottom: #15171c;
+  --case-shade: #0b0d12;
+  --case-edge: #050608;
+  --case-light: #393d45;
+  --case-ink: #f0f2f4;
+  --case-muted: #b7bdc5;
+  --case-error: #d95537;
+  --vent-dark: #0b0d12;
+  --vent-light: #383c42;
+  --footer-top: #24272d;
+  --footer-bottom: #17191e;
+
+  --key-top: #d9e0e0;
+  --key-bottom: #b7c0c2;
+  --key-highlight: #f7fbfa;
+  --key-ink: #25292d;
+
+  --cap-top: #373b40;
+  --cap-bottom: #202328;
+  --cap-edge: #090b0e;
+  --plate: #101317;
+  --plate-ink: #e5e9ec;
+  --plate-muted: #aeb8c1;
+
+  --screen: #101b36;
+  --screen-rim: #070c19;
+  --screen-glow: rgba(77, 159, 215, 0.14);
+  --screen-vignette: rgba(68, 125, 193, 0.1);
+  --screen-ink: #d7efff;
+  --screen-muted: #a8c9dc;
+  --screen-header: rgba(255, 255, 255, 0.04);
+  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --backdrop: rgba(3, 7, 14, 0.78);
+  --screen-panel: #192b49;
+  --screen-control-top: #263f62;
+  --screen-inset: #0b1429;
+  --screen-field: #0b1528;
+  --screen-border: #476585;
+  --screen-line: #263d5a;
+  --screen-hover: #244361;
+  --screen-track: #0b1427;
+  --screen-group: #172943;
+  --screen-group-top: #2d4966;
+  --screen-group-bottom: #203852;
+
+  --accent: #67b5e5;
+  --accent-edge: #347aab;
+  --accent-ink: #10212c;
+  --accent-shine: rgba(255, 255, 255, 0.36);
+  --success: #77c9b3;
+  --danger: #ef7456;
+  --power-light: #f05a3b;
+  --focus-ring: rgba(75, 156, 217, 0.35);
+  --signal-stripe: linear-gradient(to right, #202328 0 32%, #67b5e5 32% 42%, #d95537 42% 50%, #d9e0e0 50% 100%);
+  --special-key: #d95537;
+  --special-key-deep: #b93c2a;
+  --special-key-edge: #7b271d;
+  --special-key-ink: #ffffff;
+
+  --scanline: rgba(0, 0, 0, 0.2);
+  --inset-shade: rgba(0, 0, 0, 0.62);
+  --inset-shade-soft: rgba(0, 0, 0, 0.46);
+  --inset-wash: rgba(0, 0, 0, 0.18);
+  --inset-wash-strong: rgba(0, 0, 0, 0.28);
+}
+
+/* Sega & BASIC: a graphite computer deck, inky screen, blue Sega badge, and gold legends. */
+:root[data-theme="sega-sc-3000"] {
+  --key-depth: 3px;
+  --key-depth-lg: 4px;
+  --radius-screen: 6px;
+  --radius-panel: 2px;
+  --radius-key: 2px;
+  --radius-cap: 2px;
+  --radius-nav: 2px;
+
+  --night: #070b0e;
+  --night-glow: #1b3540;
+  --night-muted: #d9ded3;
+
+  --case-top: #22272c;
+  --case-mid: #191e23;
+  --case-bottom: #101416;
+  --case-shade: #070b0e;
+  --case-edge: #030506;
+  --case-light: #393f43;
+  --case-ink: #f0eee3;
+  --case-muted: #b8bbb5;
+  --case-error: #c84a36;
+  --vent-dark: #11171b;
+  --vent-light: #42484a;
+  --footer-top: #242a2e;
+  --footer-bottom: #111619;
+
+  --key-top: #3d4245;
+  --key-bottom: #252a2d;
+  --key-highlight: #656762;
+  --key-ink: #f1ead8;
+
+  --cap-top: #414548;
+  --cap-bottom: #202427;
+  --cap-edge: #090c0e;
+  --plate: #0e1215;
+  --plate-ink: #e7e8df;
+  --plate-muted: #afb8b6;
+
+  --screen: #101a18;
+  --screen-rim: #060b0a;
+  --screen-glow: rgba(85, 206, 126, 0.12);
+  --screen-vignette: rgba(45, 136, 83, 0.1);
+  --screen-ink: #c5efcf;
+  --screen-muted: #91cda0;
+  --screen-header: rgba(255, 255, 255, 0.04);
+  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --backdrop: rgba(3, 7, 6, 0.8);
+  --screen-panel: #193127;
+  --screen-control-top: #294a39;
+  --screen-inset: #0a1510;
+  --screen-field: #09130f;
+  --screen-border: #42694f;
+  --screen-line: #2a4636;
+  --screen-hover: #234333;
+  --screen-track: #09140e;
+  --screen-group: #172d20;
+  --screen-group-top: #2a4733;
+  --screen-group-bottom: #203928;
+
+  --accent: #56a9e3;
+  --accent-edge: #2b719d;
+  --accent-ink: #10212b;
+  --accent-shine: rgba(255, 255, 255, 0.35);
+  --success: #8ecb77;
+  --danger: #e7795d;
+  --power-light: #e4bb48;
+  --focus-ring: rgba(74, 145, 211, 0.36);
+  --signal-stripe: linear-gradient(to right, #202529 0 34%, #56a9e3 34% 43%, #e4bb48 43% 51%, #d2d1c9 51% 100%);
+  --special-key: #e4bb48;
+  --special-key-deep: #bd8b28;
+  --special-key-edge: #80601c;
+  --special-key-ink: #211b10;
+
+  --scanline: rgba(0, 0, 0, 0.23);
+  --inset-shade: rgba(0, 0, 0, 0.66);
+  --inset-shade-soft: rgba(0, 0, 0, 0.5);
+  --inset-wash: rgba(0, 0, 0, 0.2);
+  --inset-wash-strong: rgba(0, 0, 0, 0.3);
+}
+
+/* Towns & Hypermedia: Fujitsu gray hardware, deep indigo, magenta branding, and green indicators. */
+:root[data-theme="fm-towns"] {
+  --key-depth: 3px;
+  --key-depth-lg: 4px;
+  --radius-screen: 5px;
+  --radius-panel: 3px;
+  --radius-key: 3px;
+  --radius-cap: 2px;
+  --radius-nav: 3px;
+
+  --night: #10111a;
+  --night-glow: #2a3050;
+  --night-muted: #e0dfd4;
+
+  --case-top: #c8c8c8;
+  --case-mid: #b7b9b9;
+  --case-bottom: #999d9e;
+  --case-shade: #73787b;
+  --case-edge: #555b5e;
+  --case-light: #e2e3e1;
+  --case-ink: #26292b;
+  --case-muted: #303336;
+  --case-error: #a53d30;
+  --vent-dark: #8c9193;
+  --vent-light: #d8d9d7;
+  --footer-top: #bfc1c1;
+  --footer-bottom: #a5a8a8;
+
+  --key-top: #4a4e50;
+  --key-bottom: #303436;
+  --key-highlight: #6b7071;
+  --key-ink: #eeeee8;
+
+  --cap-top: #55595b;
+  --cap-bottom: #303436;
+  --cap-edge: #171a1b;
+  --plate: #242729;
+  --plate-ink: #e7e7e1;
+  --plate-muted: #c0c1bb;
+
+  --screen: #171b33;
+  --screen-rim: #090b1a;
+  --screen-glow: rgba(197, 75, 140, 0.12);
+  --screen-vignette: rgba(90, 109, 198, 0.12);
+  --screen-ink: #e5e6f4;
+  --screen-muted: #b8bfdc;
+  --screen-header: rgba(255, 255, 255, 0.04);
+  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --backdrop: rgba(5, 6, 12, 0.8);
+  --screen-panel: #292b49;
+  --screen-control-top: #414460;
+  --screen-inset: #101328;
+  --screen-field: #11152a;
+  --screen-border: #585d83;
+  --screen-line: #363a5c;
+  --screen-hover: #3b4065;
+  --screen-track: #111428;
+  --screen-group: #242743;
+  --screen-group-top: #3d4162;
+  --screen-group-bottom: #2f3353;
+
+  --accent: #e078a5;
+  --accent-edge: #9e4e71;
+  --accent-ink: #2a1420;
+  --accent-shine: rgba(255, 255, 255, 0.38);
+  --success: #72b78b;
+  --danger: #ed826b;
+  --power-light: #72b78b;
+  --focus-ring: rgba(198, 75, 140, 0.34);
+  --signal-stripe: linear-gradient(to right, #34383b 0 30%, #e078a5 30% 39%, #72b78b 39% 48%, #d5d6d3 48% 100%);
+  --special-key: #b53e7c;
+  --special-key-deep: #8e2f61;
+  --special-key-edge: #622046;
+  --special-key-ink: #ffffff;
+
+  --scanline: rgba(0, 0, 0, 0.22);
+  --inset-shade: rgba(0, 0, 0, 0.64);
+  --inset-shade-soft: rgba(0, 0, 0, 0.48);
+  --inset-wash: rgba(0, 0, 0, 0.19);
+  --inset-wash-strong: rgba(0, 0, 0, 0.28);
+}
+
+/* Lilac & Letters: Commodore charcoal, pale keycaps, a soft lilac display, and the 264 family stripe. */
+:root[data-theme="plus-4"] {
+  --key-depth: 2px;
+  --key-depth-lg: 3px;
+  --radius-screen: 4px;
+  --radius-panel: 2px;
+  --radius-key: 3px;
+  --radius-cap: 2px;
+  --radius-nav: 2px;
+
+  --night: #14111b;
+  --night-glow: #343045;
+  --night-muted: #e4e0ea;
+
+  --case-top: #353431;
+  --case-mid: #2e2d2b;
+  --case-bottom: #232220;
+  --case-shade: #171615;
+  --case-edge: #0b0a09;
+  --case-light: #514f4b;
+  --case-ink: #f2f0e9;
+  --case-muted: #c4c0b9;
+  --case-error: #a53d30;
+  --vent-dark: #201f1d;
+  --vent-light: #494743;
+  --footer-top: #302f2c;
+  --footer-bottom: #22211f;
+
+  --key-top: #dedbd2;
+  --key-bottom: #bdbab1;
+  --key-highlight: #faf8f1;
+  --key-ink: #292825;
+
+  --cap-top: #3f3d39;
+  --cap-bottom: #252422;
+  --cap-edge: #0d0c0b;
+  --plate: #242321;
+  --plate-ink: #eeeae1;
+  --plate-muted: #c4c0b9;
+
+  --screen: #e7e6ec;
+  --screen-rim: #888390;
+  --screen-glow: rgba(156, 136, 184, 0.13);
+  --screen-vignette: rgba(85, 71, 105, 0.06);
+  --screen-ink: #24232a;
+  --screen-muted: #55515d;
+  --screen-header: rgba(38, 31, 49, 0.05);
+  --screen-highlight: rgba(255, 255, 255, 0.65);
+  --backdrop: rgba(12, 10, 15, 0.58);
+  --screen-panel: #f4f2f7;
+  --screen-control-top: #d6d1de;
+  --screen-inset: #d1cdd8;
+  --screen-field: #ffffff;
+  --screen-border: #958da1;
+  --screen-line: #d1ccd7;
+  --screen-hover: #ded9e5;
+  --screen-track: #c9c4d0;
+  --screen-group: #e0dce6;
+  --screen-group-top: #cbc5d3;
+  --screen-group-bottom: #d5d0dd;
+
+  --accent: #6d4d8c;
+  --accent-edge: #4c3564;
+  --accent-ink: #ffffff;
+  --accent-shine: rgba(255, 255, 255, 0.52);
+  --success: #36714f;
+  --danger: #a9433d;
+  --power-light: #8f79b1;
+  --focus-ring: rgba(128, 104, 158, 0.3);
+  --signal-stripe: linear-gradient(to right, #6398c8 0 16%, #72aa74 16% 32%, #e3d66f 32% 48%, #e5965c 48% 64%, #cb5956 64% 80%, #9c88b8 80% 100%);
+  --special-key: #9c88b8;
+  --special-key-deep: #806aa0;
+  --special-key-edge: #5a4a70;
+  --special-key-ink: #20192c;
+
+  --scanline: rgba(30, 25, 38, 0.04);
+  --inset-shade: rgba(30, 25, 38, 0.12);
+  --inset-shade-soft: rgba(30, 25, 38, 0.08);
+  --inset-wash: rgba(30, 25, 38, 0.04);
+  --inset-wash-strong: rgba(30, 25, 38, 0.07);
+}
+
+/* Red Keys & RISC: Acorn warm-gray plastic, bright function keys, and a calm RISC OS desktop. */
+:root[data-theme="archimedes-a3000"] {
+  --key-depth: 2px;
+  --key-depth-lg: 3px;
+  --radius-screen: 7px;
+  --radius-panel: 3px;
+  --radius-key: 3px;
+  --radius-cap: 2px;
+  --radius-nav: 3px;
+
+  --night: #151714;
+  --night-glow: #405747;
+  --night-muted: #e2e2d7;
+
+  --case-top: #e4e0d4;
+  --case-mid: #d8d2c3;
+  --case-bottom: #bcb6a6;
+  --case-shade: #8b8576;
+  --case-edge: #696455;
+  --case-light: #f2efe5;
+  --case-ink: #292a27;
+  --case-muted: #41413b;
+  --case-error: #bd3b37;
+  --vent-dark: #aaa597;
+  --vent-light: #ede8dc;
+  --footer-top: #d5d0c2;
+  --footer-bottom: #b9b3a4;
+
+  --key-top: #b8b5a9;
+  --key-bottom: #9b988d;
+  --key-highlight: #d5d2c7;
+  --key-ink: #292a27;
+
+  --cap-top: #d2cec0;
+  --cap-bottom: #a5a092;
+  --cap-edge: #706b5f;
+  --plate: #dedacf;
+  --plate-ink: #292a27;
+  --plate-muted: #55564f;
+
+  --screen: #dbe5d2;
+  --screen-rim: #555f59;
+  --screen-glow: rgba(76, 136, 155, 0.13);
+  --screen-vignette: rgba(65, 92, 82, 0.07);
+  --screen-ink: #25342b;
+  --screen-muted: #4b5c51;
+  --screen-header: rgba(34, 54, 45, 0.05);
+  --screen-highlight: rgba(255, 255, 255, 0.62);
+  --backdrop: rgba(9, 12, 10, 0.58);
+  --screen-panel: #edf0e7;
+  --screen-control-top: #cbd8c7;
+  --screen-inset: #d0d9ca;
+  --screen-field: #f8f9f2;
+  --screen-border: #879788;
+  --screen-line: #c2cebf;
+  --screen-hover: #dce5d8;
+  --screen-track: #c3cdbf;
+  --screen-group: #d4dfd1;
+  --screen-group-top: #bdcdbc;
+  --screen-group-bottom: #c9d6c6;
+
+  --accent: #315f8a;
+  --accent-edge: #234565;
+  --accent-ink: #ffffff;
+  --accent-shine: rgba(255, 255, 255, 0.52);
+  --success: #2e6948;
+  --danger: #a92f2f;
+  --power-light: #bd3b37;
+  --focus-ring: rgba(49, 95, 138, 0.32);
+  --signal-stripe: linear-gradient(to right, #d6d0c2 0 38%, #bd3b37 38% 46%, #37779a 46% 54%, #e4e0d4 54% 100%);
+  --special-key: #bd3b37;
+  --special-key-deep: #982b28;
+  --special-key-edge: #6b1d1a;
+  --special-key-ink: #ffffff;
+
+  --scanline: rgba(31, 43, 35, 0.04);
+  --inset-shade: rgba(31, 43, 35, 0.12);
+  --inset-shade-soft: rgba(31, 43, 35, 0.08);
+  --inset-wash: rgba(31, 43, 35, 0.04);
+  --inset-wash-strong: rgba(31, 43, 35, 0.07);
+}
+
+/* Blue Keys & BASIC: a cream Aquarius body, black keyboard well, blue keys, and a light-blue display. */
+:root[data-theme="aquarius"] {
+  --key-depth: 3px;
+  --key-depth-lg: 4px;
+  --radius-screen: 6px;
+  --radius-panel: 3px;
+  --radius-key: 2px;
+  --radius-cap: 2px;
+  --radius-nav: 3px;
+
+  --night: #101c2a;
+  --night-glow: #315a76;
+  --night-muted: #e0e8ed;
+
+  --case-top: #e5e3d8;
+  --case-mid: #d6d4c9;
+  --case-bottom: #bdbbb1;
+  --case-shade: #8a8982;
+  --case-edge: #686863;
+  --case-light: #f4f2e9;
+  --case-ink: #272b2e;
+  --case-muted: #34383a;
+  --case-error: #a33c32;
+  --vent-dark: #aaa9a1;
+  --vent-light: #eceae1;
+  --footer-top: #d5d3c9;
+  --footer-bottom: #b9b7ad;
+
+  --key-top: #2371a8;
+  --key-bottom: #18547f;
+  --key-highlight: #6eb0dc;
+  --key-ink: #ffffff;
+
+  --cap-top: #30363a;
+  --cap-bottom: #171b1e;
+  --cap-edge: #080a0c;
+  --plate: #20252a;
+  --plate-ink: #e8eef0;
+  --plate-muted: #b5c2c8;
+
+  --screen: #a9d8ec;
+  --screen-rim: #334b58;
+  --screen-glow: rgba(91, 178, 221, 0.15);
+  --screen-vignette: rgba(40, 105, 145, 0.08);
+  --screen-ink: #101c2a;
+  --screen-muted: #27465a;
+  --screen-header: rgba(16, 28, 42, 0.05);
+  --screen-highlight: rgba(255, 255, 255, 0.55);
+  --backdrop: rgba(5, 12, 19, 0.56);
+  --screen-panel: #c7e4f0;
+  --screen-control-top: #89b9d1;
+  --screen-inset: #8ab4c8;
+  --screen-field: #edf8fc;
+  --screen-border: #4e849c;
+  --screen-line: #9fc8d8;
+  --screen-hover: #b6d9e7;
+  --screen-track: #7eacbf;
+  --screen-group: #c0dfeb;
+  --screen-group-top: #91bfd2;
+  --screen-group-bottom: #a9cede;
+
+  --accent: #1f5f82;
+  --accent-edge: #16425b;
+  --accent-ink: #ffffff;
+  --accent-shine: rgba(255, 255, 255, 0.48);
+  --success: #175f4d;
+  --danger: #983530;
+  --power-light: #4bafc6;
+  --focus-ring: rgba(54, 117, 153, 0.35);
+  --signal-stripe: linear-gradient(to right, #20252a 0 34%, #2371a8 34% 44%, #e2b63e 44% 51%, #e5e3d8 51% 100%);
+  --special-key: #2371a8;
+  --special-key-deep: #18547f;
+  --special-key-edge: #113c5b;
+  --special-key-ink: #ffffff;
+
+  --scanline: rgba(16, 28, 42, 0.04);
+  --inset-shade: rgba(16, 28, 42, 0.13);
+  --inset-shade-soft: rgba(16, 28, 42, 0.09);
+  --inset-wash: rgba(16, 28, 42, 0.04);
+  --inset-wash-strong: rgba(16, 28, 42, 0.07);
+}
+
 /*
  * Clean: a neutral, modern light theme for people who would rather not use a
  * retro computer. Same layout as every other theme; it only flattens the
