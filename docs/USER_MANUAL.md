@@ -38,7 +38,7 @@ Tangent brings project conversation, issue tracking, planning, and client update
 - If **New project** is available to your role, select it from **Projects**, enter a name and optional description, then create the project.
 - Choose a project from the **Projects** page or the project list in the sidebar. Your available projects depend on membership and access.
 - Use the theme selector in the sidebar to change the appearance in this browser.
-- The selector offers 36 retro themes and two neutral themes, for 38 options total.
+- The selector offers a variety of retro themes and neutral styles.
 
 > **Guest access:** Guests sign in to the client portal, which shows only the projects and shared information they have been granted access to.
 
