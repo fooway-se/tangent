@@ -1,13 +1,14 @@
 # Tangent agent CLI
 
-A local Node.js command-line client for reading Tangent projects and coding issues. It connects to a hosted Tangent installation over HTTPS and uses the named agent's scoped API token. It does not need the Tangent application or database installed locally.
+A local Node.js command-line tool for Tangent coding issues. It connects to a hosted Tangent installation over HTTPS and uses the named agent's scoped API token. It does not need the Tangent application or database installed locally.
 
-This first version is read-only. It lists the projects available to the configured agent, lists their open issues, and displays the saved issue context and acceptance criteria.
+It lists the projects available to the configured agent, lists their open issues, displays saved issue context, and can start Codex in a local Git repository for an issue.
 
 ## Requirements
 
 - Node.js 20 or later.
-- A Tangent agent token with `issues.read` for the relevant projects.
+- Codex CLI installed and signed in locally.
+- A Tangent agent token with `issues.read`, `issues.comment`, and `issues.status.update` for the relevant projects when using `tangent run`.
 
 ## Configure
 
@@ -25,9 +26,12 @@ Set these environment variables in your local shell or secret manager:
 tangent projects
 tangent issues 12
 tangent show 345
+tangent run 345
 ```
 
 The IDs are the project and issue IDs returned by Tangent. `tangent help` shows command usage.
+
+Run `tangent run` from the target Git repository. The CLI resolves its root and asks for confirmation before starting Codex; it warns if the working tree has local changes. Codex runs with the `workspace-write` sandbox in that repository. The CLI removes `TANGENT_*` variables from Codex's environment. After a successful run it posts Codex's final response to the issue and moves it to `testing`. A failed run leaves the issue in `doing` and posts a failure note when the token permits comments.
 
 ## Develop locally
 

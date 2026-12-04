@@ -56,6 +56,45 @@ test('client validates IDs before making requests', async () => {
   assert.equal(requestCount, 0);
 });
 
+test('client posts progress comments and status transitions through agent routes', async () => {
+  const requests = [];
+  const client = createTangentClient({
+    baseUrl: 'https://tangent.example/install',
+    token,
+    fetchImpl: async (url, init) => {
+      requests.push({ url: String(url), init });
+      return jsonResponse(200, { issue: { id: 42, status: 'testing' }, message: { id: 8 } });
+    },
+  });
+
+  await client.addComment(42, 'Codex completed the implementation.');
+  await client.updateStatus(42, 'testing');
+
+  assert.deepEqual(requests.map(({ url, init }) => [url, init.method]), [
+    ['https://tangent.example/install/api/v1/agent/issues/42/discussion', 'POST'],
+    ['https://tangent.example/install/api/v1/agent/issues/42/status', 'PATCH'],
+  ]);
+  assert.deepEqual(JSON.parse(requests[0].init.body), { body: 'Codex completed the implementation.' });
+  assert.deepEqual(JSON.parse(requests[1].init.body), { status: 'testing' });
+});
+
+test('client rejects invalid comment bodies and statuses before making requests', async () => {
+  let requestCount = 0;
+  const client = createTangentClient({
+    baseUrl: 'https://tangent.example',
+    token,
+    fetchImpl: async () => {
+      requestCount += 1;
+      return jsonResponse(200, {});
+    },
+  });
+
+  await assert.rejects(client.addComment(42, '  '), /between 1 and 10000 characters/);
+  await assert.rejects(client.addComment(42, 'x'.repeat(10_001)), /between 1 and 10000 characters/);
+  await assert.rejects(client.updateStatus(42, 'done'), /doing or testing/);
+  assert.equal(requestCount, 0);
+});
+
 test('API errors are readable and do not expose the bearer token', async () => {
   const client = createTangentClient({
     baseUrl: 'https://tangent.example',

@@ -28,6 +28,8 @@ export interface TangentClient {
   listProjects(): Promise<{ projects: AgentProject[] }>;
   listIssues(projectId: number): Promise<{ issues: AgentIssue[] }>;
   getIssue(issueId: number): Promise<{ issue: AgentIssue }>;
+  addComment(issueId: number, body: string): Promise<{ message: Record<string, unknown> }>;
+  updateStatus(issueId: number, status: 'doing' | 'testing'): Promise<{ issue: AgentIssue }>;
 }
 
 export class TangentApiError extends Error {
@@ -95,21 +97,26 @@ export function validateTangentClientConfig(config: TangentClientConfig): void {
 export function createTangentClient(config: TangentClientConfig): TangentClient {
   const { token, workspaceId, fetchImpl, apiBase } = validateConfig(config);
 
-  async function request<T>(route: string): Promise<T> {
+  async function request<T>(method: 'GET' | 'POST' | 'PATCH', route: string, body?: unknown): Promise<T> {
     const headers = new Headers({
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     });
     if (workspaceId !== undefined) headers.set('X-Tangent-Workspace', String(workspaceId));
+    const init: RequestInit = {
+      method,
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30_000),
+    };
+    if (body !== undefined) {
+      headers.set('Content-Type', 'application/json');
+      init.body = JSON.stringify(body);
+    }
 
     let response: Response;
     try {
-      response = await fetchImpl(new URL(route, apiBase), {
-        method: 'GET',
-        headers,
-        cache: 'no-store',
-        signal: AbortSignal.timeout(30_000),
-      });
+      response = await fetchImpl(new URL(route, apiBase), init);
     } catch {
       throw new TangentApiError('Could not reach Tangent. Check your connection and TANGENT_URL.', 0, 'network_error');
     }
@@ -136,13 +143,27 @@ export function createTangentClient(config: TangentClientConfig): TangentClient 
 
   return {
     async listProjects() {
-      return request('agent/projects');
+      return request('GET', 'agent/projects');
     },
     async listIssues(projectId) {
-      return request(`agent/projects/${positiveId(projectId, 'project_id')}/issues`);
+      return request('GET', `agent/projects/${positiveId(projectId, 'project_id')}/issues`);
     },
     async getIssue(issueId) {
-      return request(`agent/issues/${positiveId(issueId, 'issue_id')}`);
+      return request('GET', `agent/issues/${positiveId(issueId, 'issue_id')}`);
+    },
+    async addComment(issueId, body) {
+      const id = positiveId(issueId, 'issue_id');
+      if (typeof body !== 'string' || body.trim() === '' || [...body].length > 10_000) {
+        throw new TypeError('body must contain between 1 and 10000 characters.');
+      }
+      return request('POST', `agent/issues/${id}/discussion`, { body });
+    },
+    async updateStatus(issueId, status) {
+      const id = positiveId(issueId, 'issue_id');
+      if (status !== 'doing' && status !== 'testing') {
+        throw new TypeError('status must be doing or testing.');
+      }
+      return request('PATCH', `agent/issues/${id}/status`, { status });
     },
   };
 }
