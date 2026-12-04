@@ -26,7 +26,7 @@ for (const values of Object.values(themes)) values['--key-ink'] ??= values['--ca
 
 test('classic computer themes use the chosen indirect names', () => {
   assert.deepEqual(
-    THEMES.filter(({ id }) => ['broadcast', 'cassette', 'mono', 'stripe', 'paper', 'desk', 'silver', 'blue', 'cartridge', 'nordic', 'desktop', 'copper', 'altair', 'atari-st', 'x68000', 'coco-2', 'sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius'].includes(id)).map(({ id, label }) => [id, label]),
+    THEMES.filter(({ id }) => ['broadcast', 'cassette', 'mono', 'stripe', 'paper', 'desk', 'silver', 'blue', 'cartridge', 'nordic', 'desktop', 'copper', 'altair', 'atari-st', 'x68000', 'coco-2', 'sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius', 'sinclair-ql'].includes(id)).map(({ id, label }) => [id, label]),
     [
       ['broadcast', 'Broadcast & Beige'],
       ['cassette', 'Cassette & Colour'],
@@ -50,15 +50,16 @@ test('classic computer themes use the chosen indirect names', () => {
       ['plus-4', 'Lilac & Letters'],
       ['archimedes-a3000', 'Red Keys & RISC'],
       ['aquarius', 'Blue Keys & BASIC'],
+      ['sinclair-ql', 'Microdrive & Multitask'],
     ],
   );
 });
 
-test('high-newness themes bring the picker to thirty-six machines', () => {
-  assert.equal(THEMES.length, 38);
-  assert.equal(THEMES.filter(({ id }) => !['clean', 'clean-dark'].includes(id)).length, 36);
+test('high-newness themes bring the picker to thirty-seven machines', () => {
+  assert.equal(THEMES.length, 39);
+  assert.equal(THEMES.filter(({ id }) => !['clean', 'clean-dark'].includes(id)).length, 37);
   assert.deepEqual(
-    THEMES.slice(-8, -2).map(({ id, label }) => [id, label]),
+    THEMES.slice(-9, -2).map(({ id, label }) => [id, label]),
     [
       ['sony-msx2', 'Hit Bit & Hotkey'],
       ['sega-sc-3000', 'Sega & BASIC'],
@@ -66,6 +67,7 @@ test('high-newness themes bring the picker to thirty-six machines', () => {
       ['plus-4', 'Lilac & Letters'],
       ['archimedes-a3000', 'Red Keys & RISC'],
       ['aquarius', 'Blue Keys & BASIC'],
+      ['sinclair-ql', 'Microdrive & Multitask'],
     ],
   );
   assert.equal(normalizeTheme('pet'), 'pet');
@@ -80,12 +82,14 @@ test('high-newness themes bring the picker to thirty-six machines', () => {
   assert.equal(normalizeTheme('plus-4'), 'plus-4');
   assert.equal(normalizeTheme('archimedes-a3000'), 'archimedes-a3000');
   assert.equal(normalizeTheme('aquarius'), 'aquarius');
+  assert.equal(normalizeTheme('sinclair-ql'), 'sinclair-ql');
   assert.equal(nextTheme('acorn-atom'), 'pet');
   assert.equal(nextTheme('pet'), 'atari-400');
   assert.equal(nextTheme('atari-400'), 'zx80');
   assert.equal(nextTheme('zx80'), 'sord-m5');
   assert.equal(nextTheme('sord-m5'), 'sony-msx2');
-  assert.equal(nextTheme('aquarius'), 'clean');
+  assert.equal(nextTheme('aquarius'), 'sinclair-ql');
+  assert.equal(nextTheme('sinclair-ql'), 'clean');
 });
 
 test('theme helpers normalise and cycle', () => {
@@ -124,7 +128,8 @@ test('theme helpers normalise and cycle', () => {
   assert.equal(nextTheme('dragon-32'), 'coco-2');
   assert.equal(nextTheme('coco-2'), 'acorn-atom');
   assert.equal(nextTheme('sord-m5'), 'sony-msx2');
-  assert.equal(nextTheme('aquarius'), 'clean');
+  assert.equal(nextTheme('aquarius'), 'sinclair-ql');
+  assert.equal(nextTheme('sinclair-ql'), 'clean');
   assert.equal(nextTheme('clean'), 'clean-dark');
   assert.equal(nextTheme('clean-dark'), 'putty');
   assert.equal(normalizeTheme('clean-dark'), 'clean-dark');
@@ -150,7 +155,7 @@ test('every theme defines every colour token of the default theme', () => {
 });
 
 test('high-newness themes keep the established font tokens', () => {
-  for (const id of ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius']) {
+  for (const id of ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius', 'sinclair-ql']) {
     assert.equal(themes[id]['--font-key'], base['--font-key'], `${id} uses the shared key label font`);
     assert.equal(themes[id]['--font-display'], base['--font-display'], `${id} uses the shared display font`);
     assert.equal(themes[id]['--font-mono'], base['--font-mono'], `${id} uses the shared monospace font`);
@@ -176,6 +181,7 @@ test('new computer palettes pick out their case, keyboard and signal colors', ()
   const plus4 = declarations(block(':root[data-theme="plus-4"]'));
   const archimedes = declarations(block(':root[data-theme="archimedes-a3000"]'));
   const aquarius = declarations(block(':root[data-theme="aquarius"]'));
+  const ql = declarations(block(':root[data-theme="sinclair-ql"]'));
   assert.equal(pet['--case-top'], '#f2eee2');
   assert.equal(pet['--key-top'], '#e3e9e9');
   assert.equal(pet['--plate'], '#171a1e');
@@ -223,7 +229,13 @@ test('new computer palettes pick out their case, keyboard and signal colors', ()
   assert.equal(aquarius['--screen'], '#a9d8ec');
   assert.equal(aquarius['--screen-ink'], '#101c2a');
   assert.equal(aquarius['--accent'], '#1f5f82');
-  for (const [name, palette] of [['Sony', sony], ['Sega', sega], ['FM Towns', towns], ['Plus/4', plus4], ['Archimedes', archimedes], ['Aquarius', aquarius]]) {
+  assert.equal(ql['--case-top'], '#45474b');
+  assert.equal(ql['--key-top'], '#2b2d30');
+  assert.equal(ql['--screen'], '#000000');
+  assert.equal(ql['--accent'], '#e34b3b');
+  assert.equal(ql['--success'], '#48b56b');
+  assert.equal(ql['--screen-ink'], '#f2f4f2');
+  for (const [name, palette] of [['Sony', sony], ['Sega', sega], ['FM Towns', towns], ['Plus/4', plus4], ['Archimedes', archimedes], ['Aquarius', aquarius], ['QL', ql]]) {
     assert.ok(contrast(palette['--accent-ink'], palette['--accent']) >= 4.5, `${name} accent text has readable contrast`);
     assert.ok(contrast(palette['--key-ink'], palette['--key-top']) >= 4.5, `${name} key labels have readable contrast`);
   }
@@ -259,6 +271,26 @@ test('Hit Bit shows cartridge slots instead of vent stripes', () => {
   assert.doesNotMatch(slots, /repeating-linear-gradient/);
   assert.match(slots, /\) left 7% center \/ 41% 7px no-repeat,/);
   assert.match(slots, /\) right 7% center \/ 41% 7px no-repeat,/);
+});
+
+test('QL shows two Microdrive slots and no vent stripes', () => {
+  const slots = appCss.match(/\/\* Sinclair QL: twin built-in Microdrive slots\. \*\/[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(slots.includes(':root[data-theme="sinclair-ql"] .workspace-sidebar::before'));
+  assert.equal((slots.match(/linear-gradient\(180deg,/g) ?? []).length, 3);
+  assert.doesNotMatch(slots, /repeating-linear-gradient/);
+  assert.match(slots, /left 7% center \/ 41% 7px no-repeat/);
+  assert.match(slots, /right 7% center \/ 41% 7px no-repeat/);
+  const horizontal = appCss.match(/\/\* Horizontal grille slots echo the rear vents on these machines\. \*\/[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(!horizontal.includes(':root[data-theme="sinclair-ql"] .workspace-sidebar::before'));
+});
+
+test('QL case details stay low-profile and rectangular', () => {
+  const ql = declarations(block(':root[data-theme="sinclair-ql"]'));
+  assert.equal(ql['--radius-screen'], '4px');
+  assert.equal(ql['--radius-panel'], '3px');
+  assert.equal(ql['--radius-key'], '4px');
+  assert.equal(ql['--radius-cap'], '2px');
+  assert.equal(ql['--radius-nav'], '3px');
 });
 
 test('PET and Sord omit vents while Atari 400 and Archimedes keep vertical vents', () => {

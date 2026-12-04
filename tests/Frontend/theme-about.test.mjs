@@ -97,7 +97,7 @@ test('PET, Atari 400, ZX80, and Sord M5 have credited machine photos', () => {
 
 test('high-newness themes have bundled photos with matching credits and licenses', () => {
   assert.deepEqual(
-    ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius'].map((id) => [THEME_MACHINES[id].model, THEME_MACHINES[id].year]),
+    ['sony-msx2', 'sega-sc-3000', 'fm-towns', 'plus-4', 'archimedes-a3000', 'aquarius', 'sinclair-ql'].map((id) => [THEME_MACHINES[id].model, THEME_MACHINES[id].year]),
     [
       ['Sony Hit-Bit HB-10P', '1984'],
       ['Sega SC-3000', '1983'],
@@ -105,6 +105,7 @@ test('high-newness themes have bundled photos with matching credits and licenses
       ['Commodore Plus/4', '1984'],
       ['Acorn Archimedes A3000', '1989'],
       ['Mattel Aquarius', '1983'],
+      ['Sinclair QL', '1984'],
     ],
   );
   assert.equal(THEME_MACHINES['sony-msx2'].photoCredit, 'Doppelgangland · retouched by Ubcule');
@@ -120,6 +121,29 @@ test('high-newness themes have bundled photos with matching credits and licenses
   assert.equal(THEME_MACHINES['archimedes-a3000'].license, 'CC BY-SA 3.0');
   assert.equal(THEME_MACHINES.aquarius.photoCredit, 'Evan-Amos');
   assert.equal(THEME_MACHINES.aquarius.license, 'Public domain');
+  assert.equal(THEME_MACHINES['sinclair-ql'].imageFile, 'Sinclair QL Top.jpg');
+  assert.equal(THEME_MACHINES['sinclair-ql'].imagePage, 'https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top.jpg');
+  assert.equal(THEME_MACHINES['sinclair-ql'].photoCredit, 'Ewx · retouched by Ubcule');
+  assert.equal(THEME_MACHINES['sinclair-ql'].license, 'CC BY-SA 3.0');
+  assert.equal(THEME_MACHINES['sinclair-ql'].licenseUrl, 'https://creativecommons.org/licenses/by-sa/3.0/');
+  assert.match(THEME_MACHINES['sinclair-ql'].facts[0], /built-in Microdrives/);
+  assert.match(THEME_MACHINES['sinclair-ql'].facts[1], /512 × 256/);
+});
+
+test('computer cards describe model features instead of theme palette choices', () => {
+  assert.deepEqual(THEME_MACHINES['sony-msx2'].facts, [
+    'The HB-10P’s built-in MSX-BASIC could move patterns across 32 sprite planes.',
+    'It offered both RF and 6-pin video/audio outputs for connecting a television.',
+  ]);
+  assert.equal(THEME_MACHINES['sega-sc-3000'].facts[1], 'Its Z80A ran at 4 MHz, with a PSG for three tones and a noise channel.');
+  assert.equal(THEME_MACHINES['plus-4'].facts[1], 'Its screen-window feature let programs direct output to a chosen region of the display.');
+  assert.equal(THEME_MACHINES['archimedes-a3000'].facts[1], 'It shipped with RISC OS, 1 MB of RAM, and a 3.5-inch floppy drive.');
+  assert.equal(THEME_MACHINES.aquarius.facts[1], 'Mattel offered 4K or 16K memory cartridges to expand its built-in 4 KB of RAM.');
+  for (const id of ['sony-msx2', 'sega-sc-3000', 'plus-4', 'archimedes-a3000', 'aquarius']) {
+    for (const fact of THEME_MACHINES[id].facts) {
+      assert.doesNotMatch(fact, /\b(theme|palette|colou?rs?)\b/i, `${id} facts stay about the computer`);
+    }
+  }
 });
 
 test('theme selectors have a silent computer icon that opens the accessible card', () => {

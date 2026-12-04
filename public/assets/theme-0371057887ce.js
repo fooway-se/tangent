@@ -36,6 +36,7 @@ export const THEMES = [
     { id: 'plus-4', label: 'Lilac & Letters' },
     { id: 'archimedes-a3000', label: 'Red Keys & RISC' },
     { id: 'aquarius', label: 'Blue Keys & BASIC' },
+    { id: 'sinclair-ql', label: 'Microdrive & Multitask' },
     { id: 'clean', label: 'Clean' },
     { id: 'clean-dark', label: 'Clean (dark)' },
 ];

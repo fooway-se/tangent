@@ -1401,7 +1401,7 @@ dialog::backdrop { background: var(--backdrop); }
   color: var(--special-key-ink);
 }
 
-/* Stop, reset, Towns, function, and Aquarius keys carry each new theme's active state. */
+/* Colored function and action keys carry each theme's active state. */
 :root[data-theme="sony-msx2"] .workspace-nav-button.is-active,
 :root[data-theme="sony-msx2"] .project-sidebar-link.is-active,
 :root[data-theme="sega-sc-3000"] .workspace-nav-button.is-active,
@@ -1413,7 +1413,9 @@ dialog::backdrop { background: var(--backdrop); }
 :root[data-theme="archimedes-a3000"] .workspace-nav-button.is-active,
 :root[data-theme="archimedes-a3000"] .project-sidebar-link.is-active,
 :root[data-theme="aquarius"] .workspace-nav-button.is-active,
-:root[data-theme="aquarius"] .project-sidebar-link.is-active {
+:root[data-theme="aquarius"] .project-sidebar-link.is-active,
+:root[data-theme="sinclair-ql"] .workspace-nav-button.is-active,
+:root[data-theme="sinclair-ql"] .project-sidebar-link.is-active {
   border-color: var(--special-key-edge);
   color: var(--special-key-ink);
   background: linear-gradient(180deg, var(--special-key), var(--special-key-deep));
@@ -1424,7 +1426,8 @@ dialog::backdrop { background: var(--backdrop); }
 :root[data-theme="fm-towns"] #lounge-nav.is-active #lounge-nav-presence,
 :root[data-theme="plus-4"] #lounge-nav.is-active #lounge-nav-presence,
 :root[data-theme="archimedes-a3000"] #lounge-nav.is-active #lounge-nav-presence,
-:root[data-theme="aquarius"] #lounge-nav.is-active #lounge-nav-presence {
+:root[data-theme="aquarius"] #lounge-nav.is-active #lounge-nav-presence,
+:root[data-theme="sinclair-ql"] #lounge-nav.is-active #lounge-nav-presence {
   color: var(--special-key-ink);
 }
 
@@ -1482,6 +1485,14 @@ dialog::backdrop { background: var(--backdrop); }
 
 /* Sony Hit-Bit: twin cartridge slots. */
 :root[data-theme="sony-msx2"] .workspace-sidebar::before {
+  background:
+    linear-gradient(180deg, var(--case-edge) 0 42%, var(--vent-light) 46% 58%, var(--case-shade) 62% 100%) left 7% center / 41% 7px no-repeat,
+    linear-gradient(180deg, var(--case-edge) 0 42%, var(--vent-light) 46% 58%, var(--case-shade) 62% 100%) right 7% center / 41% 7px no-repeat,
+    linear-gradient(180deg, var(--case-mid), var(--case-bottom));
+}
+
+/* Sinclair QL: twin built-in Microdrive slots. */
+:root[data-theme="sinclair-ql"] .workspace-sidebar::before {
   background:
     linear-gradient(180deg, var(--case-edge) 0 42%, var(--vent-light) 46% 58%, var(--case-shade) 62% 100%) left 7% center / 41% 7px no-repeat,
     linear-gradient(180deg, var(--case-edge) 0 42%, var(--vent-light) 46% 58%, var(--case-shade) 62% 100%) right 7% center / 41% 7px no-repeat,

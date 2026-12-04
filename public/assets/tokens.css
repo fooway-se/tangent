@@ -2585,6 +2585,88 @@
   --inset-wash-strong: rgba(16, 28, 42, 0.07);
 }
 
+/* Microdrive & Multitask: charcoal shell, round keys, and QL monitor colours. */
+:root[data-theme="sinclair-ql"] {
+  --key-depth: 3px;
+  --key-depth-lg: 4px;
+  --radius-screen: 4px;
+  --radius-panel: 3px;
+  --radius-key: 4px;
+  --radius-cap: 2px;
+  --radius-nav: 3px;
+
+  --night: #080a0c;
+  --night-glow: #263a32;
+  --night-muted: #d9e3dc;
+
+  --case-top: #45474b;
+  --case-mid: #37393d;
+  --case-bottom: #26282b;
+  --case-shade: #1c1e21;
+  --case-edge: #111315;
+  --case-light: #57595c;
+  --case-ink: #f4f4f1;
+  --case-muted: #c7cac8;
+  --case-error: #ff8875;
+  --vent-dark: #1f2224;
+  --vent-light: #3c3f41;
+  --footer-top: #303235;
+  --footer-bottom: #26282b;
+
+  --key-top: #2b2d30;
+  --key-bottom: #181a1c;
+  --key-highlight: #44474a;
+  --key-ink: #f0f2f0;
+
+  --cap-top: #34373a;
+  --cap-bottom: #1b1d20;
+  --cap-edge: #0c0d0f;
+  --plate: #17191c;
+  --plate-ink: #f0f2f0;
+  --plate-muted: #b7bfba;
+
+  --screen: #000000;
+  --screen-rim: #080b09;
+  --screen-glow: rgba(72, 181, 107, 0.12);
+  --screen-vignette: rgba(19, 62, 35, 0.16);
+  --screen-ink: #f2f4f2;
+  --screen-muted: #b9c3bc;
+  --screen-header: rgba(255, 255, 255, 0.04);
+  --screen-highlight: rgba(255, 255, 255, 0.07);
+  --backdrop: rgba(5, 7, 6, 0.76);
+  --screen-panel: #080b09;
+  --screen-control-top: #101713;
+  --screen-inset: #060907;
+  --screen-field: #030504;
+  --screen-border: #26322a;
+  --screen-line: #171f1a;
+  --screen-hover: #111713;
+  --screen-track: #0b100d;
+  --screen-group: #090d0a;
+  --screen-group-top: #151d18;
+  --screen-group-bottom: #101612;
+
+  --accent: #e34b3b;
+  --accent-edge: #a82d25;
+  --accent-ink: #101411;
+  --accent-shine: rgba(255, 255, 255, 0.4);
+  --success: #48b56b;
+  --danger: #ff8875;
+  --power-light: #48b56b;
+  --focus-ring: rgba(227, 75, 59, 0.42);
+  --signal-stripe: linear-gradient(to right, #171a18 0 25%, #f2f4f2 25% 35%, #d63f33 35% 45%, #48b56b 45% 55%, #171a18 55% 100%);
+  --special-key: #d63f33;
+  --special-key-deep: #b52e25;
+  --special-key-edge: #70211c;
+  --special-key-ink: #ffffff;
+
+  --scanline: rgba(16, 28, 21, 0.24);
+  --inset-shade: rgba(0, 0, 0, 0.7);
+  --inset-shade-soft: rgba(0, 0, 0, 0.6);
+  --inset-wash: rgba(0, 0, 0, 0.25);
+  --inset-wash-strong: rgba(0, 0, 0, 0.35);
+}
+
 /*
  * Clean: a neutral, modern light theme for people who would rather not use a
  * retro computer. Same layout as every other theme; it only flattens the

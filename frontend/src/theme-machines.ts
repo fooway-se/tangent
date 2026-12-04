@@ -265,7 +265,7 @@ export const THEME_MACHINES: Record<ThemeId, ThemeMachineInfo> = {
     imagePage: 'https://commons.wikimedia.org/wiki/File:Sony_HitBit_HB-10P_(White_Background).jpg',
     photoCredit: 'Doppelgangland · retouched by Ubcule', license: 'Public domain',
     historyUrl: 'https://museum.ipsj.or.jp/en/computer/personal/0102.html',
-    facts: ['This is an earlier Sony Hit-Bit MSX; the theme takes its red-and-black cues from the later MSX2 HB-F1.', 'The pictured HB-10P pairs a dark shell with pale keys, blue function keys, and a red stop key.'],
+    facts: ['The HB-10P’s built-in MSX-BASIC could move patterns across 32 sprite planes.', 'It offered both RF and 6-pin video/audio outputs for connecting a television.'],
   },
   'sega-sc-3000': {
     model: 'Sega SC-3000', year: '1983', imageFile: 'Sega SC-3000 wb (shadow removed version).jpg',
@@ -274,7 +274,7 @@ export const THEME_MACHINES: Record<ThemeId, ThemeMachineInfo> = {
     photoCredit: 'Bilby · cutout and shadow removal by Xiejunmingsa', license: 'CC BY 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
     historyUrl: 'https://www.sega.jp/history/hard/sc3000/index.html',
-    facts: ['Sega introduced the SC-3000 in Japan in July 1983 as a keyboard computer for games and BASIC.', 'Its black shell, blue Sega mark, and gold key legends set the palette.'],
+    facts: ['Sega introduced the SC-3000 in Japan in July 1983 as a keyboard computer for games and BASIC.', 'Its Z80A ran at 4 MHz, with a PSG for three tones and a noise channel.'],
   },
   'fm-towns': {
     model: 'Fujitsu FM Towns', year: '1989', imageFile: 'Fujitsu FM Towns (1).jpg',
@@ -292,7 +292,7 @@ export const THEME_MACHINES: Record<ThemeId, ThemeMachineInfo> = {
     photoCredit: 'Thomas Conté', license: 'CC BY-SA 2.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
     historyUrl: 'https://www.commodore.ca/gallery/magazines/compute/Compute-053-01.pdf#page=48',
-    facts: ['The Plus/4 joined Commodore’s 264 family with built-in BASIC 3.5 and four office programs.', 'Its charcoal case and pale keys frame a distinctive multicolor badge.'],
+    facts: ['The Plus/4 joined Commodore’s 264 family with built-in BASIC 3.5 and four office programs.', 'Its screen-window feature let programs direct output to a chosen region of the display.'],
   },
   'archimedes-a3000': {
     model: 'Acorn Archimedes A3000', year: '1989', imageFile: 'Acorn Archimedes A3000 Computer Main Unit.jpg',
@@ -301,7 +301,7 @@ export const THEME_MACHINES: Record<ThemeId, ThemeMachineInfo> = {
     photoCredit: 'Binarysequence', license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
     historyUrl: 'https://www.homecomputermuseum.nl/en/collectie/acorn/acorn-archimedes/',
-    facts: ['The A3000 brought Acorn’s ARM-based Archimedes line into a compact, keyboard-in-case design.', 'Its row of red function keys stands out against the pale case and gray keyboard.'],
+    facts: ['The A3000 brought Acorn’s ARM-based Archimedes line into a compact, keyboard-in-case design.', 'It shipped with RISC OS, 1 MB of RAM, and a 3.5-inch floppy drive.'],
   },
   aquarius: {
     model: 'Mattel Aquarius', year: '1983', imageFile: 'Mattel-Aquarius-Computer-FL.jpg',
@@ -309,7 +309,16 @@ export const THEME_MACHINES: Record<ThemeId, ThemeMachineInfo> = {
     imagePage: 'https://commons.wikimedia.org/wiki/File:Mattel-Aquarius-Computer-FL.jpg',
     photoCredit: 'Evan-Amos', license: 'Public domain',
     historyUrl: 'https://manuals.plus/m/5fa90072509c2558965ba7218c4b4cd33c383272458633d47b0d11095c46764a.pdf#page=1',
-    facts: ['Mattel released this Z80 home computer in 1983 with Microsoft BASIC in ROM.', 'The cream case, black keyboard well, and bright blue keys define the hardware look; its BASIC screen uses black text on pale blue.'],
+    facts: ['Mattel released this Z80 home computer in 1983 with Microsoft BASIC in ROM.', 'Mattel offered 4K or 16K memory cartridges to expand its built-in 4 KB of RAM.'],
+  },
+  'sinclair-ql': {
+    model: 'Sinclair QL', year: '1984', imageFile: 'Sinclair QL Top.jpg',
+    imageUrl: './assets/machines/sinclair-ql.jpg',
+    imagePage: 'https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top.jpg',
+    photoCredit: 'Ewx · retouched by Ubcule', license: 'CC BY-SA 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    historyUrl: 'https://sinclairql.org/djw/gen/aboutql/aboutql.html',
+    facts: ['Two built-in Microdrives stored data on continuous tape loops.', 'QDOS multitasked beside a 512 × 256 display in black, white, red, and green.'],
   },
   clean: {
     model: 'Laptop', year: 'Recently', imageFile: 'generic-laptop.svg',

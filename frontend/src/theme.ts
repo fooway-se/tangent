@@ -1,4 +1,4 @@
-export type ThemeId = 'putty' | 'rainbow' | 'breadbin' | 'broadcast' | 'cassette' | 'mono' | 'stripe' | 'paper' | 'desk' | 'silver' | 'blue' | 'cartridge' | 'nordic' | 'desktop' | 'copper' | 'altair' | 'atari-st' | 'x68000' | 'pc88' | 'microbee' | 'coleco-adam' | 'jupiter-ace' | 'oric-1' | 'dragon-32' | 'coco-2' | 'acorn-atom' | 'pet' | 'atari-400' | 'zx80' | 'sord-m5' | 'sony-msx2' | 'sega-sc-3000' | 'fm-towns' | 'plus-4' | 'archimedes-a3000' | 'aquarius' | 'clean' | 'clean-dark';
+export type ThemeId = 'putty' | 'rainbow' | 'breadbin' | 'broadcast' | 'cassette' | 'mono' | 'stripe' | 'paper' | 'desk' | 'silver' | 'blue' | 'cartridge' | 'nordic' | 'desktop' | 'copper' | 'altair' | 'atari-st' | 'x68000' | 'pc88' | 'microbee' | 'coleco-adam' | 'jupiter-ace' | 'oric-1' | 'dragon-32' | 'coco-2' | 'acorn-atom' | 'pet' | 'atari-400' | 'zx80' | 'sord-m5' | 'sony-msx2' | 'sega-sc-3000' | 'fm-towns' | 'plus-4' | 'archimedes-a3000' | 'aquarius' | 'sinclair-ql' | 'clean' | 'clean-dark';
 
 export interface ThemeOption {
   id: ThemeId;
@@ -44,6 +44,7 @@ export const THEMES: readonly ThemeOption[] = [
   { id: 'plus-4', label: 'Lilac & Letters' },
   { id: 'archimedes-a3000', label: 'Red Keys & RISC' },
   { id: 'aquarius', label: 'Blue Keys & BASIC' },
+  { id: 'sinclair-ql', label: 'Microdrive & Multitask' },
   { id: 'clean', label: 'Clean' },
   { id: 'clean-dark', label: 'Clean (dark)' },
 ];
