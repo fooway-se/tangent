@@ -24,9 +24,14 @@ final class RoadmapRepository
                     COUNT(i.id) AS total_tasks,
                     SUM(CASE WHEN i.status = 'done' THEN 1 ELSE 0 END) AS completed_tasks,
                     SUM(CASE WHEN i.id IS NOT NULL AND i.status <> 'done' THEN 1 ELSE 0 END) AS remaining_tasks,
+                    SUM(CASE WHEN i.status IN ('todo', 'doing', 'testing') THEN 1 ELSE 0 END) AS committed_remaining_tasks,
                     COUNT(DISTINCT CASE WHEN i.status <> 'done' AND u.role IN ('admin', 'developer') AND u.is_active = 1 THEN u.id END) AS assigned_team_members,
+                    COUNT(DISTINCT CASE WHEN i.status IN ('todo', 'doing', 'testing')
+                         AND u.role IN ('admin', 'developer') AND u.is_active = 1 THEN u.id END) AS committed_assigned_team_members,
                     SUM(CASE WHEN i.id IS NOT NULL AND i.status <> 'done'
-                         AND (u.id IS NULL OR u.role NOT IN ('admin', 'developer') OR u.is_active <> 1) THEN 1 ELSE 0 END) AS tasks_without_team_assignee
+                         AND (u.id IS NULL OR u.role NOT IN ('admin', 'developer') OR u.is_active <> 1) THEN 1 ELSE 0 END) AS tasks_without_team_assignee,
+                    SUM(CASE WHEN i.status IN ('todo', 'doing', 'testing')
+                         AND (u.id IS NULL OR u.role NOT IN ('admin', 'developer') OR u.is_active <> 1) THEN 1 ELSE 0 END) AS committed_tasks_without_team_assignee
              FROM milestones m
              INNER JOIN projects p ON p.workspace_id = m.workspace_id AND p.id = m.project_id
              {$membershipJoin}
@@ -42,7 +47,11 @@ final class RoadmapRepository
         $statement->execute($parameters);
 
         return array_map(static function (array $milestone): array {
-            foreach (['id', 'project_id', 'total_tasks', 'completed_tasks', 'remaining_tasks', 'assigned_team_members', 'tasks_without_team_assignee'] as $field) {
+            foreach ([
+                'id', 'project_id', 'total_tasks', 'completed_tasks', 'remaining_tasks',
+                'committed_remaining_tasks', 'assigned_team_members', 'committed_assigned_team_members',
+                'tasks_without_team_assignee', 'committed_tasks_without_team_assignee',
+            ] as $field) {
                 $milestone[$field] = (int) $milestone[$field];
             }
             return $milestone;

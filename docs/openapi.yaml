@@ -2671,7 +2671,7 @@ components:
         created_at: { type: string, format: date-time }
     RoadmapMilestone:
       type: object
-      required: [id, project_id, project_name, project_status, name, due_date, total_tasks, completed_tasks, remaining_tasks, assigned_team_members, tasks_without_team_assignee]
+      required: [id, project_id, project_name, project_status, name, due_date, total_tasks, completed_tasks, remaining_tasks, committed_remaining_tasks, assigned_team_members, committed_assigned_team_members, tasks_without_team_assignee, committed_tasks_without_team_assignee]
       properties:
         id: { type: integer }
         project_id: { type: integer }
@@ -2682,8 +2682,11 @@ components:
         total_tasks: { type: integer, minimum: 0, description: Non-deleted, non-cancelled, non-ongoing issues in the milestone. }
         completed_tasks: { type: integer, minimum: 0 }
         remaining_tasks: { type: integer, minimum: 0 }
+        committed_remaining_tasks: { type: integer, minimum: 0, description: Remaining Todo, Doing, and Testing issues; Backlog issues are excluded. }
         assigned_team_members: { type: integer, minimum: 0, description: Distinct active admins and developers assigned to remaining tasks. }
+        committed_assigned_team_members: { type: integer, minimum: 0, description: Distinct active admins and developers assigned to committed remaining tasks. }
         tasks_without_team_assignee: { type: integer, minimum: 0, description: Remaining tasks that are unassigned or assigned to a guest or inactive member. }
+        committed_tasks_without_team_assignee: { type: integer, minimum: 0, description: Committed remaining tasks that are unassigned or assigned to a guest or inactive member. }
     ClientView:
       type: object
       required: [project, progress, next_milestone, completed_this_week, approvals, milestones, items, updates, messages]

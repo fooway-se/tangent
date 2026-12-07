@@ -55,6 +55,9 @@ function makeMilestone(overrides = {}) {
     remaining_tasks: 4,
     assigned_team_members: 2,
     tasks_without_team_assignee: 1,
+    committed_remaining_tasks: 4,
+    committed_assigned_team_members: 2,
+    committed_tasks_without_team_assignee: 1,
     ...overrides,
   };
 }
@@ -86,7 +89,7 @@ test('roadmap renders status totals, milestone progress, and accessible project 
   assert.equal(list.children[0].dataset.status, 'needs-attention');
   assert.equal(findByClass(list.children[0], 'roadmap-status').textContent, 'Needs attention');
   assert.match(findByClass(list.children[0], 'roadmap-milestone-date').textContent, /^Due /);
-  assert.match(findByClass(list.children[0], 'roadmap-milestone-workload').textContent, /4 remaining · 2 team members assigned · 1 task without team assignment/);
+  assert.match(findByClass(list.children[0], 'roadmap-milestone-workload').textContent, /4 remaining · 4 committed · 2 team members on committed work · 1 committed task without team assignment/);
   assert.equal(findByClass(list.children[0], 'roadmap-progress').max, 6);
   assert.equal(findByClass(list.children[0], 'roadmap-progress').value, 2);
   assert.match(findByClass(list.children[0], 'roadmap-progress').attributes.get('aria-label'), /2 of 6 tasks complete for Winter release/);

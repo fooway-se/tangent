@@ -109,12 +109,14 @@ final class Application
             $issueDiscussionRepository,
         );
         $emailNotificationRepository = new EmailNotificationRepository($pdo);
+        $roadmapService = new RoadmapService(new RoadmapRepository($pdo));
         $emailNotificationRunner = new EmailNotificationRunner(
             $pdo,
             $emailNotificationRepository,
             $workspaces,
             $chat,
             $issues,
+            $roadmapService,
             $mailTransport,
             $config->publicAppUrl,
         );
@@ -169,7 +171,7 @@ final class Application
             $csrfCookiePath,
         ))->register($router);
         (new ProjectRoutes($projects))->register($router);
-        (new RoadmapRoutes(new RoadmapService(new RoadmapRepository($pdo))))->register($router);
+        (new RoadmapRoutes($roadmapService))->register($router);
         (new ClientViewRoutes($clientView, $chat))->register($router);
         (new MilestoneRoutes($milestones))->register($router);
         (new ChatRoutes($chat))->register($router);

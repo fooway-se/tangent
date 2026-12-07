@@ -12,8 +12,9 @@ export function milestoneStatus(milestone, today = new Date()) {
     if (milestone.due_date !== null) {
         const daysUntil = calendarDaysBetween(todayText, milestone.due_date);
         if (daysUntil <= DAYS_UNTIL_DEADLINE_NEEDS_ATTENTION) {
-            const tooMuchWorkForAssignedTeam = remaining > Math.max(2, milestone.assigned_team_members * 2);
-            if (remaining > 0 && (milestone.tasks_without_team_assignee > 0 || tooMuchWorkForAssignedTeam)) {
+            const committedRemaining = milestone.committed_remaining_tasks;
+            const tooMuchCommittedWork = committedRemaining > Math.max(2, milestone.committed_assigned_team_members * 2);
+            if (committedRemaining > 0 && (milestone.committed_tasks_without_team_assignee > 0 || tooMuchCommittedWork)) {
                 return { key: 'needs-attention', label: 'Needs attention' };
             }
             return { key: 'due-soon', label: 'Due soon' };

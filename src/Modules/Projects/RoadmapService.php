@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tangent\Modules\Projects;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
 use Tangent\Core\Permissions;
 
 final class RoadmapService
 {
+    private const DAYS_UNTIL_DEADLINE_NEEDS_ATTENTION = 7;
+
     public function __construct(private readonly RoadmapRepository $roadmap)
     {
     }
@@ -24,5 +28,47 @@ final class RoadmapService
             $user->workspaceId,
             $user->role === 'admin' ? null : $user->id,
         );
+    }
+
+    public function milestonesForNotifications(
+        int $workspaceId,
+        string $timeZone,
+        DateTimeImmutable $now,
+    ): array {
+        $today = $now->setTimezone(new DateTimeZone($timeZone))->format('Y-m-d');
+        $items = [];
+        foreach ($this->roadmap->listForWorkspace($workspaceId, null) as $milestone) {
+            $status = self::notificationStatus($milestone, $today);
+            if ($status === null) continue;
+            $milestone['notification_status'] = $status;
+            $items[] = $milestone;
+        }
+        return $items;
+    }
+
+    private static function notificationStatus(array $milestone, string $today): ?string
+    {
+        $total = (int) $milestone['total_tasks'];
+        $done = (int) $milestone['completed_tasks'];
+        $remaining = (int) $milestone['remaining_tasks'];
+        if ($total > 0 && $remaining === 0 && $done === $total) return null;
+
+        $dueDate = $milestone['due_date'];
+        if (!is_string($dueDate)) return null;
+        if ($dueDate < $today) return 'missed-deadline';
+
+        $todayDate = new DateTimeImmutable($today, new DateTimeZone('UTC'));
+        $deadline = new DateTimeImmutable($dueDate, new DateTimeZone('UTC'));
+        $daysUntil = (int) $todayDate->diff($deadline)->format('%r%a');
+        if ($daysUntil > self::DAYS_UNTIL_DEADLINE_NEEDS_ATTENTION) return null;
+
+        $committedRemaining = (int) $milestone['committed_remaining_tasks'];
+        $assignedTeamMembers = (int) $milestone['committed_assigned_team_members'];
+        $unassignedCommittedTasks = (int) $milestone['committed_tasks_without_team_assignee'];
+        $tooMuchWorkForAssignedTeam = $committedRemaining > max(2, $assignedTeamMembers * 2);
+        if ($committedRemaining > 0 && ($unassignedCommittedTasks > 0 || $tooMuchWorkForAssignedTeam)) {
+            return 'needs-attention';
+        }
+        return null;
     }
 }

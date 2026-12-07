@@ -10,6 +10,7 @@ use PDO;
 use Tangent\Core\Mailer;
 use Tangent\Modules\Chat\ChatService;
 use Tangent\Modules\Issues\IssuesService;
+use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Workspaces\WorkspaceService;
 
 final class EmailNotificationRunner
@@ -24,6 +25,7 @@ final class EmailNotificationRunner
         private readonly WorkspaceService $workspaces,
         private readonly ChatService $chat,
         private readonly IssuesService $issues,
+        private readonly RoadmapService $roadmap,
         private readonly Mailer $mailer,
         private readonly string $publicAppUrl,
     ) {
@@ -62,8 +64,6 @@ final class EmailNotificationRunner
                     $workspaceId,
                     $now->modify('-' . self::BLOCKED_THRESHOLD_HOURS . ' hours'),
                 );
-                $items = $this->combineItems($conversations, $blockedIssues);
-
                 foreach ($dueAdmins as $due) {
                     $admin = $due['admin'];
                     $settings = $due['settings'];
@@ -74,6 +74,12 @@ final class EmailNotificationRunner
                         continue;
                     }
 
+                    $milestones = $this->roadmap->milestonesForNotifications(
+                        $workspaceId,
+                        $settings['time_zone'],
+                        $now,
+                    );
+                    $items = $this->combineItems($conversations, $blockedIssues, $milestones);
                     if ($items === []) {
                         $result['empty']++;
                         $this->advance($workspaceId, (int) $admin['id'], $settings, $slotString, $now);
@@ -120,7 +126,7 @@ final class EmailNotificationRunner
         );
     }
 
-    private function combineItems(array $conversations, array $blockedIssues): array
+    private function combineItems(array $conversations, array $blockedIssues, array $milestones): array
     {
         $items = [];
         foreach ($conversations as $conversation) {
@@ -145,6 +151,22 @@ final class EmailNotificationRunner
                 'waiting_since' => (string) $issue['blocked_at'],
             ];
         }
+        foreach ($milestones as $milestone) {
+            $projectId = (int) $milestone['project_id'];
+            $items[$projectId]['project_name'] = (string) $milestone['project_name'];
+            $items[$projectId]['items'][] = [
+                'type' => 'milestone',
+                'project_id' => $projectId,
+                'id' => (int) $milestone['id'],
+                'title' => (string) $milestone['name'],
+                'notification_status' => (string) $milestone['notification_status'],
+                'due_date' => (string) $milestone['due_date'],
+                'remaining_tasks' => (int) $milestone['remaining_tasks'],
+                'committed_remaining_tasks' => (int) $milestone['committed_remaining_tasks'],
+                'committed_assigned_team_members' => (int) $milestone['committed_assigned_team_members'],
+                'committed_tasks_without_team_assignee' => (int) $milestone['committed_tasks_without_team_assignee'],
+            ];
+        }
         uasort($items, static fn (array $left, array $right): int => strcasecmp($left['project_name'], $right['project_name']));
         return $items;
     }
@@ -158,8 +180,8 @@ final class EmailNotificationRunner
         foreach ($projects as $project) {
             $lines[] = $project['project_name'];
             foreach ($project['items'] as $item) {
-                $waiting = self::formatAge($item['waiting_since'], $now);
                 if ($item['type'] === 'conversation') {
+                    $waiting = self::formatAge($item['waiting_since'], $now);
                     $url = self::queryUrl($this->publicAppUrl . '/app.html', [
                         'workspace_id' => $workspaceId,
                         'project_id' => $item['project_id'],
@@ -168,6 +190,23 @@ final class EmailNotificationRunner
                     $lines[] = '- Unanswered customer conversation: ' . $url . ' (waiting ' . $waiting . ')';
                     continue;
                 }
+                if ($item['type'] === 'milestone') {
+                    $url = self::queryUrl($this->publicAppUrl . '/app.html', [
+                        'workspace_id' => $workspaceId,
+                        'project_id' => $item['project_id'],
+                    ]);
+                    if ($item['notification_status'] === 'missed-deadline') {
+                        $lines[] = '- Missed deadline: ' . $item['title'] . ': ' . $url
+                            . ' (due ' . $item['due_date'] . '; ' . $item['remaining_tasks'] . ' tasks remaining)';
+                    } else {
+                        $lines[] = '- Needs attention: ' . $item['title'] . ': ' . $url
+                            . ' (due ' . $item['due_date'] . '; ' . $item['committed_remaining_tasks']
+                            . ' committed tasks across ' . $item['committed_assigned_team_members']
+                            . ' team members, ' . $item['committed_tasks_without_team_assignee'] . ' without a team assignment)';
+                    }
+                    continue;
+                }
+                $waiting = self::formatAge($item['waiting_since'], $now);
                 $url = self::queryUrl($this->publicAppUrl . '/app.html', [
                     'workspace_id' => $workspaceId,
                     'project_id' => $item['project_id'],

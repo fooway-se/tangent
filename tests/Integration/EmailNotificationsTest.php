@@ -23,6 +23,8 @@ use Tangent\Modules\Inbox\InboxEventRepository;
 use Tangent\Modules\Inbox\InboxEvents;
 use Tangent\Modules\Projects\MilestoneRepository;
 use Tangent\Modules\Projects\ProjectRepository;
+use Tangent\Modules\Projects\RoadmapRepository;
+use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 use Tangent\Modules\Workspaces\WorkspaceService;
 use Tangent\Tests\Support\ApiTestCase;
@@ -514,6 +516,7 @@ final class EmailNotificationsTest extends ApiTestCase
             $workspaces,
             $chat,
             $issues,
+            new RoadmapService(new RoadmapRepository($this->pdo)),
             $this->mailer,
             'https://tangent.example.test',
         );

@@ -11,9 +11,9 @@ Help workspace admins notice important project situations that still need attent
 - Send summaries only. Do not send one email per issue or chat event.
 - Email is opt-in for each active workspace admin. An admin manages only their own subscription in the current workspace.
 - Send a summary only when it contains at least one qualifying item.
-- Group items by project. Keep the email short and show how long each item has been waiting.
+- Group items by project. Keep the email short and show the waiting age or deadline details for each item.
 - Repeating an unresolved item is expected; its age must continue from the original wait period so it is not presented as new activity.
-- Link to the relevant conversation or issue. Do not include a message excerpt in email.
+- Link to the relevant conversation, issue, or milestone's project view. Do not include a message excerpt in email.
 
 ## Recommended MVP scope
 
@@ -34,6 +34,16 @@ Help workspace admins notice important project situations that still need attent
 - Exclude Done, Cancelled, deleted, and archived-project issues.
 - Show the project, issue link, and time blocked.
 
+### Included: roadmap milestones
+
+- Include milestones whose roadmap status is **Missed deadline** or **Needs attention** when a recipient's scheduled summary is due.
+- Missed deadline follows the roadmap rule: an incomplete milestone with a due date before the recipient's local date. This remains eligible when its remaining issues are in Backlog, because the due date itself needs review. A complete milestone is excluded.
+- Needs attention follows the roadmap's seven-calendar-day window. Only committed issue statuses (Todo, Doing, Testing) count toward assignment and workload checks; Backlog issues do not count as unassigned committed work or committed workload.
+- A milestone needs attention when at least one committed task lacks an active admin/developer assignee, or committed tasks exceed `max(2, 2 × distinct assigned active team members)`.
+- Omit archived milestones and milestones in archived projects, matching the team roadmap.
+- Calculate the calendar date in each recipient's selected time zone. Keep unresolved milestones in later summaries until completed, archived, or the due date/status changes.
+- Show the project, milestone name, due date, and relevant remaining/assignment counts. Link to the project view.
+
 ### Excluded from MVP
 
 - Invitation acceptance. It is informational and does not necessarily need action.
@@ -53,7 +63,7 @@ Help workspace admins notice important project situations that still need attent
 ## Email content
 
 - Subject identifies the workspace and that the message is a notification summary.
-- Body starts with a short explanation and groups qualifying items under project names, with a link and waiting age for every item.
+- Body starts with a short explanation and groups qualifying items under project names, with a relevant link and waiting age or deadline details for every item.
 - Include a link to the admin's notification settings so they can change frequency or opt out.
 - Use the existing plain-text mail transport and configured sender address.
 
@@ -78,14 +88,14 @@ Help workspace admins notice important project situations that still need attent
 
 1. A workspace admin can opt in, opt out, select a frequency and time zone, and see only their own settings.
 2. Changing one admin's settings has no effect on any other admin or workspace.
-3. Only unanswered client-visible threads meeting the 24-hour rule and blocked, non-terminal issues meeting the 72-hour rule appear.
+3. Only unanswered client-visible threads meeting the 24-hour rule, blocked non-terminal issues meeting the 72-hour rule, and overdue or attention-needed milestones meeting the roadmap rules appear.
 4. Team replies, unblocking, terminal issue status, deletion, or project archival remove the corresponding item from later summaries.
 5. Unresolved items may appear in later summaries with their continuing wait age; customer messages or a new blocking period do not appear as a fresh item until their threshold is met.
-6. Items are grouped by project and link to the relevant conversation or issue. The email contains no message excerpt.
+6. Items are grouped by project and link to the relevant conversation, issue, or milestone's project view. The email contains no message excerpt.
 7. No email is sent for an empty summary. A successful delivery is not repeated for the same scheduled slot, including when cron runs concurrently.
 8. Failed delivery remains retryable, and a delayed cron run sends at most one current summary rather than multiple historical emails.
 9. Only opted-in, active workspace admins receive email. Guests, developers, inactive members, and former admins do not.
 
 ## Decisions in effect
 
-The MVP includes unanswered customer conversations and blocked issues; uses 24-hour and 72-hour elapsed-time thresholds; repeats unresolved items with their continuing age; excludes invitation acceptance; and sends at 09:00 in each admin's selected time zone. These defaults resolve the candidate choices in the discussion draft.
+The MVP includes unanswered customer conversations, blocked issues, and roadmap milestones marked Missed deadline or Needs attention; uses 24-hour and 72-hour elapsed-time thresholds for conversations and blocked issues; ignores Backlog issues in Needs attention assignment/workload checks; repeats unresolved items with their continuing wait age or current due date; excludes invitation acceptance; and sends at 09:00 in each admin's selected time zone. These defaults resolve the candidate choices in the discussion draft.

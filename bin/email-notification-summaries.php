@@ -18,6 +18,8 @@ use Tangent\Modules\Issues\IssueRepository;
 use Tangent\Modules\Issues\IssuesService;
 use Tangent\Modules\Projects\MilestoneRepository;
 use Tangent\Modules\Projects\ProjectRepository;
+use Tangent\Modules\Projects\RoadmapRepository;
+use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 use Tangent\Modules\Workspaces\WorkspaceService;
 
@@ -51,12 +53,14 @@ $issues = new IssuesService(
     new MilestoneRepository($pdo),
     new IssueDiscussionRepository($pdo),
 );
+$roadmap = new RoadmapService(new RoadmapRepository($pdo));
 $runner = new EmailNotificationRunner(
     $pdo,
     new EmailNotificationRepository($pdo),
     $workspaces,
     $chat,
     $issues,
+    $roadmap,
     new NativeMailer($config->mailFrom),
     $config->publicAppUrl,
 );

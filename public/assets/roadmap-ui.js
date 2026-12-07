@@ -71,9 +71,9 @@ export function initRoadmapUi(options) {
             date.textContent = milestone.due_date === null ? 'No due date' : `Due ${formatRoadmapDate(milestone.due_date)}`;
             const workload = doc.createElement('span');
             workload.className = 'roadmap-milestone-workload';
-            const teamMemberLabel = milestone.assigned_team_members === 1 ? 'team member assigned' : 'team members assigned';
-            const unassignedLabel = milestone.tasks_without_team_assignee === 1 ? 'task without team assignment' : 'tasks without team assignment';
-            workload.textContent = `${milestone.remaining_tasks} remaining · ${milestone.assigned_team_members} ${teamMemberLabel} · ${milestone.tasks_without_team_assignee} ${unassignedLabel}`;
+            const teamMemberLabel = milestone.committed_assigned_team_members === 1 ? 'team member on committed work' : 'team members on committed work';
+            const unassignedLabel = milestone.committed_tasks_without_team_assignee === 1 ? 'committed task without team assignment' : 'committed tasks without team assignment';
+            workload.textContent = `${milestone.remaining_tasks} remaining · ${milestone.committed_remaining_tasks} committed · ${milestone.committed_assigned_team_members} ${teamMemberLabel} · ${milestone.committed_tasks_without_team_assignee} ${unassignedLabel}`;
             details.append(date, workload);
             const progress = doc.createElement('progress');
             progress.className = `roadmap-progress${status.key === 'complete' ? ' is-complete' : ''}`;
