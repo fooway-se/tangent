@@ -16,6 +16,9 @@ const milestone = (overrides = {}) => ({
   remaining_tasks: 4,
   assigned_team_members: 2,
   tasks_without_team_assignee: 0,
+  committed_remaining_tasks: 4,
+  committed_assigned_team_members: 2,
+  committed_tasks_without_team_assignee: 0,
   ...overrides,
 });
 
@@ -26,10 +29,23 @@ test('roadmap status uses a missed-deadline label for incomplete overdue milesto
 
 test('roadmap signals needs attention only for near deadlines with workload indicators', () => {
   const now = new Date('2026-11-20T12:00:00Z');
-  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', remaining_tasks: 4, tasks_without_team_assignee: 1 }), now).label, 'Needs attention');
-  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', remaining_tasks: 5, assigned_team_members: 2 }), now).label, 'Needs attention');
-  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', remaining_tasks: 2, assigned_team_members: 2 }), now).label, 'Due soon');
+  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', committed_remaining_tasks: 4, committed_tasks_without_team_assignee: 1 }), now).label, 'Needs attention');
+  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', committed_remaining_tasks: 5, committed_assigned_team_members: 2 }), now).label, 'Needs attention');
+  assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-11-25', committed_remaining_tasks: 2, committed_assigned_team_members: 2 }), now).label, 'Due soon');
   assert.equal(roadmap.milestoneStatus(milestone({ due_date: '2026-12-10', remaining_tasks: 8, completed_tasks: 0, assigned_team_members: 1 }), now).label, 'Upcoming');
+});
+
+test('unassigned backlog work does not make a near-deadline milestone need attention', () => {
+  const now = new Date('2026-11-20T12:00:00Z');
+  assert.equal(roadmap.milestoneStatus(milestone({
+    due_date: '2026-11-25',
+    remaining_tasks: 4,
+    tasks_without_team_assignee: 4,
+    assigned_team_members: 0,
+    committed_remaining_tasks: 0,
+    committed_tasks_without_team_assignee: 0,
+    committed_assigned_team_members: 0,
+  }), now).label, 'Due soon');
 });
 
 test('roadmap handles milestones without dates, tasks, or completion', () => {

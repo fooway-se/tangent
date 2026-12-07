@@ -26,6 +26,7 @@ final class RoadmapTest extends ApiTestCase
         $this->createIssue($admin, $projectId, 'SECRET internal task', $milestoneId, 'doing', false, $this->developerId);
         $this->createIssue($admin, $projectId, 'Guest-assigned task', $milestoneId, 'todo', false, $guestId);
         $this->createIssue($admin, $projectId, 'Unassigned task', $milestoneId, 'todo', false);
+        $this->createIssue($admin, $projectId, 'Unassigned backlog task', $milestoneId, 'backlog', false);
         $this->createIssue($admin, $projectId, 'Private milestone task', $privateMilestoneId, 'todo', false);
         $this->createIssue($admin, $unrelatedProjectId, 'Unrelated task', $unrelatedMilestoneId, 'todo', false);
 
@@ -33,11 +34,14 @@ final class RoadmapTest extends ApiTestCase
         self::assertSame(200, $adminResult->status, json_encode($adminResult->body));
         $this->assertMilestoneSummary($adminResult->body['milestones'], $milestoneId, [
             'project_name' => 'Roadmap alpha',
-            'total_tasks' => 4,
+            'total_tasks' => 5,
             'completed_tasks' => 1,
-            'remaining_tasks' => 3,
+            'remaining_tasks' => 4,
             'assigned_team_members' => 1,
-            'tasks_without_team_assignee' => 2,
+            'tasks_without_team_assignee' => 3,
+            'committed_remaining_tasks' => 3,
+            'committed_assigned_team_members' => 1,
+            'committed_tasks_without_team_assignee' => 2,
         ]);
         self::assertStringNotContainsString('SECRET internal task', json_encode($adminResult->body));
         self::assertCount(3, $adminResult->body['milestones']);

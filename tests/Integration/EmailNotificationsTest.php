@@ -265,6 +265,54 @@ final class EmailNotificationsTest extends ApiTestCase
         self::assertNotSame($tooRecentId, $rootId);
     }
 
+    public function testRunnerIncludesOverdueAndNeedsAttentionMilestonesButIgnoresUnassignedBacklog(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Milestone alert project');
+        $today = new DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $overdueMilestone = $this->createMilestone(
+            $admin,
+            $projectId,
+            'Overdue milestone',
+            $today->modify('-1 day')->format('Y-m-d'),
+        );
+        $attentionMilestone = $this->createMilestone(
+            $admin,
+            $projectId,
+            'Needs attention milestone',
+            $today->modify('+4 days')->format('Y-m-d'),
+        );
+        $backlogMilestone = $this->createMilestone(
+            $admin,
+            $projectId,
+            'Backlog only milestone',
+            $today->modify('+4 days')->format('Y-m-d'),
+        );
+        $this->createIssueForMilestone($admin, $projectId, $overdueMilestone, 'Unassigned overdue backlog task', 'backlog');
+        $this->createIssueForMilestone($admin, $projectId, $attentionMilestone, 'Unassigned committed task', 'todo');
+        $this->createIssueForMilestone($admin, $projectId, $backlogMilestone, 'Unassigned ordinary backlog task', 'backlog');
+
+        $settings = $this->cookieRequest('PUT', '/api/v1/workspace/notifications', $admin['cookie'], [
+            'enabled' => true,
+            'frequency' => 'daily',
+            'time_zone' => 'UTC',
+        ], $admin['csrf']);
+        self::assertSame(200, $settings->status, json_encode($settings->body));
+        $this->pdo->prepare(
+            'UPDATE email_notification_preferences SET next_send_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR
+             WHERE workspace_id = :workspace_id AND user_id = :user_id'
+        )->execute(['workspace_id' => $this->workspaceId, 'user_id' => $this->adminId]);
+
+        $result = $this->notificationRunner()->run(new DateTimeImmutable('now', new \DateTimeZone('UTC')));
+
+        self::assertSame(1, $result['sent']);
+        self::assertCount(1, $this->mailer->messages);
+        $body = $this->mailer->messages[0]['body'];
+        self::assertStringContainsString('Missed deadline: Overdue milestone', $body);
+        self::assertStringContainsString('Needs attention: Needs attention milestone', $body);
+        self::assertStringNotContainsString('Backlog only milestone', $body);
+    }
+
     public function testEmptySummaryAdvancesWithoutSendingAndFailedDeliveryRetriesTheSameSlot(): void
     {
         $admin = $this->login($this->adminEmail);
@@ -507,6 +555,38 @@ final class EmailNotificationsTest extends ApiTestCase
         ], $admin['csrf']);
         self::assertSame(201, $response->status, json_encode($response->body));
         return (int) $response->body['issue']['id'];
+    }
+
+    private function createMilestone(array $admin, int $projectId, string $name, string $dueDate): int
+    {
+        $response = $this->cookieRequest('POST', "/api/v1/projects/{$projectId}/milestones", $admin['cookie'], [
+            'name' => $name,
+            'due_date' => $dueDate,
+        ], $admin['csrf']);
+        self::assertSame(201, $response->status, json_encode($response->body));
+        return (int) $response->body['milestone']['id'];
+    }
+
+    private function createIssueForMilestone(
+        array $admin,
+        int $projectId,
+        int $milestoneId,
+        string $title,
+        string $status,
+    ): int {
+        $created = $this->cookieRequest('POST', "/api/v1/projects/{$projectId}/issues", $admin['cookie'], [
+            'title' => $title,
+            'milestone_id' => $milestoneId,
+        ], $admin['csrf']);
+        self::assertSame(201, $created->status, json_encode($created->body));
+        $issueId = (int) $created->body['issue']['id'];
+        if ($status !== 'backlog') {
+            $updated = $this->cookieRequest('PATCH', "/api/v1/issues/{$issueId}", $admin['cookie'], [
+                'status' => $status,
+            ], $admin['csrf']);
+            self::assertSame(200, $updated->status, json_encode($updated->body));
+        }
+        return $issueId;
     }
 
     private function insertMessage(int $channelId, int $authorId, ?int $parentId, string $body, int $hoursAgo): int
