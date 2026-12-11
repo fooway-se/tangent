@@ -37,6 +37,47 @@ test('issue detail editor sits in the center pane beside project chat', () => {
   }
 });
 
+test('issue edit form groups compact fields and keeps its layout responsive', () => {
+  const formStart = html.indexOf('<form id="issue-detail-edit-form"');
+  const formEnd = html.indexOf('</form>', formStart);
+  const form = html.slice(formStart, formEnd);
+  const metadataStart = form.indexOf('<div class="issue-detail-edit-metadata">');
+  const metadataEnd = form.indexOf('<div class="issue-detail-edit-options"', metadataStart);
+  const metadata = form.slice(metadataStart, metadataEnd);
+  const optionsStart = form.indexOf('<div class="issue-detail-edit-options">');
+  const optionsEnd = form.indexOf('</div>', optionsStart);
+  const options = form.slice(optionsStart, optionsEnd);
+
+  assert.ok(metadataStart >= 0, 'short metadata fields share a compact grid');
+  for (const id of [
+    'issue-detail-priority-input',
+    'issue-detail-due-date-input',
+    'issue-detail-type-input',
+    'issue-detail-assignee-input',
+    'issue-detail-milestone-input',
+  ]) {
+    assert.ok(metadata.includes(`id="${id}"`), `${id} is in the compact metadata grid`);
+  }
+  assert.ok(!metadata.includes('id="issue-detail-ongoing-input"'), 'ongoing work is in the options grid');
+  assert.doesNotMatch(form, /<h[1-6][^>]*>\s*(?:Progress|Guest sharing)\s*<\/h[1-6]>/, 'option groups have no visible headings');
+  const optionIds = [
+    'issue-detail-ongoing-input',
+    'issue-detail-shared-input',
+    'issue-detail-blocked-input',
+    'issue-detail-approval-input',
+    'issue-detail-blocking-reason-input',
+  ];
+  const optionPositions = optionIds.map((id) => options.indexOf(`id="${id}"`));
+  assert.ok(optionPositions.every((position) => position >= 0), 'all five options are in one grid');
+  assert.deepEqual(optionPositions, [...optionPositions].sort((a, b) => a - b), 'options follow the requested row and column order');
+  assert.match(css, /\.issue-detail-edit-form\s*\{[^}]*max-width:\s*720px/);
+  assert.match(css, /\.issue-detail-edit-metadata\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /@container workspace-screen \(max-width: 680px\)\s*\{[^}]*\.issue-detail-edit-metadata\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.issue-detail-edit-options\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.issue-detail-edit-blocking-reason\s*\{[^}]*grid-column:\s*1/);
+  assert.match(css, /@container workspace-screen \(max-width: 480px\)\s*\{[^}]*\.issue-detail-edit-metadata\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
 test('issue detail can save existing editable fields and jump to its source message', () => {
   assert.match(issueDetailEditUi, /api<\{ issue: Issue \}>\(`\/issues\/\$\{issue\.id\}`/);
   assert.match(issueDetailEditUi, /method:\s*'PATCH'/);

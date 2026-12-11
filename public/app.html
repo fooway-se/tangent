@@ -14,7 +14,7 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
-    <link rel="stylesheet" href="./assets/app-aa70e9cca4dd.css">
+    <link rel="stylesheet" href="./assets/app-5be6951383dd.css">
     <script type="module" src="./assets/app-b714bec96771.js"></script>
   </head>
   <body>
@@ -568,57 +568,61 @@
                     <input id="issue-detail-title-input" name="title" maxlength="200" required>
                   </label>
                   <label>Description
-                    <textarea id="issue-detail-description-input" name="description" rows="8" maxlength="10000"></textarea>
+                    <textarea id="issue-detail-description-input" name="description" rows="4" maxlength="10000"></textarea>
                   </label>
-                  <label>Priority
-                    <select id="issue-detail-priority-input" name="priority">
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="urgent">Urgent</option>
-                    </select>
-                  </label>
-                  <label>Due date
-                    <input id="issue-detail-due-date-input" name="due_date" type="date">
-                  </label>
-                  <label>Type
-                    <select id="issue-detail-type-input" name="type">
-                      <option value="task">Task</option>
-                      <option value="bug">Bug</option>
-                      <option value="feature">Feature</option>
-                      <option value="research">Research</option>
-                      <option value="maintenance">Maintenance</option>
-                    </select>
-                  </label>
-                  <label>Assignee
-                    <select id="issue-detail-assignee-input" name="assignee_id">
-                      <option value="">Unassigned</option>
-                    </select>
-                  </label>
-                  <label>Milestone
-                    <select id="issue-detail-milestone-input" name="milestone_id">
-                      <option value="">No milestone</option>
-                    </select>
-                  </label>
-                  <label class="form-check-label">
-                    <input id="issue-detail-ongoing-input" name="is_ongoing" type="checkbox">
-                    Ongoing work
-                  </label>
-                  <label class="form-check-label">
-                    <input id="issue-detail-blocked-input" name="is_blocked" type="checkbox">
-                    Mark as blocked
-                  </label>
-                  <label>Blocking reason (optional)
-                    <input id="issue-detail-blocking-reason-input" name="blocking_reason" maxlength="500" disabled>
-                  </label>
-                  <label class="form-check-label">
-                    <input id="issue-detail-shared-input" name="is_shared" type="checkbox">
-                    Share this issue with the guest
-                  </label>
-                  <label class="form-check-label">
-                    <input id="issue-detail-approval-input" name="approval_requested" type="checkbox">
-                    Request guest approval
-                  </label>
+                  <div class="issue-detail-edit-metadata">
+                    <label>Priority
+                      <select id="issue-detail-priority-input" name="priority">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                      </select>
+                    </label>
+                    <label>Due date
+                      <input id="issue-detail-due-date-input" name="due_date" type="date">
+                    </label>
+                    <label>Type
+                      <select id="issue-detail-type-input" name="type">
+                        <option value="task">Task</option>
+                        <option value="bug">Bug</option>
+                        <option value="feature">Feature</option>
+                        <option value="research">Research</option>
+                        <option value="maintenance">Maintenance</option>
+                      </select>
+                    </label>
+                    <label>Assignee
+                      <select id="issue-detail-assignee-input" name="assignee_id">
+                        <option value="">Unassigned</option>
+                      </select>
+                    </label>
+                    <label>Milestone
+                      <select id="issue-detail-milestone-input" name="milestone_id">
+                        <option value="">No milestone</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="issue-detail-edit-options">
+                    <label class="form-check-label">
+                      <input id="issue-detail-ongoing-input" name="is_ongoing" type="checkbox">
+                      Ongoing work
+                    </label>
+                    <label class="form-check-label">
+                      <input id="issue-detail-shared-input" name="is_shared" type="checkbox">
+                      Share this issue with the guest
+                    </label>
+                    <label class="form-check-label">
+                      <input id="issue-detail-blocked-input" name="is_blocked" type="checkbox">
+                      Mark as blocked
+                    </label>
+                    <label class="form-check-label">
+                      <input id="issue-detail-approval-input" name="approval_requested" type="checkbox">
+                      Request guest approval
+                    </label>
+                    <label class="issue-detail-edit-blocking-reason">Blocking reason (optional)
+                      <input id="issue-detail-blocking-reason-input" name="blocking_reason" maxlength="500" disabled>
+                    </label>
+                  </div>
                   <div class="form-actions">
                     <button id="issue-detail-cancel-button" class="button button-quiet" type="button">Cancel</button>
                     <button id="issue-detail-save-button" class="button button-primary" type="submit">Save changes</button>

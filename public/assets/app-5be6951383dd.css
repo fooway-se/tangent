@@ -687,7 +687,14 @@ details[open] > .disclosure-summary::before { transform: rotate(90deg); }
 .issue-status-history-actor, .issue-status-history-item time { color: var(--screen-muted); font-size: 11px; }
 .issue-status-history-actor { grid-column: 1; }
 .issue-status-history-item time { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
-.issue-detail-edit-form { max-width: 780px; margin-top: 8px; }
+.issue-detail-edit-form { max-width: 720px; margin-top: 8px; gap: 8px; }
+.issue-detail-edit-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.issue-detail-edit-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 5px 16px; }
+.issue-detail-edit-blocking-reason { grid-column: 1; max-width: 430px; }
+@container workspace-screen (max-width: 680px) {
+  .issue-detail-edit-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container workspace-screen (max-width: 480px) { .issue-detail-edit-metadata { grid-template-columns: minmax(0, 1fr); } }
 .issue-discussion-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .issue-discussion-status, .issue-discussion-empty { margin: 0 0 10px; color: var(--screen-muted); font-size: 11px; }
 .issue-discussion-delete-prompt { color: var(--screen-muted); font-size: 11px; }
