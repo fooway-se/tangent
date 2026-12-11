@@ -43,7 +43,7 @@ import { createIssueRowUi } from './issue-row-ui-99874f84a67c.js';
 import { initIssueAiPromptUi } from './issue-ai-prompt-ui-e571e2003f3e.js';
 import { initIssueDiscussionUi } from './issue-discussion-ui-835ee16f0fa5.js';
 import { initIssueRelatedUi } from './issue-related-ui-90b97bdbad55.js';
-import { initIssueStatusPickerUi } from './issue-status-picker-ui-46dd1c20883a.js';
+import { initIssueStatusPickerUi } from './issue-status-picker-ui-aac304bce7d4.js';
 import { initIssueDeleteUi } from './issue-delete-ui-f91c26319d43.js';
 import { initIssueDetailEditUi } from './issue-detail-edit-ui-159b77349fcc.js';
 import { initProjectMembersUi } from './project-members-ui-5490e385c1b1.js';

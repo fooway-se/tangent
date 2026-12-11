@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-b714bec96771.js",
-      "sha256": "b714bec96771ad02b5b8ed8fe833a0721670823f5ca04d58add5860ef97844bd"
+      "file": "app-a76a8fcf1eff.js",
+      "sha256": "a76a8fcf1effb92c02ad923e8d3b1882c4dbcdba30d2404d7520697bbae3aa33"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -165,8 +165,8 @@
       "sha256": "99874f84a67c3ae7e41eb42bfd50aa7c1b3f4dd02474a4444a537758d13ae774"
     },
     "issue-status-picker-ui.js": {
-      "file": "issue-status-picker-ui-46dd1c20883a.js",
-      "sha256": "46dd1c20883ad5cbd207b6d9c350aaff808488e257e06fd7cf23a5a214cb78ab"
+      "file": "issue-status-picker-ui-aac304bce7d4.js",
+      "sha256": "aac304bce7d47093be81dc24e6f809359d3dd9ba1a4417e5ea5686a2039fe997"
     },
     "keyboard-hints-ui.js": {
       "file": "keyboard-hints-ui-8faab6813c20.js",

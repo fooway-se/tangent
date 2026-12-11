@@ -34,16 +34,17 @@ export function initIssueStatusPickerUi(options) {
         if (issue === null || status === undefined)
             return;
         close();
-        if (status !== issue.status)
+        const statusChanged = status !== issue.status;
+        if (statusChanged)
             await options.onSelect(issue, status);
         if (options.getProjectId() !== issue.project_id)
             return;
-        if (!options.isIssueDetailVisible()) {
+        if (options.isIssueDetailVisible()) {
+            options.focusIssueDetailStatus();
+        }
+        else if (!statusChanged) {
             if (!options.focusIssueTitle(issue.id))
                 options.focusIssuesTab();
-        }
-        else {
-            options.focusIssueDetailStatus();
         }
     }
     function open(issue, trigger) {

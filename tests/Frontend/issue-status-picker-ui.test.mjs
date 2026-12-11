@@ -93,3 +93,50 @@ test('issue status picker selects with its dialog keyboard controls', async (t) 
   assert.deepEqual(focusEvents, [['detail-status']]);
   assert.equal(doc.activeElement, returnFocus, 'the dialog close handler restores its trigger');
 });
+
+test('changing a list issue status does not move focus to its new group', async (t) => {
+  const previous = { document: globalThis.document, HTMLElement: globalThis.HTMLElement };
+  const ids = ['issue-status-picker', 'issue-status-picker-close', 'issue-status-picker-description', 'issue-status-picker-options'];
+  const elements = new Map(ids.map((id) => [`#${id}`, new FakeElement(id === 'issue-status-picker' ? 'dialog' : 'div')]));
+  const doc = {
+    activeElement: null,
+    querySelector: (selector) => elements.get(selector) ?? null,
+    createElement: (tagName) => new FakeElement(tagName),
+  };
+  globalThis.document = doc;
+  globalThis.HTMLElement = FakeElement;
+  const issue = { id: 8, project_id: 3, title: 'Ship safely', status: 'backlog', is_ongoing: false };
+  const returnFocus = new FakeElement('button');
+  const selected = [];
+  const focusEvents = [];
+  const ui = initIssueStatusPickerUi({
+    getProjectId: () => 3,
+    isIssueDetailVisible: () => false,
+    getOptions: () => [
+      { value: 'backlog', label: 'Backlog' },
+      { value: 'todo', label: 'To do' },
+    ],
+    statusLabel: (status) => status === 'backlog' ? 'Backlog' : 'To do',
+    onSelect: async (selectedIssue, status) => { selected.push([selectedIssue.id, status]); },
+    focusIssueTitle: (issueId) => { focusEvents.push(['issue', issueId]); return true; },
+    focusIssuesTab: () => focusEvents.push(['issues-tab']),
+    focusIssueDetailStatus: () => focusEvents.push(['detail-status']),
+    shouldRestoreFocus: () => true,
+    doc,
+  });
+  t.after(() => {
+    ui.dispose();
+    if (previous.document === undefined) delete globalThis.document;
+    else globalThis.document = previous.document;
+    if (previous.HTMLElement === undefined) delete globalThis.HTMLElement;
+    else globalThis.HTMLElement = previous.HTMLElement;
+  });
+
+  ui.open(issue, returnFocus);
+  elements.get('#issue-status-picker-options').children[1].click();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(selected, [[8, 'todo']]);
+  assert.deepEqual(focusEvents, []);
+  assert.equal(doc.activeElement, returnFocus, 'focus stays with the status control that opened the picker');
+});

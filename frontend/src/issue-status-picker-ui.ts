@@ -57,12 +57,13 @@ export function initIssueStatusPickerUi(options: {
     const status = visibleOptions[selectedOptionIndex]?.value;
     if (issue === null || status === undefined) return;
     close();
-    if (status !== issue.status) await options.onSelect(issue, status);
+    const statusChanged = status !== issue.status;
+    if (statusChanged) await options.onSelect(issue, status);
     if (options.getProjectId() !== issue.project_id) return;
-    if (!options.isIssueDetailVisible()) {
-      if (!options.focusIssueTitle(issue.id)) options.focusIssuesTab();
-    } else {
+    if (options.isIssueDetailVisible()) {
       options.focusIssueDetailStatus();
+    } else if (!statusChanged) {
+      if (!options.focusIssueTitle(issue.id)) options.focusIssuesTab();
     }
   }
 
