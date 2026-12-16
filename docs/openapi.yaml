@@ -2191,6 +2191,56 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /projects/bulk-move:
+    get:
+      security:
+        - SessionCookie: []
+      summary: Preview moving all projects out of the active workspace (admin only)
+      responses:
+        '200':
+          description: Eligible destinations and counts of projects available to move or pending deletion.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspaces, project_count, pending_deletion_count]
+                properties:
+                  workspaces:
+                    type: array
+                    items: { $ref: '#/components/schemas/Workspace' }
+                  project_count: { type: integer, minimum: 0 }
+                  pending_deletion_count: { type: integer, minimum: 0 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      security:
+        - SessionCookie: []
+      summary: Move all eligible projects as an active admin of both workspaces
+      description: Moves every project without a scheduled deletion in one transaction, including archived projects.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id]
+              properties:
+                workspace_id: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Counts of projects moved and projects pending deletion in the source.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [moved_count, pending_deletion_count]
+                properties:
+                  moved_count: { type: integer, minimum: 0 }
+                  pending_deletion_count: { type: integer, minimum: 0 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /projects/{id}/move-destinations:
     get:
       security:

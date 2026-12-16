@@ -34,6 +34,14 @@ final class ProjectRoutes
             return Response::json(200, ['projects' => $this->deletion->list($user)], ['cache-control' => 'no-store']);
         });
 
+        $router->add('GET', '/api/v1/projects/bulk-move', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, $this->move->bulkPreview($user), ['cache-control' => 'no-store']);
+        });
+
+        $router->add('POST', '/api/v1/projects/bulk-move', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, $this->move->moveAll($user, $request->body['workspace_id'] ?? null), ['cache-control' => 'no-store']);
+        });
+
         $router->add('DELETE', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
             return Response::json(200, [
                 'project' => $this->deletion->schedule($user, PositiveId::parse($params['id']), $request->body['name'] ?? null),

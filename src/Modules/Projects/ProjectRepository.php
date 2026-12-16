@@ -26,6 +26,25 @@ final class ProjectRepository
         $snapshot->capture('project_issue_revisions', 'SELECT * FROM project_issue_revisions WHERE workspace_id = :workspace_id AND project_id = :project_id');
     }
 
+    public function moveInventory(int $workspaceId, bool $forUpdate = false): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, name, purge_after FROM projects WHERE workspace_id = :workspace_id ORDER BY id'
+            . ($forUpdate ? ' FOR UPDATE' : '')
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        $movable = [];
+        $pending = 0;
+        while ($project = $statement->fetch(PDO::FETCH_ASSOC)) {
+            if ($project['purge_after'] !== null) {
+                $pending++;
+                continue;
+            }
+            $movable[] = ['id' => (int) $project['id'], 'name' => (string) $project['name']];
+        }
+        return ['movable' => $movable, 'pending_deletion_count' => $pending];
+    }
+
     public function hasSlug(int $workspaceId, string $slug): bool
     {
         $statement = $this->pdo->prepare('SELECT id FROM projects WHERE workspace_id = :workspace_id AND slug = :slug FOR UPDATE');

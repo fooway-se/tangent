@@ -39,13 +39,54 @@ final class ProjectMove
     {
         $this->requireProjectAdmin($user);
         $this->findProject($user->workspaceId, $projectId);
-        return array_values(array_filter(
-            $this->workspaces->listForAccount($user->accountId),
-            static fn (array $workspace): bool => $workspace['id'] !== $user->workspaceId && $workspace['role'] === 'admin',
-        ));
+        return $this->eligibleDestinations($user);
+    }
+
+    public function bulkPreview(AuthenticatedUser $user): array
+    {
+        $this->requireProjectAdmin($user);
+        $projects = $this->projects->moveInventory($user->workspaceId);
+        return [
+            'workspaces' => $this->eligibleDestinations($user),
+            'project_count' => count($projects['movable']),
+            'pending_deletion_count' => $projects['pending_deletion_count'],
+        ];
+    }
+
+    public function moveAll(AuthenticatedUser $user, mixed $destinationId): array
+    {
+        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId): array {
+            $inventory = $this->projects->moveInventory($sourceId, forUpdate: true);
+            foreach ($inventory['movable'] as $project) {
+                try {
+                    $this->transfer($sourceId, $targetId, $this->findProject($sourceId, $project['id'], forUpdate: true));
+                } catch (ApiException $error) {
+                    throw new ApiException(
+                        $error->status,
+                        $error->apiCode,
+                        sprintf('Could not move “%s”. %s No projects were moved.', $project['name'], $error->getMessage()),
+                    );
+                }
+            }
+            if ($inventory['movable'] !== []) $this->realtime->notifyWorkspace($targetId);
+            return [
+                'moved_count' => count($inventory['movable']),
+                'pending_deletion_count' => $inventory['pending_deletion_count'],
+            ];
+        });
     }
 
     public function move(AuthenticatedUser $user, int $projectId, mixed $destinationId): array
+    {
+        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId) use ($projectId): array {
+            $project = $this->findProject($sourceId, $projectId, forUpdate: true);
+            $this->transfer($sourceId, $targetId, $project);
+            $this->realtime->notifyWorkspace($targetId);
+            return $this->findProject($targetId, $projectId);
+        });
+    }
+
+    private function withLockedDestination(AuthenticatedUser $user, mixed $destinationId, callable $work): array
     {
         $this->requireProjectAdmin($user);
         $sourceId = $user->workspaceId;
@@ -68,42 +109,10 @@ final class ProjectMove
             $this->requireDestinationAdmin($user, $destinationId, forUpdate: true);
             $source = $this->workspaces->findForAccount($sourceId, $user->accountId, forUpdate: true);
             $this->requireProjectAdmin($user, $source['role'] ?? '');
-            $project = $this->findProject($sourceId, $projectId, forUpdate: true);
-            if ($this->projects->hasSlug($destinationId, $project['slug'])) {
-                throw new ApiException(409, 'project_slug_taken', 'The destination already has a project with this name.');
-            }
-            if ($this->issues->hasCrossProjectLinks($sourceId, $projectId)) {
-                throw new ApiException(409, 'project_move_cross_project_links', 'Resolve this project’s links to issues, milestones, or messages outside the project before moving it.');
-            }
-
-            $snapshot = new ProjectTransferSnapshot($this->pdo, $sourceId, $projectId, $destinationId);
-            $this->projects->captureForMove($snapshot);
-            $this->chat->captureForMove($snapshot);
-            $this->issues->captureForMove($snapshot);
-            $this->discussions->captureForMove($snapshot);
-            $keepGitHub = $this->github->captureForMove($snapshot, $destinationId, $project['github_repository']);
-            if (!$keepGitHub) {
-                [$row] = $snapshot->rows('projects');
-                foreach (array_keys($row) as $column) {
-                    if (str_starts_with($column, 'github_')) $row[$column] = null;
-                }
-                $snapshot->replaceRows('projects', [$row]);
-            }
-            $snapshot->remapPrincipals($this->users, $this->agents);
-            $this->chat->rebaseMovedMessages($snapshot, $destinationId);
-
-            // Remove and reinstall the same project-owned IDs within one transaction.
-            $this->discussions->flattenProjectThreads($sourceId, $projectId);
-            $this->issues->deleteForProject($sourceId, $projectId);
-            $this->chat->flattenProjectThreads($sourceId, $projectId);
-            $this->projects->removeMovedProject($sourceId, $projectId);
-            $snapshot->insertAtDestination();
-            $this->realtime->notifyWorkspace($destinationId);
-
-            $moved = $this->findProject($destinationId, $projectId);
+            $result = $work($sourceId, $destinationId);
             if ($ownsTransaction) $this->pdo->commit();
             else $this->pdo->exec('RELEASE SAVEPOINT project_move');
-            return $moved;
+            return $result;
         } catch (Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 if ($ownsTransaction) $this->pdo->rollBack();
@@ -116,11 +125,53 @@ final class ProjectMove
         }
     }
 
+    private function transfer(int $sourceId, int $destinationId, array $project): void
+    {
+        $projectId = $project['id'];
+        if ($this->projects->hasSlug($destinationId, $project['slug'])) {
+            throw new ApiException(409, 'project_slug_taken', 'The destination already has a project with this name.');
+        }
+        if ($this->issues->hasCrossProjectLinks($sourceId, $projectId)) {
+            throw new ApiException(409, 'project_move_cross_project_links', 'Resolve this project’s links to issues, milestones, or messages outside the project before moving it.');
+        }
+
+        $snapshot = new ProjectTransferSnapshot($this->pdo, $sourceId, $projectId, $destinationId);
+        $this->projects->captureForMove($snapshot);
+        $this->chat->captureForMove($snapshot);
+        $this->issues->captureForMove($snapshot);
+        $this->discussions->captureForMove($snapshot);
+        $keepGitHub = $this->github->captureForMove($snapshot, $destinationId, $project['github_repository']);
+        if (!$keepGitHub) {
+            [$row] = $snapshot->rows('projects');
+            foreach (array_keys($row) as $column) {
+                if (str_starts_with($column, 'github_')) $row[$column] = null;
+            }
+            $snapshot->replaceRows('projects', [$row]);
+        }
+        $snapshot->remapPrincipals($this->users, $this->agents);
+        $this->chat->rebaseMovedMessages($snapshot, $destinationId);
+
+        // Remove and reinstall the same project-owned IDs within one transaction.
+        $this->discussions->flattenProjectThreads($sourceId, $projectId);
+        $this->issues->deleteForProject($sourceId, $projectId);
+        $this->chat->flattenProjectThreads($sourceId, $projectId);
+        $this->projects->removeMovedProject($sourceId, $projectId);
+        $snapshot->insertAtDestination();
+    }
+
     private function findProject(int $workspaceId, int $projectId, bool $forUpdate = false): array
     {
         $project = $this->projects->find($workspaceId, $projectId, $forUpdate);
         if ($project === null) throw new ApiException(404, 'not_found', 'The project was not found.');
         return $project;
+    }
+
+    private function eligibleDestinations(AuthenticatedUser $user): array
+    {
+        return array_values(array_filter(
+            $this->workspaces->listForAccount($user->accountId),
+            static fn (array $workspace): bool => $workspace['id'] !== $user->workspaceId && $workspace['role'] === 'admin',
+        ));
     }
 
     private function requireProjectAdmin(AuthenticatedUser $user, ?string $currentRole = null): void
