@@ -875,11 +875,12 @@ const workspaceRecoverySwitch = document.querySelector<HTMLButtonElement>('#work
 const workspaceRecoveryLogout = document.querySelector<HTMLButtonElement>('#workspace-recovery-logout')!;
 const workspaceDeletionUi = initWorkspaceDeletionUi({
   getWorkspace: () => activeWorkspaces.find((workspace) => workspace.id === activeUser?.workspace_id),
-  onDeleted: async (workspace) => {
+  onDeleted: async (workspace, destinationId) => {
     if (activeUser?.workspace_id !== workspace.id) return;
     showSignedIn({ ...activeUser, workspace_pending_deletion: true });
     await loadWorkspaces();
-    const destination = activeWorkspaces.find((item) => item.role === 'admin');
+    const destination = activeWorkspaces.find((item) => item.id === destinationId && item.role === 'admin')
+      ?? activeWorkspaces.find((item) => item.role === 'admin');
     if (destination !== undefined) await switchWorkspace(destination.id, false, false);
     if (activeUser?.workspace_pending_deletion) {
       report('Workspace deleted. You can restore it before the recovery deadline.');

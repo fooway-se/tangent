@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-152d1b3e4321.js",
-      "sha256": "152d1b3e432184d520be88c4b2234cce660cdf715e5445e96e51870bcd318f08"
+      "file": "app-102b6005bd6a.js",
+      "sha256": "102b6005bd6a4047d68a51ba227a982b8ada96086962c74d70f734be4ae47376"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -309,8 +309,8 @@
       "sha256": "43a0c7d796fc20f023835b3c3b1d47671cdacc79fc2397398a0fa241c3b7f6b1"
     },
     "workspace-deletion-ui.js": {
-      "file": "workspace-deletion-ui-7b1139638593.js",
-      "sha256": "7b1139638593f21f17ac945731f1b3283fdbd824aee9916757e43552343bd9c5"
+      "file": "workspace-deletion-ui-b21593147a8a.js",
+      "sha256": "b21593147a8ab708482bacc01d2aa04205e79c2eb9915721c67ff77b8feaed65"
     },
     "workspace-history.js": {
       "file": "workspace-history-2cf0c9525b05.js",

@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
     <link rel="stylesheet" href="./assets/app-5be6951383dd.css">
-    <script type="module" src="./assets/app-152d1b3e4321.js"></script>
+    <script type="module" src="./assets/app-102b6005bd6a.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -825,6 +825,13 @@
                 </header>
                 <p id="delete-workspace-description" class="issue-delete-description"></p>
                 <div class="issue-delete-description form-stack">
+                  <p id="delete-workspace-project-status" role="status"></p>
+                  <div id="delete-workspace-move-fields" class="form-stack" hidden>
+                    <label>Destination workspace
+                      <select id="delete-workspace-destination" aria-describedby="delete-workspace-move-note"></select>
+                    </label>
+                    <p id="delete-workspace-move-note" class="panel-description">Destination admins will be able to see the moved projects and their history. Restoring this workspace leaves the projects in the destination.</p>
+                  </div>
                   <label>Workspace name
                     <input id="delete-workspace-name" required autocomplete="off" spellcheck="false">
                   </label>

@@ -19,7 +19,9 @@ class Element extends EventTarget {
   replaceChildren(...children) { this.children = children; }
 }
 
-function setup(respond) {
+const destination = { id: 9, name: 'Destination workspace', slug: 'destination', role: 'admin' };
+
+function setup(respond, preview = { workspaces: [destination], project_count: 0, pending_deletion_count: 0 }) {
   const elements = new Map();
   const doc = {
     querySelector(selector) {
@@ -30,6 +32,7 @@ function setup(respond) {
   };
   const calls = [];
   const deleted = [];
+  const destinations = [];
   const restored = [];
   const reports = [];
   const workspace = { id: 8, name: 'Client workspace', slug: 'client', role: 'admin' };
@@ -39,13 +42,17 @@ function setup(respond) {
     getWorkspace: () => workspace,
     request: async (path, init) => {
       calls.push({ path, init });
+      if (path === '/projects/bulk-move') return preview;
       return respond(path, pending);
     },
-    onDeleted: (value) => deleted.push(value),
+    onDeleted: (value, destinationId) => {
+      deleted.push(value);
+      destinations.push(destinationId);
+    },
     onRestored: (value) => restored.push(value),
     report: (message, isError) => reports.push({ message, isError }),
   });
-  return { ui, element: doc.querySelector, calls, pending, workspace, deleted, restored, reports };
+  return { ui, element: doc.querySelector, calls, pending, workspace, deleted, destinations, restored, reports };
 }
 
 test('workspace settings explain the second admin workspace requirement before deletion', () => {
@@ -57,6 +64,7 @@ test('workspace settings explain the second admin workspace requirement before d
 test('delete requires the exact workspace name and submits it once', async () => {
   const { element, calls, pending, deleted } = setup((_path, workspace) => ({ workspace }));
   element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
   const input = element('#delete-workspace-name');
   const confirm = element('#delete-workspace-confirm');
   const form = element('#delete-workspace-form');
@@ -65,7 +73,7 @@ test('delete requires the exact workspace name and submits it once', async () =>
   input.value = 'client workspace';
   input.dispatchEvent(new Event('input'));
   form.dispatchEvent(new Event('submit', { cancelable: true }));
-  assert.equal(calls.length, 0);
+  assert.deepEqual(calls.map(({ path }) => path), ['/projects/bulk-move']);
 
   input.value = 'Client workspace';
   input.dispatchEvent(new Event('input'));
@@ -73,10 +81,10 @@ test('delete requires the exact workspace name and submits it once', async () =>
   form.dispatchEvent(new Event('submit', { cancelable: true }));
   form.dispatchEvent(new Event('submit', { cancelable: true }));
   await new Promise(setImmediate);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].path, '/workspaces/8');
-  assert.equal(calls[0].init.method, 'DELETE');
-  assert.deepEqual(JSON.parse(calls[0].init.body), { name: 'Client workspace' });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].path, '/workspaces/8');
+  assert.equal(calls[1].init.method, 'DELETE');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { name: 'Client workspace' });
   assert.deepEqual(deleted, [pending]);
   assert.equal(element('#delete-workspace-dialog').open, false);
 });
@@ -84,6 +92,7 @@ test('delete requires the exact workspace name and submits it once', async () =>
 test('project rejection appears in the dialog and keeps it available for retry', async () => {
   const { element, deleted } = setup(() => { throw new Error('This workspace contains projects.'); });
   element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
   const input = element('#delete-workspace-name');
   input.value = 'Client workspace';
   input.dispatchEvent(new Event('input'));
@@ -93,6 +102,53 @@ test('project rejection appears in the dialog and keeps it available for retry',
   assert.equal(element('#delete-workspace-dialog').open, true);
   assert.equal(element('#delete-workspace-error').textContent, 'This workspace contains projects.');
   assert.equal(element('#delete-workspace-confirm').disabled, false);
+});
+
+test('delete dialog requires a destination and sends the move and deletion together', async () => {
+  const { element, calls, pending, deleted, destinations } = setup((_path, workspace) => ({ workspace }), {
+    workspaces: [destination], project_count: 2, pending_deletion_count: 0,
+  });
+  element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
+  const select = element('#delete-workspace-destination');
+  const input = element('#delete-workspace-name');
+  const confirm = element('#delete-workspace-confirm');
+  const form = element('#delete-workspace-form');
+  assert.equal(element('#delete-workspace-move-fields').hidden, false);
+  assert.equal(select.children.at(-1).textContent, destination.name);
+  assert.equal(confirm.textContent, 'Move projects and delete workspace');
+  input.value = 'Client workspace';
+  input.dispatchEvent(new Event('input'));
+  assert.equal(confirm.disabled, true);
+
+  select.value = '10';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  assert.equal(calls.length, 1);
+  select.value = String(destination.id);
+  select.dispatchEvent(new Event('change'));
+  assert.equal(confirm.disabled, false);
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await new Promise(setImmediate);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].path, '/workspaces/8');
+  assert.equal(calls[1].init.method, 'DELETE');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { name: 'Client workspace', destination_workspace_id: destination.id });
+  assert.deepEqual(deleted, [pending]);
+  assert.deepEqual(destinations, [destination.id]);
+});
+
+test('pending project deletion disables the combined action and shows how to unblock it', async () => {
+  const { element, calls } = setup(() => assert.fail('Deletion should be blocked'), {
+    workspaces: [destination], project_count: 2, pending_deletion_count: 1,
+  });
+  element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
+  element('#delete-workspace-name').value = 'Client workspace';
+  element('#delete-workspace-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  assert.equal(element('#delete-workspace-confirm').disabled, true);
+  assert.match(element('#delete-workspace-project-status').textContent, /pending deletion/);
+  assert.equal(calls.length, 1);
 });
 
 test('the recovery screen lists a deleted workspace and restores it', async () => {

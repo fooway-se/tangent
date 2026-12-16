@@ -21,7 +21,7 @@ import { initLoungeChatUi } from './lounge-chat-ui-b416cde07d46.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui-6261c2c2e0b8.js';
 import { initLoungeDmUi } from './lounge-dm-ui-890d588a14e3.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui-43a0c7d796fc.js';
-import { initWorkspaceDeletionUi } from './workspace-deletion-ui-7b1139638593.js';
+import { initWorkspaceDeletionUi } from './workspace-deletion-ui-b21593147a8a.js';
 import { initProjectDeletionUi } from './project-deletion-ui-b589709b1aff.js';
 import { initProjectMoveUi, pendingBulkMoveText } from './project-move-ui-5a368fa04587.js';
 import { parseEmailNotificationLink } from './email-notification-links-72413b315b73.js';
@@ -790,12 +790,13 @@ const workspaceRecoverySwitch = document.querySelector('#workspace-recovery-swit
 const workspaceRecoveryLogout = document.querySelector('#workspace-recovery-logout');
 const workspaceDeletionUi = initWorkspaceDeletionUi({
     getWorkspace: () => activeWorkspaces.find((workspace) => workspace.id === activeUser?.workspace_id),
-    onDeleted: async (workspace) => {
+    onDeleted: async (workspace, destinationId) => {
         if (activeUser?.workspace_id !== workspace.id)
             return;
         showSignedIn({ ...activeUser, workspace_pending_deletion: true });
         await loadWorkspaces();
-        const destination = activeWorkspaces.find((item) => item.role === 'admin');
+        const destination = activeWorkspaces.find((item) => item.id === destinationId && item.role === 'admin')
+            ?? activeWorkspaces.find((item) => item.role === 'admin');
         if (destination !== undefined)
             await switchWorkspace(destination.id, false, false);
         if (activeUser?.workspace_pending_deletion) {

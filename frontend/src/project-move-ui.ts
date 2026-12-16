@@ -4,7 +4,8 @@ import type { Project, Workspace } from './types.js';
 type MoveProject = Pick<Project, 'id' | 'name' | 'workspace_id'>;
 type MoveTarget = { workspaceId: number; projectId: number | null; name: string };
 export type BulkMoveResult = { moved_count: number; pending_deletion_count: number };
-type MovePreview = { workspaces: Workspace[]; project_count?: number; pending_deletion_count?: number };
+export type BulkMovePreview = { workspaces: Workspace[]; project_count: number; pending_deletion_count: number };
+type MovePreview = Pick<BulkMovePreview, 'workspaces'> & Partial<BulkMovePreview>;
 
 function projectCount(count: number): string {
   return `${count} ${count === 1 ? 'project' : 'projects'}`;

@@ -7,6 +7,9 @@ export function initWorkspaceDeletionUi(options) {
     const form = doc.querySelector('#delete-workspace-form');
     const description = doc.querySelector('#delete-workspace-description');
     const input = doc.querySelector('#delete-workspace-name');
+    const projectStatus = doc.querySelector('#delete-workspace-project-status');
+    const moveFields = doc.querySelector('#delete-workspace-move-fields');
+    const destination = doc.querySelector('#delete-workspace-destination');
     const confirm = doc.querySelector('#delete-workspace-confirm');
     const cancel = doc.querySelector('#delete-workspace-cancel');
     const errorMessage = doc.querySelector('#delete-workspace-error');
@@ -15,16 +18,26 @@ export function initWorkspaceDeletionUi(options) {
     const recoveryList = doc.querySelector('#workspace-recovery-list');
     const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     let target;
+    let preview;
+    let previewLoad = 0;
     let deleting = false;
     let recoveryLoad = 0;
     function updateConfirmation() {
-        confirm.disabled = deleting || target === undefined || input.value !== target.name;
+        confirm.disabled = deleting || target === undefined || input.value !== target.name || preview === undefined
+            || preview.pending_deletion_count > 0 || preview.workspaces.length === 0
+            || (preview.project_count > 0 && selectedDestination() === undefined);
+    }
+    function selectedDestination() {
+        const id = Number(destination.value);
+        return preview?.workspaces.some((workspace) => workspace.id === id) ? id : undefined;
     }
     function close() {
-        if (deleting)
+        if (deleting || !dialog.open)
             return;
+        previewLoad++;
         dialog.close();
         target = undefined;
+        preview = undefined;
         openButton.focus();
     }
     async function load() {
@@ -48,6 +61,7 @@ export function initWorkspaceDeletionUi(options) {
         deletedPanel.hidden = true;
         adminList.replaceChildren();
         recoveryList.replaceChildren();
+        close();
     }
     function renderWorkspace(workspace) {
         const row = doc.createElement('li');
@@ -79,37 +93,93 @@ export function initWorkspaceDeletionUi(options) {
         row.append(name, deadline, restore);
         return row;
     }
-    openButton.addEventListener('click', () => {
+    openButton.addEventListener('click', async () => {
         target = options.getWorkspace();
         if (target?.role !== 'admin')
             return;
-        description.textContent = `Type “${target.name}” to confirm. Members and agents lose access immediately. Admins have seven days to restore the workspace before permanent deletion. Workspaces with projects cannot be deleted.`;
+        const workspaceId = target.id;
+        const loadId = ++previewLoad;
+        preview = undefined;
+        description.textContent = `Type “${target.name}” to confirm. Members and agents lose access immediately. Admins have seven days to restore the workspace before permanent deletion.`;
         input.value = '';
+        confirm.textContent = 'Delete workspace';
+        moveFields.hidden = true;
+        destination.required = false;
+        projectStatus.textContent = 'Checking projects and eligible destinations…';
         errorMessage.hidden = true;
         updateConfirmation();
         dialog.showModal();
         input.focus();
+        try {
+            const result = await request('/projects/bulk-move');
+            if (loadId !== previewLoad || options.getWorkspace()?.id !== workspaceId)
+                return;
+            preview = result;
+            renderPreview(result);
+            updateConfirmation();
+        }
+        catch (error) {
+            if (loadId !== previewLoad)
+                return;
+            projectStatus.textContent = 'Close and reopen the dialog to try again.';
+            errorMessage.textContent = error instanceof Error ? error.message : 'Could not check projects.';
+            errorMessage.hidden = false;
+        }
     });
+    function renderPreview(result) {
+        if (result.pending_deletion_count > 0) {
+            projectStatus.textContent = 'Projects pending deletion still block workspace deletion. Restore them or wait for permanent cleanup.';
+            return;
+        }
+        if (result.workspaces.length === 0) {
+            projectStatus.textContent = 'You must be an admin of another active workspace to delete this one.';
+            return;
+        }
+        if (result.project_count === 0) {
+            projectStatus.textContent = '';
+            return;
+        }
+        const placeholder = doc.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Choose a destination';
+        destination.replaceChildren(placeholder, ...result.workspaces.map((workspace) => {
+            const option = doc.createElement('option');
+            option.value = String(workspace.id);
+            option.textContent = workspace.name;
+            return option;
+        }));
+        destination.value = '';
+        destination.required = true;
+        moveFields.hidden = false;
+        const label = result.project_count === 1 ? 'project' : 'projects';
+        projectStatus.textContent = `Move ${result.project_count} ${label} to another workspace to continue.`;
+        confirm.textContent = 'Move projects and delete workspace';
+    }
     cancel.addEventListener('click', close);
     dialog.addEventListener('cancel', (event) => {
         event.preventDefault();
         close();
     });
     input.addEventListener('input', updateConfirmation);
+    destination.addEventListener('change', updateConfirmation);
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (deleting || target === undefined || input.value !== target.name || options.getWorkspace()?.id !== target.id)
+        updateConfirmation();
+        if (confirm.disabled || target === undefined || options.getWorkspace()?.id !== target.id)
             return;
+        const workspaceId = target.id;
+        const destinationId = preview?.project_count ? selectedDestination() : undefined;
         deleting = true;
         input.disabled = true;
+        destination.disabled = true;
         cancel.disabled = true;
         errorMessage.hidden = true;
         updateConfirmation();
         let result;
         try {
-            result = await request(`/workspaces/${target.id}`, {
+            result = await request(`/workspaces/${workspaceId}`, {
                 method: 'DELETE',
-                body: JSON.stringify({ name: input.value }),
+                body: JSON.stringify({ name: input.value, destination_workspace_id: destinationId }),
             });
         }
         catch (error) {
@@ -120,12 +190,17 @@ export function initWorkspaceDeletionUi(options) {
         finally {
             deleting = false;
             input.disabled = false;
+            destination.disabled = false;
             cancel.disabled = false;
+            if (options.getWorkspace()?.id !== workspaceId)
+                close();
             updateConfirmation();
         }
         close();
+        if (options.getWorkspace()?.id !== workspaceId)
+            return;
         try {
-            await options.onDeleted(result.workspace);
+            await options.onDeleted(result.workspace, destinationId);
         }
         catch (error) {
             options.report(error instanceof Error ? error.message : 'Could not refresh the workspace.', true);
