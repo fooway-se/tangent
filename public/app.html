@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
     <link rel="stylesheet" href="./assets/app-5be6951383dd.css">
-    <script type="module" src="./assets/app-daf5fc103a87.js"></script>
+    <script type="module" src="./assets/app-152d1b3e4321.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -779,6 +779,11 @@
                 <ul id="deleted-workspaces-list" class="member-list"></ul>
               </article>
               <article class="panel admin-panel workspace-create-panel">
+                <h2>Move projects out</h2>
+                <p class="panel-description">Move projects, including archived projects, to another workspace you administer.</p>
+                <button id="move-all-projects-button" class="button button-quiet" type="button">Move all projects</button>
+              </article>
+              <article class="panel admin-panel workspace-create-panel">
                 <h2>Delete current workspace</h2>
                 <p class="panel-description">You must also be an admin of another active workspace. You can restore a deleted workspace for seven days.</p>
                 <button id="delete-workspace-button" class="button button-primary button-danger" type="button">Delete workspace</button>
@@ -1063,7 +1068,7 @@
         <header class="dialog-heading">
           <h2 id="move-project-heading">Move project</h2>
         </header>
-        <p id="move-project-description" class="issue-delete-description">Move <strong id="move-project-name"></strong> and its history. Destination admins will be able to see it. Project access carries over for active members with the same role in both workspaces.</p>
+        <p id="move-project-description" class="issue-delete-description">Move <strong id="move-project-name"></strong> to another workspace. Destination admins will be able to see the project history. Project access carries over for active members with the same role in both workspaces.</p>
         <div class="issue-delete-description form-stack">
           <label>Destination workspace
             <select id="move-project-destination" required></select>

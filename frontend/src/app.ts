@@ -35,7 +35,7 @@ import { initLoungeDmUi, type LoungeDmUiController } from './lounge-dm-ui.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui.js';
 import { initWorkspaceDeletionUi } from './workspace-deletion-ui.js';
 import { initProjectDeletionUi } from './project-deletion-ui.js';
-import { initProjectMoveUi } from './project-move-ui.js';
+import { initProjectMoveUi, pendingBulkMoveText } from './project-move-ui.js';
 import { parseEmailNotificationLink } from './email-notification-links.js';
 import { applyPresenceState } from './presence-indicator.js';
 import { initProjectChatUi } from './project-chat-ui.js';
@@ -345,6 +345,14 @@ const projectMoveUi = initProjectMoveUi({
       await loadProjectDetail(project.id);
       report(`Moved ${project.name}.`);
     }
+  },
+  bulk: {
+    getWorkspace: () => activeWorkspaces.find((workspace) => workspace.id === activeUser?.workspace_id),
+    onMoved: async (result) => {
+      await projectListUi.load();
+      const label = result.moved_count === 1 ? 'project' : 'projects';
+      report(`Moved ${result.moved_count} ${label}.${pendingBulkMoveText(result.pending_deletion_count)}`);
+    },
   },
   report,
 });
