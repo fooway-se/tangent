@@ -24,3 +24,13 @@ Use a dedicated database. If setup is interrupted after migrations begin, correc
 4. Visit the same public URL with `/upgrade.php`, such as `https://fooway.se/tangent/upgrade.php`, enter the key, confirm the backup, and apply migrations. Tangent runs only migrations not recorded as complete and removes the key after success.
 
 If an upgrade fails, keep the key in place, check the server error log, and restore the database backup if necessary before retrying.
+
+## Permanent workspace deletion
+
+Schedule the following command hourly through your hosting control panel or cron, using your private application path and supported PHP binary.
+
+```cron
+0 * * * * php /home/account/tangent-backend/bin/purge-deleted-workspaces.php
+```
+
+Admins have seven days to restore deleted workspaces. The first successful run after that deadline permanently removes their workspace data. Recovery closes at the deadline even if the purge command has not yet run.

@@ -55,6 +55,7 @@ use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Scratchpad\ScratchpadRepository;
 use Tangent\Modules\Scratchpad\ScratchpadRoutes;
 use Tangent\Modules\Scratchpad\ScratchpadService;
+use Tangent\Modules\Workspaces\WorkspaceDeletion;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 use Tangent\Modules\Workspaces\WorkspaceRoutes;
 use Tangent\Modules\Workspaces\WorkspaceService;
@@ -165,6 +166,7 @@ final class Application
         ))->register($router);
         (new WorkspaceRoutes(
             $workspaces,
+            new WorkspaceDeletion($pdo, $workspaceRepository, $projectRepository),
             $config->cookieSecure,
             $config->sessionLifetimeSeconds,
             $apiCookiePath,

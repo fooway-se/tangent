@@ -73,29 +73,26 @@ final class AuthService
                 $this->users->updateAccountPassword((int) $credential['id'], $password);
             }
 
-            $member = $this->users->findAccountMemberForUpdate(
-                $this->config->workspaceId,
-                (int) $credential['id'],
-            );
-            if ($member === null || !(bool) $member['is_active']) {
-                $member = null;
-                foreach ($this->workspaces->listForAccount((int) $credential['id']) as $workspace) {
-                    if ((int) $workspace['id'] === $this->config->workspaceId) continue;
-                    $candidate = $this->users->findAccountMemberForUpdate(
-                        (int) $workspace['id'],
-                        (int) $credential['id'],
-                    );
-                    if ($candidate !== null && (bool) $candidate['is_active']) {
-                        $member = $candidate;
-                        break;
-                    }
-                }
+            $accountId = (int) $credential['id'];
+            $active = $this->workspaces->listForAccount($accountId);
+            $preferred = $this->workspaces->findForAccount($this->config->workspaceId, $accountId) ?? ($active[0] ?? null);
+            $recoverable = $preferred === null || $preferred['role'] !== 'admin'
+                ? ($this->workspaces->deletedForAccount($accountId)[0] ?? null)
+                : null;
+            $workspace = $recoverable ?? $preferred;
+            if ($workspace === null) {
+                throw new ApiException(401, 'invalid_credentials', 'Email or password is incorrect.');
             }
-            if ($member === null) {
+            $state = $this->workspaces->stateForUpdate($workspace['id']);
+            $member = $this->users->findAccountMemberForUpdate($workspace['id'], $accountId);
+            $pending = $state !== null && $state['purge_after'] !== null;
+            if ($state === null || $member === null || !(bool) $member['is_active']
+                || ($pending && ($member['role'] !== 'admin' || (bool) $state['purge_due']))) {
                 throw new ApiException(401, 'invalid_credentials', 'Email or password is incorrect.');
             }
 
             $session = $this->createSessionForMember((int) $member['workspace_id'], (int) $member['id']);
+            if ($pending) $session['user']['workspace_pending_deletion'] = true;
             if ($ownsTransaction) $this->pdo->commit();
             return $session;
         } catch (Throwable $exception) {

@@ -12,6 +12,9 @@ export function initWorkspaceAdminUi(options) {
     const invitesPanel = required('#workspace-admin-invites-panel');
     const agentsPanel = required('#workspace-admin-agents-panel');
     const workspacesPanel = required('#workspace-admin-workspaces-panel');
+    const renameWorkspaceForm = required('#rename-workspace-form');
+    const renameWorkspaceName = required('#rename-workspace-name');
+    const renameWorkspaceSave = required('#rename-workspace-save');
     const notificationsPanel = required('#workspace-admin-notifications-panel');
     const notificationsForm = required('#workspace-notifications-form');
     const notificationsEnabled = required('#workspace-notifications-enabled');
@@ -71,6 +74,8 @@ export function initWorkspaceAdminUi(options) {
         return element;
     }
     function switchTab(tab) {
+        if (tab === 'workspaces')
+            renameWorkspaceName.value = options.getWorkspace()?.name ?? '';
         workspaceAdminTab = tab;
         const states = [
             ['members', membersTab, membersPanel],
@@ -142,6 +147,35 @@ export function initWorkspaceAdminUi(options) {
     function open() {
         switchTab(workspaceAdminTab);
         void load();
+    }
+    async function saveWorkspaceName(event) {
+        event.preventDefault();
+        const user = options.getUser();
+        const workspace = options.getWorkspace();
+        if (user?.role !== 'admin' || workspace === undefined || renameWorkspaceSave.disabled)
+            return;
+        renameWorkspaceName.disabled = true;
+        renameWorkspaceSave.disabled = true;
+        try {
+            const result = await request(`/workspaces/${workspace.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ name: renameWorkspaceName.value.trim() }),
+            });
+            options.onWorkspaceRenamed(result.workspace);
+            if (options.getUser() === user) {
+                renameWorkspaceName.value = result.workspace.name;
+                options.report('Workspace renamed.');
+            }
+        }
+        catch (error) {
+            if (options.getUser() === user) {
+                options.report(error instanceof Error ? error.message : 'Could not rename the workspace.', true);
+            }
+        }
+        finally {
+            renameWorkspaceName.disabled = false;
+            renameWorkspaceSave.disabled = false;
+        }
     }
     function renderNotificationSettings(settings) {
         notificationsEnabled.checked = settings.enabled;
@@ -761,6 +795,7 @@ export function initWorkspaceAdminUi(options) {
     agentsTab.addEventListener('click', () => switchTab('agents'), { signal: listeners.signal });
     workspacesTab.addEventListener('click', () => switchTab('workspaces'), { signal: listeners.signal });
     notificationsTab.addEventListener('click', () => switchTab('notifications'), { signal: listeners.signal });
+    renameWorkspaceForm.addEventListener('submit', (event) => void saveWorkspaceName(event), { signal: listeners.signal });
     notificationsForm.addEventListener('submit', (event) => void saveNotificationSettings(event), { signal: listeners.signal });
     tabs.addEventListener('keydown', (event) => {
         const tabButtons = [membersTab, invitesTab, agentsTab, workspacesTab, notificationsTab];

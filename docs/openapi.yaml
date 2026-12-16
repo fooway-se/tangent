@@ -462,6 +462,108 @@ paths:
                       empty: { type: integer, minimum: 0 }
                       failed: { type: integer, minimum: 0 }
                       skipped: { type: boolean }
+  /workspaces/{id}:
+    patch:
+      summary: Rename the active workspace (admin only)
+      description: Updates the display name and preserves the workspace ID and slug.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+      responses:
+        '200':
+          description: The renamed workspace.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace]
+                properties:
+                  workspace: { $ref: '#/components/schemas/Workspace' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      security:
+        - SessionCookie: []
+      summary: Schedule deletion of the active workspace (admin only)
+      description: Requires the exact current workspace name and an active admin membership in another workspace that has no scheduled deletion. Access is suspended immediately. Any project, including an archived project, blocks deletion.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: The workspace is scheduled for deletion after seven days.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace]
+                properties:
+                  workspace: { $ref: '#/components/schemas/DeletedWorkspace' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /workspaces/deleted:
+    get:
+      security:
+        - SessionCookie: []
+      summary: List recoverable workspaces the account administers
+      responses:
+        '200':
+          description: The account's deleted workspaces still within their recovery windows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspaces]
+                properties:
+                  workspaces:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeletedWorkspace' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /workspaces/{id}/restore:
+    post:
+      security:
+        - SessionCookie: []
+      summary: Restore a workspace within its recovery window (workspace admin only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: The workspace is active again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace]
+                properties:
+                  workspace: { $ref: '#/components/schemas/Workspace' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /workspaces/{id}/switch:
     post:
       security:
@@ -2397,6 +2499,13 @@ components:
         name: { type: string }
         slug: { type: string }
         role: { type: string, enum: [admin, developer, guest] }
+    DeletedWorkspace:
+      allOf:
+        - $ref: '#/components/schemas/Workspace'
+        - type: object
+          required: [purge_after]
+          properties:
+            purge_after: { type: string, format: date-time }
     User:
       type: object
       required: [id, workspace_id, name, email, role]
@@ -2406,6 +2515,7 @@ components:
         name: { type: string }
         email: { type: string, format: email }
         role: { type: string, enum: [admin, developer, guest] }
+        workspace_pending_deletion: { type: boolean, description: Present on browser sessions restricted to workspace recovery. }
     AgentPrincipal:
       type: object
       required: [id, workspace_id, name, role, principal_type]

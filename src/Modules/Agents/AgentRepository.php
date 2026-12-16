@@ -12,6 +12,12 @@ final class AgentRepository
     {
     }
 
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM agent_identities WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function create(
         int $workspaceId,
         int $ownerUserId,

@@ -10,6 +10,13 @@ use Tangent\Core\ApiException;
 
 final class ProjectRepository
 {
+    public function hasAnyForUpdate(int $workspaceId): bool
+    {
+        $statement = $this->pdo->prepare('SELECT id FROM projects WHERE workspace_id = :workspace_id LIMIT 1 FOR UPDATE');
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return $statement->fetchColumn() !== false;
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }

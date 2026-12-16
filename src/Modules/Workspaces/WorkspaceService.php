@@ -52,10 +52,7 @@ final class WorkspaceService
         if (!Permissions::can($user, 'workspaces.create')) {
             throw new ApiException(403, 'forbidden', 'You cannot create workspaces.');
         }
-        $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
-        if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 120) {
-            throw new ApiException(422, 'validation_failed', 'Workspace name must be between 2 and 120 characters.');
-        }
+        $name = self::validatedName($body);
 
         $ownsTransaction = !$this->pdo->inTransaction();
         if ($ownsTransaction) {
@@ -79,6 +76,22 @@ final class WorkspaceService
             }
             throw $exception;
         }
+    }
+
+    public function rename(AuthenticatedUser $user, int $workspaceId, array $body): array
+    {
+        if (!Permissions::can($user, 'workspaces.rename', ['workspace_id' => $workspaceId])) {
+            throw new ApiException(403, 'forbidden', 'You can only rename your active workspace as an admin.');
+        }
+        $name = self::validatedName($body);
+        $workspace = $this->workspaces->findForAccount($workspaceId, $user->accountId);
+        if ($workspace === null) {
+            throw new ApiException(404, 'not_found', 'The workspace was not found.');
+        }
+        if (!$this->workspaces->rename($workspaceId, $name) && $this->workspaces->findForAccount($workspaceId, $user->accountId) === null) {
+            throw new ApiException(404, 'not_found', 'The workspace was not found.');
+        }
+        return [...$workspace, 'name' => $name];
     }
 
     public function switch(AuthenticatedUser $user, int $workspaceId): array
@@ -123,6 +136,16 @@ final class WorkspaceService
             'csrf_token' => $csrfToken,
             'expires_at' => $expiresAt,
         ];
+    }
+
+    private static function validatedName(array $body): string
+    {
+        $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
+        $length = mb_strlen($name, 'UTF-8');
+        if ($length < 2 || $length > 120) {
+            throw new ApiException(422, 'validation_failed', 'Workspace name must be between 2 and 120 characters.');
+        }
+        return $name;
     }
 
     private static function slug(string $name): string

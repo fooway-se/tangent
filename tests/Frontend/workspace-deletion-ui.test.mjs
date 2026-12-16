@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { initWorkspaceDeletionUi } from '../../public/assets/workspace-deletion-ui.js';
+
+class Element extends EventTarget {
+  value = '';
+  hidden = false;
+  disabled = false;
+  children = [];
+  textContent = '';
+  open = false;
+
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  focus() {}
+  setAttribute() {}
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+}
+
+function setup(respond) {
+  const elements = new Map();
+  const doc = {
+    querySelector(selector) {
+      if (!elements.has(selector)) elements.set(selector, new Element());
+      return elements.get(selector);
+    },
+    createElement: () => new Element(),
+  };
+  const calls = [];
+  const deleted = [];
+  const restored = [];
+  const reports = [];
+  const workspace = { id: 8, name: 'Client workspace', slug: 'client', role: 'admin' };
+  const pending = { ...workspace, purge_after: '2026-12-23T12:00:00Z' };
+  const ui = initWorkspaceDeletionUi({
+    doc,
+    getWorkspace: () => workspace,
+    request: async (path, init) => {
+      calls.push({ path, init });
+      return respond(path, pending);
+    },
+    onDeleted: (value) => deleted.push(value),
+    onRestored: (value) => restored.push(value),
+    report: (message, isError) => reports.push({ message, isError }),
+  });
+  return { ui, element: doc.querySelector, calls, pending, workspace, deleted, restored, reports };
+}
+
+test('workspace settings explain the second admin workspace requirement before deletion', () => {
+  const html = readFileSync(new URL('../../public/app.html', import.meta.url), 'utf8');
+  const deletionPanel = html.slice(html.indexOf('<h2>Delete current workspace</h2>'), html.indexOf('id="delete-workspace-button"'));
+  assert.match(deletionPanel, /You must also be an admin of another active workspace/);
+});
+
+test('delete requires the exact workspace name and submits it once', async () => {
+  const { element, calls, pending, deleted } = setup((_path, workspace) => ({ workspace }));
+  element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  const input = element('#delete-workspace-name');
+  const confirm = element('#delete-workspace-confirm');
+  const form = element('#delete-workspace-form');
+  assert.equal(element('#delete-workspace-dialog').open, true);
+  assert.equal(confirm.disabled, true);
+  input.value = 'client workspace';
+  input.dispatchEvent(new Event('input'));
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  assert.equal(calls.length, 0);
+
+  input.value = 'Client workspace';
+  input.dispatchEvent(new Event('input'));
+  assert.equal(confirm.disabled, false);
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await new Promise(setImmediate);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/workspaces/8');
+  assert.equal(calls[0].init.method, 'DELETE');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { name: 'Client workspace' });
+  assert.deepEqual(deleted, [pending]);
+  assert.equal(element('#delete-workspace-dialog').open, false);
+});
+
+test('project rejection appears in the dialog and keeps it available for retry', async () => {
+  const { element, deleted } = setup(() => { throw new Error('This workspace contains projects.'); });
+  element('#delete-workspace-button').dispatchEvent(new Event('click'));
+  const input = element('#delete-workspace-name');
+  input.value = 'Client workspace';
+  input.dispatchEvent(new Event('input'));
+  element('#delete-workspace-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await new Promise(setImmediate);
+  assert.deepEqual(deleted, []);
+  assert.equal(element('#delete-workspace-dialog').open, true);
+  assert.equal(element('#delete-workspace-error').textContent, 'This workspace contains projects.');
+  assert.equal(element('#delete-workspace-confirm').disabled, false);
+});
+
+test('the recovery screen lists a deleted workspace and restores it', async () => {
+  const { ui, element, calls, workspace, restored } = setup((path, pending) => (
+    path === '/workspaces/deleted' ? { workspaces: [pending] } : { workspace: { id: 8, name: 'Client workspace', slug: 'client', role: 'admin' } }
+  ));
+  await ui.load();
+  const list = element('#workspace-recovery-list');
+  assert.equal(list.children.length, 1);
+  list.children[0].children.at(-1).dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
+  assert.equal(calls[1].path, '/workspaces/8/restore');
+  assert.equal(calls[1].init.method, 'POST');
+  assert.deepEqual(restored, [workspace]);
+});

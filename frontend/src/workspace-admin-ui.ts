@@ -6,6 +6,7 @@ import type {
   Project,
   Role,
   User,
+  Workspace,
   WorkspaceInvite,
   WorkspaceMember,
 } from './types.js';
@@ -33,6 +34,8 @@ export interface WorkspaceAdminUiController {
 
 export function initWorkspaceAdminUi(options: {
   getUser: () => User | null;
+  getWorkspace: () => Workspace | undefined;
+  onWorkspaceRenamed: (workspace: Workspace) => void;
   isVisible: () => boolean;
   report: (message: string, isError?: boolean) => void;
   request?: typeof api;
@@ -50,6 +53,9 @@ export function initWorkspaceAdminUi(options: {
   const invitesPanel = required<HTMLElement>('#workspace-admin-invites-panel');
   const agentsPanel = required<HTMLElement>('#workspace-admin-agents-panel');
   const workspacesPanel = required<HTMLElement>('#workspace-admin-workspaces-panel');
+  const renameWorkspaceForm = required<HTMLFormElement>('#rename-workspace-form');
+  const renameWorkspaceName = required<HTMLInputElement>('#rename-workspace-name');
+  const renameWorkspaceSave = required<HTMLButtonElement>('#rename-workspace-save');
   const notificationsPanel = required<HTMLElement>('#workspace-admin-notifications-panel');
   const notificationsForm = required<HTMLFormElement>('#workspace-notifications-form');
   const notificationsEnabled = required<HTMLInputElement>('#workspace-notifications-enabled');
@@ -116,6 +122,7 @@ export function initWorkspaceAdminUi(options: {
   }
 
   function switchTab(tab: WorkspaceAdminTab): void {
+    if (tab === 'workspaces') renameWorkspaceName.value = options.getWorkspace()?.name ?? '';
     workspaceAdminTab = tab;
     const states: Array<[WorkspaceAdminTab, HTMLButtonElement, HTMLElement]> = [
       ['members', membersTab, membersPanel],
@@ -190,6 +197,34 @@ export function initWorkspaceAdminUi(options: {
   function open(): void {
     switchTab(workspaceAdminTab);
     void load();
+  }
+
+  async function saveWorkspaceName(event: Event): Promise<void> {
+    event.preventDefault();
+    const user = options.getUser();
+    const workspace = options.getWorkspace();
+    if (user?.role !== 'admin' || workspace === undefined || renameWorkspaceSave.disabled) return;
+
+    renameWorkspaceName.disabled = true;
+    renameWorkspaceSave.disabled = true;
+    try {
+      const result = await request<{ workspace: Workspace }>(`/workspaces/${workspace.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: renameWorkspaceName.value.trim() }),
+      });
+      options.onWorkspaceRenamed(result.workspace);
+      if (options.getUser() === user) {
+        renameWorkspaceName.value = result.workspace.name;
+        options.report('Workspace renamed.');
+      }
+    } catch (error) {
+      if (options.getUser() === user) {
+        options.report(error instanceof Error ? error.message : 'Could not rename the workspace.', true);
+      }
+    } finally {
+      renameWorkspaceName.disabled = false;
+      renameWorkspaceSave.disabled = false;
+    }
   }
 
   function renderNotificationSettings(settings: EmailNotificationSettings): void {
@@ -796,6 +831,7 @@ export function initWorkspaceAdminUi(options: {
   agentsTab.addEventListener('click', () => switchTab('agents'), { signal: listeners.signal });
   workspacesTab.addEventListener('click', () => switchTab('workspaces'), { signal: listeners.signal });
   notificationsTab.addEventListener('click', () => switchTab('notifications'), { signal: listeners.signal });
+  renameWorkspaceForm.addEventListener('submit', (event) => void saveWorkspaceName(event), { signal: listeners.signal });
   notificationsForm.addEventListener('submit', (event) => void saveNotificationSettings(event), { signal: listeners.signal });
   tabs.addEventListener('keydown', (event) => {
     const tabButtons = [membersTab, invitesTab, agentsTab, workspacesTab, notificationsTab];

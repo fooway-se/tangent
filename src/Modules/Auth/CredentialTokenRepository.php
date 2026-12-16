@@ -12,6 +12,12 @@ final class CredentialTokenRepository
     {
     }
 
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM credential_tokens WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function createInvite(
         int $workspaceId,
         int $creatorId,
@@ -160,8 +166,9 @@ final class CredentialTokenRepository
     public function findValid(string $tokenHash, string $type, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, workspace_id, token_type, account_id, email, email_verification_hash, name, role, expires_at
-             FROM credential_tokens
+            'SELECT t.id, t.workspace_id, t.token_type, t.account_id, t.email, t.email_verification_hash, t.name, t.role, t.expires_at
+             FROM credential_tokens t
+             INNER JOIN workspaces w ON w.id = t.workspace_id AND w.purge_after IS NULL
              WHERE token_hash = :token_hash AND token_type = :token_type
                AND used_at IS NULL AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')

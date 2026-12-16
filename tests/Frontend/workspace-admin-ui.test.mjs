@@ -53,6 +53,7 @@ function setup(t, responder = request) {
     'workspace-admin-notifications-tab',
     'workspace-admin-members-panel', 'workspace-admin-invites-panel',
     'workspace-admin-agents-panel', 'workspace-admin-workspaces-panel', 'workspace-admin-notifications-panel',
+    'rename-workspace-form', 'rename-workspace-name', 'rename-workspace-save',
     'workspace-notifications-form', 'workspace-notifications-enabled', 'workspace-notifications-frequency',
     'workspace-notifications-time-zone', 'workspace-notifications-save',
     'workspace-members-list', 'workspace-members-empty',
@@ -97,8 +98,16 @@ function setup(t, responder = request) {
     if (previousFormData === undefined) delete globalThis.FormData;
     else globalThis.FormData = previousFormData;
   });
+  let workspace = { id: 8, name: 'Current workspace', slug: 'current-workspace', role: 'admin' };
+  const user = { id: 1, workspace_id: workspace.id, role: 'admin' };
+  const renamedWorkspaces = [];
   const ui = initWorkspaceAdminUi({
-    getUser: () => ({ id: 1, role: 'admin' }),
+    getUser: () => user,
+    getWorkspace: () => workspace,
+    onWorkspaceRenamed: (renamed) => {
+      workspace = renamed;
+      renamedWorkspaces.push(renamed);
+    },
     isVisible: () => true,
     report: (message, isError = false) => reports.push({ message, isError }),
     request: async (path, init) => {
@@ -107,8 +116,49 @@ function setup(t, responder = request) {
     },
     doc: document,
   });
-  return { document, elements, ui, requests, reports };
+  return { document, elements, ui, requests, reports, renamedWorkspaces };
 }
+
+test('workspaces tab prefills the active name and applies the saved workspace', async (t) => {
+  const renamed = { id: 8, name: 'New name', slug: 'current-workspace', role: 'admin' };
+  const { elements, ui, requests, reports, renamedWorkspaces } = setup(t, () => ({ workspace: renamed }));
+  const name = elements.get('#rename-workspace-name');
+  const form = elements.get('#rename-workspace-form');
+  const save = elements.get('#rename-workspace-save');
+  ui.switchTab('workspaces');
+  assert.equal(name.value, 'Current workspace');
+
+  name.value = ' New name ';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  assert.equal(save.disabled, true);
+  await new Promise(setImmediate);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].path, '/workspaces/8');
+  assert.equal(requests[0].init.method, 'PATCH');
+  assert.deepEqual(JSON.parse(requests[0].init.body), { name: 'New name' });
+  assert.deepEqual(renamedWorkspaces, [renamed]);
+  assert.equal(name.value, 'New name');
+  assert.equal(save.disabled, false);
+  assert.deepEqual(reports, [{ message: 'Workspace renamed.', isError: false }]);
+});
+
+test('failed rename keeps the edited name available for retry', async (t) => {
+  const { elements, ui, reports, renamedWorkspaces } = setup(t, () => {
+    throw new Error('Rename failed');
+  });
+  const name = elements.get('#rename-workspace-name');
+  ui.switchTab('workspaces');
+  name.value = 'Retry this name';
+  elements.get('#rename-workspace-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await new Promise(setImmediate);
+
+  assert.deepEqual(renamedWorkspaces, []);
+  assert.equal(name.value, 'Retry this name');
+  assert.equal(elements.get('#rename-workspace-save').disabled, false);
+  assert.deepEqual(reports, [{ message: 'Rename failed', isError: true }]);
+});
 
 function request(path) {
   if (path === '/users') return Promise.resolve({ users: [] });

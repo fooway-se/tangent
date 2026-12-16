@@ -20,6 +20,7 @@ final class AuthenticatedUser
         public readonly ?string $agentName = null,
         public readonly array $agentProjectIds = [],
         public readonly array $agentCapabilities = [],
+        public readonly bool $workspacePendingDeletion = false,
     ) {
     }
 
@@ -46,6 +47,7 @@ final class AuthenticatedUser
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            ...($this->workspacePendingDeletion ? ['workspace_pending_deletion' => true] : []),
         ];
     }
 }

@@ -10,6 +10,35 @@ use Tangent\Core\Permissions;
 
 final class PermissionsTest extends TestCase
 {
+    public function testWorkspaceDeletionActionsRequireTheRelevantAdminMembership(): void
+    {
+        $admin = $this->user('admin', 1);
+        $developer = $this->user('developer', 2);
+        $agent = new AuthenticatedUser(1, 1, 'Admin', 'admin@example.test', 'admin', 'bearer', 2, null, 1, 3);
+        self::assertTrue(Permissions::can($admin, 'workspaces.delete', ['workspace_id' => 1]));
+        self::assertFalse(Permissions::can($admin, 'workspaces.delete', ['workspace_id' => 2]));
+        self::assertFalse(Permissions::can($developer, 'workspaces.delete', ['workspace_id' => 1]));
+        self::assertFalse(Permissions::can($agent, 'workspaces.delete', ['workspace_id' => 1]));
+        self::assertTrue(Permissions::can($developer, 'workspaces.restore', ['role' => 'admin']));
+        self::assertFalse(Permissions::can($admin, 'workspaces.restore', ['role' => 'developer']));
+        self::assertFalse(Permissions::can($agent, 'workspaces.restore', ['role' => 'admin']));
+    }
+
+    public function testOnlyHumanAdminsCanRenameTheirActiveWorkspace(): void
+    {
+        $action = 'workspaces.rename';
+        $workspace = ['workspace_id' => 1];
+        $admin = $this->user('admin', 1);
+        $agent = new AuthenticatedUser(1, 1, 'Admin', 'admin@example.test', 'admin', 'bearer', 2, null, 1, 3);
+
+        self::assertTrue(Permissions::can($admin, $action, $workspace));
+        self::assertFalse(Permissions::can($admin, $action, ['workspace_id' => 2]));
+        self::assertFalse(Permissions::can($admin, $action));
+        self::assertFalse(Permissions::can($this->user('developer', 2), $action, $workspace));
+        self::assertFalse(Permissions::can($this->user('guest', 3), $action, $workspace));
+        self::assertFalse(Permissions::can($agent, $action, $workspace));
+    }
+
     public function testAdminCanManageProjectsAndViewWorkspaceProjects(): void
     {
         $admin = $this->user('admin', 1);

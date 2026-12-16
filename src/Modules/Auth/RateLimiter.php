@@ -45,4 +45,10 @@ final class RateLimiter
         $count->execute(['workspace_id' => $workspaceId, 'bucket_key' => $bucketHash]);
         return (int) $count->fetchColumn() <= $limit;
     }
+
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM rate_limits WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
 }

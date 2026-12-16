@@ -41,14 +41,22 @@ final class TokenRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM api_tokens WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function authenticate(int $workspaceId, string $token, string $type, string $method): ?AuthenticatedUser
     {
         $statement = $this->pdo->prepare(
-            'SELECT u.id, u.workspace_id, u.account_id, u.name, u.email, u.role,
+            "SELECT u.id, u.workspace_id, u.account_id, u.name, u.email, u.role,
                     t.id AS token_id, t.csrf_hash, t.agent_id, a.name AS agent_name,
+                    w.purge_after AS workspace_purge_after,
                     (t.last_used_at IS NULL OR t.last_used_at < UTC_TIMESTAMP() - INTERVAL 1 MINUTE) AS should_touch_last_used
              FROM api_tokens t
              INNER JOIN users u ON u.workspace_id = t.workspace_id AND u.id = t.user_id
+             INNER JOIN workspaces w ON w.id = t.workspace_id
              LEFT JOIN agent_identities a
                ON a.workspace_id = t.workspace_id AND a.id = t.agent_id AND a.owner_user_id = t.user_id
              WHERE t.workspace_id = :workspace_id
@@ -57,8 +65,12 @@ final class TokenRepository
                AND t.revoked_at IS NULL
                AND (t.expires_at IS NULL OR t.expires_at > UTC_TIMESTAMP())
                AND u.is_active = 1
+               AND (w.purge_after IS NULL OR (
+                   w.purge_after > UTC_TIMESTAMP() AND t.token_type = 'session'
+                   AND t.agent_id IS NULL AND u.role = 'admin'
+               ))
                AND (t.agent_id IS NULL OR a.is_active = 1)
-             LIMIT 1'
+             LIMIT 1"
         );
         $statement->execute([
             'workspace_id' => $workspaceId,
@@ -116,6 +128,7 @@ final class TokenRepository
             $row['agent_name'] === null ? null : (string) $row['agent_name'],
             $agentProjects,
             $agentCapabilities,
+            $row['workspace_purge_after'] !== null,
         );
     }
 

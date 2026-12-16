@@ -21,6 +21,7 @@ import { initLoungeChatUi } from './lounge-chat-ui.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui.js';
 import { initLoungeDmUi } from './lounge-dm-ui.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui.js';
+import { initWorkspaceDeletionUi } from './workspace-deletion-ui.js';
 import { parseEmailNotificationLink } from './email-notification-links.js';
 import { applyPresenceState } from './presence-indicator.js';
 import { initProjectChatUi } from './project-chat-ui.js';
@@ -730,13 +731,58 @@ const inboxUi = initInboxUi({
 });
 const workspaceAdminUi = initWorkspaceAdminUi({
     getUser: () => activeUser,
+    getWorkspace: () => activeWorkspaces.find((workspace) => workspace.id === activeUser?.workspace_id),
+    onWorkspaceRenamed: (renamed) => {
+        activeWorkspaces = activeWorkspaces.map((workspace) => workspace.id === renamed.id ? renamed : workspace);
+        workspacePickerUi.renderSwitcher();
+    },
     isVisible: () => !adminView.hidden,
+    report,
+});
+const workspaceRecoveryPanel = document.querySelector('#workspace-recovery-panel');
+const workspaceRecoveryHeading = document.querySelector('#workspace-recovery-heading');
+const workspaceRecoveryStatus = document.querySelector('#workspace-recovery-status');
+const workspaceRecoverySwitch = document.querySelector('#workspace-recovery-switch');
+const workspaceRecoveryLogout = document.querySelector('#workspace-recovery-logout');
+const workspaceDeletionUi = initWorkspaceDeletionUi({
+    getWorkspace: () => activeWorkspaces.find((workspace) => workspace.id === activeUser?.workspace_id),
+    onDeleted: async (workspace) => {
+        if (activeUser?.workspace_id !== workspace.id)
+            return;
+        showSignedIn({ ...activeUser, workspace_pending_deletion: true });
+        await loadWorkspaces();
+        const destination = activeWorkspaces.find((item) => item.role === 'admin');
+        if (destination !== undefined)
+            await switchWorkspace(destination.id, false, false);
+        if (activeUser?.workspace_pending_deletion) {
+            report('Workspace deleted. You can restore it before the recovery deadline.');
+        }
+        else if (activeUser?.role === 'admin') {
+            openWorkspaceAdmin();
+            switchWorkspaceAdminTab('workspaces');
+            report('Workspace deleted. You can restore it from Deleted workspaces.');
+        }
+    },
+    onRestored: async (workspace) => {
+        if (activeUser?.workspace_pending_deletion && activeUser.workspace_id === workspace.id) {
+            const { user } = await api('/auth/me');
+            showSignedIn(user);
+            await loadWorkspaces();
+            await projectListUi.load();
+            openWorkspaceAdmin();
+            switchWorkspaceAdminTab('workspaces');
+        }
+        else {
+            await loadWorkspaces();
+        }
+        report(`Restored ${workspace.name}.`);
+    },
     report,
 });
 const authUi = initAuthUi({
     onSignedIn: showSignedIn,
     loadWorkspaces,
-    loadProjects: () => projectListUi.load(),
+    loadProjects: () => activeUser?.workspace_pending_deletion ? Promise.resolve() : projectListUi.load(),
     report,
 });
 const guestUi = initGuestUi({
@@ -789,6 +835,11 @@ const statusMessageUi = initStatusMessageUi({
     clearTimeout: (timer) => window.clearTimeout(timer),
 });
 function report(message, isError = false) {
+    if (!workspaceRecoveryPanel.hidden) {
+        workspaceRecoveryStatus.textContent = message;
+        workspaceRecoveryStatus.classList.toggle('form-error', isError);
+        return;
+    }
     statusMessageUi.report(message, isError);
 }
 function updateKeyboardHintsVisibility() {
@@ -835,6 +886,8 @@ function showSignedOut() {
     activeProjectMembers = [];
     selectedIssue = null;
     activeWorkspaces = [];
+    workspaceRecoveryPanel.hidden = true;
+    workspaceDeletionUi.clear();
     workspacePickerUi.resetSwitcher();
     loginShell.hidden = false;
     loginPanel.hidden = false;
@@ -864,6 +917,23 @@ function showSignedIn(user) {
     loungeDmUi?.stop();
     loungePresenceUi.reset();
     activeUser = user;
+    workspaceDeletionUi.clear();
+    workspaceRecoveryPanel.hidden = user.workspace_pending_deletion !== true;
+    if (user.workspace_pending_deletion) {
+        stopIssuePolling();
+        projectChatUi.stop();
+        inboxUi.reset();
+        guestUi.reset();
+        loginShell.hidden = true;
+        loginPanel.hidden = true;
+        workspacePanel.hidden = true;
+        accountBar.hidden = true;
+        workspaceRecoverySwitch.hidden = true;
+        workspaceRecoveryStatus.textContent = '';
+        document.body.classList.remove('is-project-view', 'is-guest');
+        workspaceRecoveryHeading.focus();
+        return;
+    }
     workspacePickerUi.setGuestVisible(user.role === 'guest');
     editProjectButton.hidden = user.role !== 'admin';
     roadmapNavButton.hidden = user.role === 'guest';
@@ -893,6 +963,10 @@ async function loadWorkspaces() {
     const result = await api('/workspaces');
     activeWorkspaces = result.workspaces;
     workspacePickerUi.renderSwitcher();
+    if (activeUser?.workspace_pending_deletion) {
+        workspaceRecoverySwitch.hidden = activeWorkspaces.length === 0;
+        await workspaceDeletionUi.load();
+    }
 }
 async function switchWorkspace(workspaceId, restoreSwitcherFocus = false, announce = true) {
     workspacePickerUi.resetPendingSwitch();
@@ -999,6 +1073,7 @@ function openWorkspaceAdmin() {
     workspaceHistory.record(currentLocation, { view: 'admin' });
     showWorkspaceView('admin');
     workspaceAdminUi.open();
+    void workspaceDeletionUi.load();
     adminHeading.focus();
 }
 function switchWorkspaceAdminTab(tab) {
@@ -1108,7 +1183,7 @@ function issuePollingIsActive(projectId) {
 }
 function issueUpdatesAreDeferred() {
     const dialogOpen = issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen()
-        || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog()
+        || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen()
         || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open;
     return shouldDeferIssueUpdates({
         issueEditorOpen: !issueDetailEditForm.hidden,
@@ -1359,7 +1434,7 @@ function shortcutContext(target) {
         statusHistoryFocused: issueRelatedUi.isStatusHistoryFocused(document.activeElement),
         textInputFocused: shouldBlurOnEscape(target),
         modalOpen: commandPaletteUi.isPaletteOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open
-            || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open
+            || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open
             || workspacePickerUi.isOpen() || scratchpadUi.isOpen(),
         canDismiss: commandPaletteUi.isPaletteOpen() || commandPaletteUi.isShortcutHelpOpen() || scratchpadUi.isOpen() || (!workspacePanel.hidden && (workspacePickerUi.hasPendingSwitch()
             || (!projectView.hidden && (!issueDetailView.hidden || !issueDetailEditForm.hidden
@@ -1699,6 +1774,9 @@ function dismissCurrentView() {
     }
     else if (projectMembersUi.hasOpenDialog()) {
         projectMembersUi.closeRemovalConfirmation();
+    }
+    else if (workspaceDeletionUi.isOpen()) {
+        workspaceDeletionUi.close();
     }
     else if (workspaceAdminUi.hasOpenDialog()) {
         workspaceAdminUi.closeCurrentDialog();
@@ -2077,7 +2155,7 @@ function handleKeyboardShortcut(event) {
             guestUi.closePreview();
         return;
     }
-    if ((commandPaletteUi.isPaletteOpen() || scratchpadUi.isOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open || workspacePickerUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open)
+    if ((commandPaletteUi.isPaletteOpen() || scratchpadUi.isOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open || workspacePickerUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open)
         && event.key !== 'Escape'
         && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'))
         return;
@@ -2910,6 +2988,12 @@ const signOut = createLogoutController({
     isExpiredSession: (error) => error instanceof ApiFailure && error.status === 401,
 });
 logoutButton.addEventListener('click', () => { void signOut(); });
+workspaceRecoveryLogout.addEventListener('click', () => { void signOut(); });
+workspaceRecoverySwitch.addEventListener('click', () => {
+    const workspace = activeWorkspaces[0];
+    if (workspace !== undefined)
+        void switchWorkspace(workspace.id);
+});
 async function start() {
     const url = new URL(window.location.href);
     if (url.searchParams.has('password')) {
@@ -2936,6 +3020,11 @@ async function start() {
     }
     try {
         const result = await api('/auth/me');
+        if (result.user.workspace_pending_deletion) {
+            showSignedIn(result.user);
+            await loadWorkspaces();
+            return;
+        }
         showSignedIn(result.user);
         await loadWorkspaces();
         if (result.user.role === 'guest')

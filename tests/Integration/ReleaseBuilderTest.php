@@ -23,7 +23,7 @@ final class ReleaseBuilderTest extends TestCase
         mkdir($temporaryRoot, 0700, true);
         $paths = [
             'bootstrap.php', 'LICENSE', 'INSTALL.md', 'tsconfig.json',
-            'bin/migrate.php', 'bin/email-notification-summaries.php', 'bin/build-release.php',
+            'bin/migrate.php', 'bin/email-notification-summaries.php', 'bin/purge-deleted-workspaces.php', 'bin/build-release.php',
             'migrations', 'resources', 'src', 'public', 'frontend/src',
             'docs/GITHUB.md', 'docs/ISSUES.md', 'docs/USER_MANUAL.md', 'docs/openapi.yaml',
         ];
@@ -90,6 +90,7 @@ final class ReleaseBuilderTest extends TestCase
                 $entries,
             );
             self::assertContains('tangent-release/tangent-app/bootstrap.php', $entries);
+            self::assertContains('tangent-release/tangent-app/bin/purge-deleted-workspaces.php', $entries);
             self::assertContains('tangent-release/tangent-app/migrations/001_core.sql', $entries);
             self::assertContains('tangent-release/tangent-app/migrations/047_project_github_default_branch.sql', $entries);
         } finally {

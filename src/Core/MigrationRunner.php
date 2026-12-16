@@ -104,6 +104,15 @@ final class MigrationRunner
             );
         }
 
+        if (preg_match('/^ALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?\s+DROP\s+FOREIGN\s+KEY\s+`?([a-zA-Z0-9_]+)`?/i', $statement, $matches)) {
+            return !$this->schemaObjectExists(
+                'TABLE_CONSTRAINTS',
+                "TABLE_NAME = :table_name AND CONSTRAINT_NAME = :object_name AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+                $matches[1],
+                $matches[2],
+            );
+        }
+
         return false;
     }
 

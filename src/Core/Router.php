@@ -8,7 +8,7 @@ final class Router
 {
     private array $routes = [];
 
-    public function add(string $method, string $path, callable $handler, bool $authenticated = true): void
+    public function add(string $method, string $path, callable $handler, bool $authenticated = true, bool $allowWorkspaceRecovery = false): void
     {
         $names = [];
         $parts = [];
@@ -27,6 +27,7 @@ final class Router
             'names' => $names,
             'handler' => $handler,
             'authenticated' => $authenticated,
+            'allow_workspace_recovery' => $allowWorkspaceRecovery,
         ];
     }
 
@@ -46,6 +47,7 @@ final class Router
             return [
                 'handler' => $route['handler'],
                 'authenticated' => $route['authenticated'],
+                'allow_workspace_recovery' => $route['allow_workspace_recovery'],
                 'params' => $params,
             ];
         }

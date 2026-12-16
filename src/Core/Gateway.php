@@ -51,6 +51,10 @@ final class Gateway
         if ($matched['authenticated']) {
             $user = $this->authenticator->authenticate($request);
 
+            if ($user->workspacePendingDeletion && !$matched['allow_workspace_recovery']) {
+                return $this->error(403, 'workspace_pending_deletion', 'This workspace is pending deletion.');
+            }
+
             if ($user->authenticationMethod === 'cookie' && !$request->isSafeMethod()
                 && !$this->validCsrf($request, $user->csrfHash)) {
                 return $this->error(403, 'csrf_failed', 'A valid CSRF token is required.');

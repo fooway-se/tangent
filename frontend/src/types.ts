@@ -32,6 +32,7 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  workspace_pending_deletion?: boolean;
 }
 
 export interface Workspace {
@@ -39,6 +40,10 @@ export interface Workspace {
   name: string;
   slug: string;
   role: Role;
+}
+
+export interface DeletedWorkspace extends Workspace {
+  purge_after: string;
 }
 
 export interface Project {

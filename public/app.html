@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
     <link rel="stylesheet" href="./assets/app-5be6951383dd.css">
-    <script type="module" src="./assets/app-d7e1e12357e7.js"></script>
+    <script type="module" src="./assets/app-10a030eebc36.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -97,6 +97,17 @@
       </header>
       <p id="guest-status" class="guest-status-line" role="status"></p>
       <main id="guest-main" class="guest-main" aria-live="polite"></main>
+    </section>
+
+    <section id="workspace-recovery-panel" class="panel admin-panel" hidden aria-labelledby="workspace-recovery-heading">
+      <h1 id="workspace-recovery-heading" tabindex="-1">Workspace recovery</h1>
+      <p class="panel-description">Workspace access is suspended. Restore a workspace before its recovery deadline.</p>
+      <ul id="workspace-recovery-list" class="member-list"></ul>
+      <p id="workspace-recovery-status" role="status"></p>
+      <div class="form-actions">
+        <button id="workspace-recovery-switch" class="button button-quiet" type="button" hidden>Open another workspace</button>
+        <button id="workspace-recovery-logout" class="button button-quiet" type="button">Sign out</button>
+      </div>
     </section>
 
     <section id="workspace-panel" class="workspace-layout" hidden>
@@ -740,6 +751,15 @@
               </article>
             </section>
             <section id="workspace-admin-workspaces-panel" class="project-tab-view workspace-admin-tab-panel tab-panel-offset" role="tabpanel" tabindex="0" hidden aria-labelledby="workspace-admin-workspaces-tab">
+              <article class="panel admin-panel">
+                <h2>Rename current workspace</h2>
+                <form id="rename-workspace-form" class="form-stack">
+                  <label>Workspace name
+                    <input id="rename-workspace-name" name="name" required>
+                  </label>
+                  <button id="rename-workspace-save" class="button button-primary" type="submit">Save name</button>
+                </form>
+              </article>
               <article class="panel admin-panel workspace-create-panel">
                 <h2>Create a client workspace</h2>
                 <p class="panel-description">Create a separate workspace for another client. You will be its admin and can switch to it from the sidebar.</p>
@@ -749,6 +769,15 @@
                   </label>
                   <button class="button button-primary" type="submit">Create workspace</button>
                 </form>
+              </article>
+              <article id="deleted-workspaces-panel" class="panel admin-panel workspace-create-panel" hidden>
+                <h2>Deleted workspaces</h2>
+                <ul id="deleted-workspaces-list" class="member-list"></ul>
+              </article>
+              <article class="panel admin-panel workspace-create-panel">
+                <h2>Delete current workspace</h2>
+                <p class="panel-description">You must also be an admin of another active workspace. You can restore a deleted workspace for seven days.</p>
+                <button id="delete-workspace-button" class="button button-primary button-danger" type="button">Delete workspace</button>
               </article>
             </section>
             <section id="workspace-admin-notifications-panel" class="project-tab-view workspace-admin-tab-panel tab-panel-offset" role="tabpanel" tabindex="0" hidden aria-labelledby="workspace-admin-notifications-tab">
@@ -780,6 +809,24 @@
                 </form>
               </article>
             </section>
+            <dialog id="delete-workspace-dialog" class="issue-delete-confirmation" aria-labelledby="delete-workspace-heading" aria-describedby="delete-workspace-description">
+              <form id="delete-workspace-form" class="issue-delete-confirmation-content">
+                <header class="dialog-heading">
+                  <h2 id="delete-workspace-heading">Delete workspace?</h2>
+                </header>
+                <p id="delete-workspace-description" class="issue-delete-description"></p>
+                <div class="issue-delete-description form-stack">
+                  <label>Workspace name
+                    <input id="delete-workspace-name" required autocomplete="off" spellcheck="false">
+                  </label>
+                  <p id="delete-workspace-error" class="issue-delete-error" role="alert" hidden></p>
+                </div>
+                <div class="form-actions">
+                  <button id="delete-workspace-cancel" class="button button-quiet" type="button">Cancel</button>
+                  <button id="delete-workspace-confirm" class="button button-primary button-danger" type="submit" disabled>Delete workspace</button>
+                </div>
+              </form>
+            </dialog>
             <dialog id="workspace-member-deactivation-dialog" class="issue-delete-confirmation" aria-labelledby="workspace-member-deactivation-heading" aria-describedby="workspace-member-deactivation-description">
               <section class="issue-delete-confirmation-content">
                 <header class="dialog-heading">

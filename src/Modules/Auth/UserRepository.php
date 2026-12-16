@@ -30,6 +30,12 @@ final class UserRepository
         return $user === false ? null : $user;
     }
 
+    public function deleteMembershipsForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM users WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function findById(int $workspaceId, int $userId): ?array
     {
         $statement = $this->pdo->prepare(

@@ -117,6 +117,10 @@ final class ProjectService
         }
 
         try {
+            $workspace = $this->workspaces->stateForUpdate($user->workspaceId);
+            if ($workspace === null || $workspace['purge_after'] !== null) {
+                throw new ApiException(409, 'workspace_pending_deletion', 'This workspace is unavailable.');
+            }
             if ($githubRepository !== null) {
                 $this->github->revalidateRepositoryConnection($user->workspaceId, $githubRepository);
             }

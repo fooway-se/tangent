@@ -14,6 +14,15 @@ final class ChatRepository
     {
     }
 
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        // Flatten replies before deleting channels so deep threads do not exceed InnoDB's cascade limit.
+        $this->pdo->prepare('UPDATE messages SET parent_id = NULL WHERE workspace_id = :workspace_id AND parent_id IS NOT NULL')
+            ->execute(['workspace_id' => $workspaceId]);
+        $this->pdo->prepare('DELETE FROM channels WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function unansweredCustomerConversations(int $workspaceId, string $cutoff): array
     {
         $statement = $this->pdo->prepare(

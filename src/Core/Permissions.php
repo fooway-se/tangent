@@ -25,6 +25,10 @@ final class Permissions
                 ));
         }
 
+        if ($action === 'workspaces.restore') {
+            return $user->authenticationMethod === 'cookie' && ($resource['role'] ?? null) === 'admin';
+        }
+
         if ($user->role === 'guest') {
             return match ($action) {
                 'client_view.read', 'client_comments.create', 'approvals.approve'
@@ -41,6 +45,11 @@ final class Permissions
                 => $user->role === 'admin',
             'workspaces.create'
                 => $user->role === 'admin' && $user->accountId > 0,
+            'workspaces.rename'
+                => $user->role === 'admin' && ($resource['workspace_id'] ?? null) === $user->workspaceId,
+            'workspaces.delete'
+                => $user->authenticationMethod === 'cookie' && $user->role === 'admin'
+                    && ($resource['workspace_id'] ?? null) === $user->workspaceId,
             'workspaces.list', 'workspaces.switch'
                 => $user->accountId > 0,
             'projects.view'

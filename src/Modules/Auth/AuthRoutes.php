@@ -47,7 +47,7 @@ final class AuthRoutes
 
         $router->add('GET', '/api/v1/auth/me', static function (Request $request, array $params, AuthenticatedUser $user): Response {
             return Response::json(200, ['user' => $user->publicData()], ['cache-control' => 'no-store']);
-        });
+        }, allowWorkspaceRecovery: true);
 
         $router->add('POST', '/api/v1/auth/logout', function (Request $request, array $params, AuthenticatedUser $user): Response {
             $this->service->logout($user);
@@ -60,7 +60,7 @@ final class AuthRoutes
                 ],
                 'cache-control' => 'no-store',
             ]);
-        });
+        }, allowWorkspaceRecovery: true);
 
         $router->add('GET', '/api/v1/tokens', function (Request $request, array $params, AuthenticatedUser $user): Response {
             return Response::json(200, ['tokens' => $this->service->listApiTokens($user)]);

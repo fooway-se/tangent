@@ -12,6 +12,12 @@ final class GitHubInstallationRepository
     {
     }
 
+    public function deleteForWorkspace(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM github_installations WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
     public function createState(int $workspaceId, int $userId, int $sessionTokenId, string $stateHash): void
     {
         $this->pdo->prepare('DELETE FROM github_installation_states WHERE expires_at < CURRENT_TIMESTAMP')

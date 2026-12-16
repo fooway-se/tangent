@@ -14,7 +14,8 @@ final class WorkspaceRepository
 
     public function ids(): array
     {
-        $statement = $this->pdo->query('SELECT id FROM workspaces ORDER BY id');
+        $statement = $this->pdo->prepare('SELECT id FROM workspaces WHERE purge_after IS NULL ORDER BY id');
+        $statement->execute();
         return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
@@ -48,21 +49,21 @@ final class WorkspaceRepository
             'SELECT w.id, w.name, w.slug, u.role
              FROM users u
              INNER JOIN workspaces w ON w.id = u.workspace_id
-             WHERE u.account_id = :account_id AND u.is_active = 1
+             WHERE u.account_id = :account_id AND u.is_active = 1 AND w.purge_after IS NULL
              ORDER BY w.name, w.id'
         );
         $statement->execute(['account_id' => $accountId]);
         return array_map(self::workspace(...), $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    public function findForAccount(int $workspaceId, int $accountId): ?array
+    public function findForAccount(int $workspaceId, int $accountId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT w.id, w.name, w.slug, u.role
              FROM workspaces w
              INNER JOIN users u ON u.workspace_id = w.id
-             WHERE w.id = :workspace_id AND u.account_id = :account_id AND u.is_active = 1
-             LIMIT 1'
+             WHERE w.id = :workspace_id AND u.account_id = :account_id AND u.is_active = 1 AND w.purge_after IS NULL
+             LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
         $workspace = $statement->fetch(PDO::FETCH_ASSOC);
@@ -95,6 +96,98 @@ final class WorkspaceRepository
             'name' => $name,
             'slug' => $slug,
         ];
+    }
+
+    public function rename(int $workspaceId, string $name): bool
+    {
+        $statement = $this->pdo->prepare('UPDATE workspaces SET name = :name WHERE id = :workspace_id AND purge_after IS NULL');
+        $statement->execute(['workspace_id' => $workspaceId, 'name' => $name]);
+        return $statement->rowCount() === 1;
+    }
+
+    public function stateForUpdate(int $workspaceId): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT name, purge_after, purge_after <= UTC_TIMESTAMP() AS purge_due
+             FROM workspaces WHERE id = :workspace_id FOR UPDATE'
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        $row = $statement->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
+
+    public function lockDeletionWorkspaces(int $accountId, int $workspaceId): array
+    {
+        $ids = [$workspaceId];
+        foreach ($this->listForAccount($accountId) as $workspace) {
+            if ($workspace['role'] === 'admin' && $workspace['id'] !== $workspaceId) {
+                $ids[] = $workspace['id'];
+            }
+        }
+
+        // Deletions can share a fallback workspace. Acquire their locks in the same order.
+        sort($ids, SORT_NUMERIC);
+        $states = [];
+        foreach ($ids as $id) {
+            $states[$id] = $this->stateForUpdate($id);
+        }
+        return $states;
+    }
+
+    public function deletedForAccount(int $accountId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT w.id, w.name, w.slug, w.purge_after, u.role
+             FROM workspaces w
+             INNER JOIN users u ON u.workspace_id = w.id
+             WHERE u.account_id = :account_id AND u.is_active = 1 AND u.role = 'admin'
+               AND w.purge_after > UTC_TIMESTAMP()
+             ORDER BY w.purge_after, w.id"
+        );
+        $statement->execute(['account_id' => $accountId]);
+        return array_map(static fn (array $row): array => [
+            ...self::workspace($row),
+            'purge_after' => self::isoTimestamp($row['purge_after']),
+        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function setPurgeDeadline(int $workspaceId): string
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE workspaces SET purge_after = UTC_TIMESTAMP() + INTERVAL 7 DAY
+             WHERE id = :workspace_id'
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return self::isoTimestamp($this->stateForUpdate($workspaceId)['purge_after']);
+    }
+
+    public function clearPurgeDeadline(int $workspaceId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE workspaces SET purge_after = NULL
+             WHERE id = :workspace_id AND purge_after > UTC_TIMESTAMP()'
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return $statement->rowCount() === 1;
+    }
+
+    public function expiredIds(): array
+    {
+        $statement = $this->pdo->prepare('SELECT id FROM workspaces WHERE purge_after <= UTC_TIMESTAMP() ORDER BY id');
+        $statement->execute();
+        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function deleteExpired(int $workspaceId): bool
+    {
+        $statement = $this->pdo->prepare('DELETE FROM workspaces WHERE id = :workspace_id AND purge_after <= UTC_TIMESTAMP()');
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return $statement->rowCount() === 1;
+    }
+
+    private static function isoTimestamp(string $timestamp): string
+    {
+        return str_replace(' ', 'T', $timestamp) . 'Z';
     }
 
     private static function workspace(array $row): array
