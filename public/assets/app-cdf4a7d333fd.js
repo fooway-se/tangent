@@ -22,6 +22,7 @@ import { initLoungeChannelsUi } from './lounge-channels-ui-6261c2c2e0b8.js';
 import { initLoungeDmUi } from './lounge-dm-ui-890d588a14e3.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui-43a0c7d796fc.js';
 import { initWorkspaceDeletionUi } from './workspace-deletion-ui-7b1139638593.js';
+import { initProjectDeletionUi } from './project-deletion-ui-b589709b1aff.js';
 import { parseEmailNotificationLink } from './email-notification-links-72413b315b73.js';
 import { applyPresenceState } from './presence-indicator-5e1c76e720b6.js';
 import { initProjectChatUi } from './project-chat-ui-75b2bd010328.js';
@@ -221,6 +222,24 @@ const projectEditUi = initProjectEditUi({
     api,
     onUpdated: applyEditedProject,
     refreshProjects: () => projectListUi.load(),
+    report,
+});
+const projectDeletionUi = initProjectDeletionUi({
+    getProject: () => activeProject,
+    getRole: () => activeUser?.role,
+    getWorkspaceId: () => activeUser?.workspace_id,
+    onDeleted: async (project) => {
+        if (activeProject?.id === project.id) {
+            projectEditDialog.close();
+            goToProjects();
+        }
+        await projectListUi.load();
+        report(`Deleted ${project.name}. You can restore it from Deleted projects.`);
+    },
+    onRestored: async (project) => {
+        await projectListUi.load();
+        report(`Restored ${project.name}.`);
+    },
     report,
 });
 let projectMilestones = [];
@@ -888,6 +907,7 @@ function showSignedOut() {
     activeWorkspaces = [];
     workspaceRecoveryPanel.hidden = true;
     workspaceDeletionUi.clear();
+    projectDeletionUi.clear();
     workspacePickerUi.resetSwitcher();
     loginShell.hidden = false;
     loginPanel.hidden = false;
@@ -918,6 +938,7 @@ function showSignedIn(user) {
     loungePresenceUi.reset();
     activeUser = user;
     workspaceDeletionUi.clear();
+    projectDeletionUi.clear();
     workspaceRecoveryPanel.hidden = user.workspace_pending_deletion !== true;
     if (user.workspace_pending_deletion) {
         stopIssuePolling();
@@ -1024,6 +1045,8 @@ function showWorkspaceView(view) {
         issueDetailDisplay.hidden = false;
     }
     projectsView.hidden = view !== 'projects';
+    if (view === 'projects')
+        void projectDeletionUi.load();
     roadmapView.hidden = view !== 'roadmap';
     inboxView.hidden = view !== 'inbox';
     loungeView.hidden = view !== 'lounge';
@@ -1183,7 +1206,7 @@ function issuePollingIsActive(projectId) {
 }
 function issueUpdatesAreDeferred() {
     const dialogOpen = issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen()
-        || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen()
+        || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || projectDeletionUi.isOpen()
         || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open;
     return shouldDeferIssueUpdates({
         issueEditorOpen: !issueDetailEditForm.hidden,
@@ -1434,7 +1457,7 @@ function shortcutContext(target) {
         statusHistoryFocused: issueRelatedUi.isStatusHistoryFocused(document.activeElement),
         textInputFocused: shouldBlurOnEscape(target),
         modalOpen: commandPaletteUi.isPaletteOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open
-            || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open
+            || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || projectDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open
             || workspacePickerUi.isOpen() || scratchpadUi.isOpen(),
         canDismiss: commandPaletteUi.isPaletteOpen() || commandPaletteUi.isShortcutHelpOpen() || scratchpadUi.isOpen() || (!workspacePanel.hidden && (workspacePickerUi.hasPendingSwitch()
             || (!projectView.hidden && (!issueDetailView.hidden || !issueDetailEditForm.hidden
@@ -1747,6 +1770,9 @@ function dismissCurrentView() {
     }
     else if (scratchpadUi.isOpen()) {
         scratchpadUi.close();
+    }
+    else if (projectDeletionUi.isOpen()) {
+        projectDeletionUi.close();
     }
     else if (projectEditDialog.open) {
         projectEditDialog.close();
@@ -2155,7 +2181,7 @@ function handleKeyboardShortcut(event) {
             guestUi.closePreview();
         return;
     }
-    if ((commandPaletteUi.isPaletteOpen() || scratchpadUi.isOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open || workspacePickerUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open)
+    if ((commandPaletteUi.isPaletteOpen() || scratchpadUi.isOpen() || clientSummaryUi.dialog.open || commandPaletteUi.isShortcutHelpOpen() || issueAiPromptUi.isOpen() || issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen() || issueRelatedUi.isPullRequestDialogOpen() || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || projectDeletionUi.isOpen() || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open || workspacePickerUi.isOpen() || themeUi.aboutDialog.open || projectEditDialog.open)
         && event.key !== 'Escape'
         && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'))
         return;

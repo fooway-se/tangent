@@ -61,6 +61,8 @@ Within a project, use the **Issues**, **Members**, and **Notes** tabs. Project c
 
 Project states include **Active**, **Paused**, **Completed**, and **Archived**. Completed and archived projects remain visible but are read-only; an admin can reopen or restore them.
 
+To delete a project, open **Edit project → Delete project** and type the project name exactly. Access ends immediately. Workspace admins can restore the project and its previous state from **Projects → Deleted projects** for seven days. A deleted project still blocks workspace deletion until permanent cleanup runs.
+
 > **Keep project context in the project:** Use project Notes for durable decisions, setup steps, and links. Use chat for conversation and issue discussion for work attached to a specific issue.
 
 ## 3. Project chat and the Lounge

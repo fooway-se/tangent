@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
     <link rel="stylesheet" href="./assets/app-5be6951383dd.css">
-    <script type="module" src="./assets/app-10a030eebc36.js"></script>
+    <script type="module" src="./assets/app-cdf4a7d333fd.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -192,6 +192,10 @@
               <h2 id="project-list-heading" class="section-title">Your projects</h2>
               <ul id="project-list" class="project-list"></ul>
               <p id="empty-projects" class="empty-state" role="status" aria-live="polite" hidden>No projects yet.</p>
+            </section>
+            <section id="deleted-projects-panel" hidden aria-labelledby="deleted-projects-heading">
+              <h2 id="deleted-projects-heading" class="section-title">Deleted projects</h2>
+              <ul id="deleted-projects-list" class="member-list"></ul>
             </section>
           </section>
 
@@ -1043,11 +1047,31 @@
           </label>
           <p id="project-edit-message" class="project-edit-message" role="status" aria-live="polite"></p>
           <div class="form-actions">
+            <button id="delete-project-button" class="button button-quiet button-danger" type="button">Delete project</button>
             <button id="project-edit-cancel" class="button button-quiet" type="button">Cancel</button>
             <button id="project-edit-save" class="button button-primary" type="submit">Save changes</button>
           </div>
         </form>
       </section>
+    </dialog>
+
+    <dialog id="delete-project-dialog" class="issue-delete-confirmation" aria-labelledby="delete-project-heading" aria-describedby="delete-project-description">
+      <form id="delete-project-form" class="issue-delete-confirmation-content">
+        <header class="dialog-heading">
+          <h2 id="delete-project-heading">Delete project?</h2>
+        </header>
+        <p id="delete-project-description" class="issue-delete-description">Type <strong id="delete-project-target"></strong> to confirm. Access ends immediately. Admins can restore the project from Deleted projects for seven days.</p>
+        <div class="issue-delete-description form-stack">
+          <label>Project name
+            <input id="delete-project-name" required autocomplete="off" spellcheck="false">
+          </label>
+          <p id="delete-project-error" class="issue-delete-error" role="alert" hidden></p>
+        </div>
+        <div class="form-actions">
+          <button id="delete-project-cancel" class="button button-quiet" type="button">Cancel</button>
+          <button id="delete-project-confirm" class="button button-primary button-danger" type="submit" disabled>Delete project</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="issue-status-picker" class="issue-status-picker" aria-labelledby="issue-status-picker-heading">
