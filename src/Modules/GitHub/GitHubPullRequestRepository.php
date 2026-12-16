@@ -65,7 +65,7 @@ final class GitHubPullRequestRepository
                                   AND p.github_installation_id = gi.installation_id
              INNER JOIN issues i ON i.workspace_id = p.workspace_id AND i.project_id = p.id
              WHERE gi.installation_id = :installation_id
-               AND p.github_repository_id = :repository_id
+               AND p.github_repository_id = :repository_id AND p.purge_after IS NULL
                AND i.id = :issue_id AND i.deleted_at IS NULL
              LIMIT 1'
         );
@@ -124,7 +124,7 @@ final class GitHubPullRequestRepository
              INNER JOIN projects p ON p.workspace_id = pr.workspace_id AND p.id = pr.project_id
              WHERE pr.github_repository_id = :repository_id AND pr.pull_number = :pull_number
                AND pr.github_installation_id = :installation_id
-               AND p.github_repository_id = pr.github_repository_id
+               AND p.github_repository_id = pr.github_repository_id AND p.purge_after IS NULL
                AND p.github_installation_id = pr.github_installation_id'
         );
         $statement->execute([

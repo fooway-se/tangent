@@ -41,6 +41,8 @@ final class Permissions
         return match ($action) {
             'users.list', 'users.create', 'users.manage_members', 'projects.create', 'projects.update', 'projects.manage_members', 'agents.manage'
                 => $user->role === 'admin',
+            'projects.delete', 'projects.restore'
+                => $user->role === 'admin' && $user->authenticationMethod === 'cookie',
             'workspace.notifications.manage'
                 => $user->role === 'admin',
             'workspaces.create'

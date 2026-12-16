@@ -23,6 +23,17 @@ final class ChatRepository
             ->execute(['workspace_id' => $workspaceId]);
     }
 
+    public function flattenProjectThreads(int $workspaceId, int $projectId): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE messages m
+             INNER JOIN channels c ON c.workspace_id = m.workspace_id AND c.id = m.channel_id
+             SET m.parent_id = NULL
+             WHERE c.workspace_id = :workspace_id AND c.project_id = :project_id AND m.parent_id IS NOT NULL'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
     public function unansweredCustomerConversations(int $workspaceId, string $cutoff): array
     {
         $statement = $this->pdo->prepare(
@@ -32,6 +43,7 @@ final class ChatRepository
                 FROM messages root
                 INNER JOIN channels ON channels.workspace_id = root.workspace_id AND channels.id = root.channel_id
                 INNER JOIN projects ON projects.workspace_id = channels.workspace_id AND projects.id = channels.project_id
+                    AND projects.purge_after IS NULL
                 INNER JOIN users author ON author.workspace_id = root.workspace_id AND author.id = root.author_id
                 WHERE root.workspace_id = :workspace_id AND channels.channel_type = 'project'
                   AND projects.status = 'active' AND root.parent_id IS NULL AND root.is_client_visible = 1
@@ -54,6 +66,7 @@ final class ChatRepository
             INNER JOIN messages roots ON roots.workspace_id = :root_workspace_id AND roots.id = ranked.root_message_id
             INNER JOIN channels ON channels.workspace_id = roots.workspace_id AND channels.id = roots.channel_id
             INNER JOIN projects ON projects.workspace_id = channels.workspace_id AND projects.id = channels.project_id
+                    AND projects.purge_after IS NULL
             WHERE ranked.position = 1 AND ranked.author_role = 'guest' AND ranked.created_at <= :cutoff
               AND projects.status = 'active'
             ORDER BY projects.name, ranked.created_at, ranked.root_message_id"

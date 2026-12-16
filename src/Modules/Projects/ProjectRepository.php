@@ -35,7 +35,7 @@ final class ProjectRepository
                     p.created_by, p.created_at, p.updated_at'
             . $membership . '
              FROM projects p' . $membershipJoin . '
-             WHERE p.workspace_id = :workspace_id
+             WHERE p.workspace_id = :workspace_id AND p.purge_after IS NULL
              ORDER BY p.name, p.id'
         );
         $parameters = ['workspace_id' => $workspaceId];
@@ -60,7 +60,7 @@ final class ProjectRepository
                      LIMIT 1) AS notes_updated_at,
                     created_by, created_at, updated_at
              FROM projects
-             WHERE workspace_id = :workspace_id AND id = :id
+             WHERE workspace_id = :workspace_id AND id = :id AND purge_after IS NULL
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
@@ -89,7 +89,8 @@ final class ProjectRepository
             'SELECT pm.project_id
              FROM project_memberships pm
              INNER JOIN projects p ON p.workspace_id = pm.workspace_id AND p.id = pm.project_id
-             WHERE pm.workspace_id = :workspace_id AND pm.user_id = :user_id AND p.status IN (\'active\', \'paused\')
+             WHERE pm.workspace_id = :workspace_id AND pm.user_id = :user_id AND p.purge_after IS NULL
+               AND p.status IN (\'active\', \'paused\')
              ORDER BY p.name, p.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
@@ -100,7 +101,7 @@ final class ProjectRepository
     {
         $statement = $this->pdo->prepare(
             "SELECT id FROM projects
-             WHERE workspace_id = :workspace_id AND status IN ('active', 'paused')
+             WHERE workspace_id = :workspace_id AND purge_after IS NULL AND status IN ('active', 'paused')
              ORDER BY id FOR UPDATE"
         );
         $statement->execute(['workspace_id' => $workspaceId]);
@@ -121,7 +122,7 @@ final class ProjectRepository
         }
         $statement = $this->pdo->prepare(
             "SELECT id FROM projects
-             WHERE workspace_id = :workspace_id AND status IN ('active', 'paused')
+             WHERE workspace_id = :workspace_id AND purge_after IS NULL AND status IN ('active', 'paused')
                AND id IN (" . implode(', ', $placeholders) . ")
              ORDER BY id FOR UPDATE"
         );
@@ -135,7 +136,7 @@ final class ProjectRepository
             'SELECT p.id, p.name, p.status
              FROM project_memberships pm
              INNER JOIN projects p ON p.workspace_id = pm.workspace_id AND p.id = pm.project_id
-             WHERE pm.workspace_id = :workspace_id AND pm.user_id = :user_id
+             WHERE pm.workspace_id = :workspace_id AND pm.user_id = :user_id AND p.purge_after IS NULL
              ORDER BY p.name, p.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
@@ -153,7 +154,7 @@ final class ProjectRepository
              FROM projects p
              LEFT JOIN project_memberships pm
                ON pm.workspace_id = p.workspace_id AND pm.project_id = p.id AND pm.user_id = :user_id
-             WHERE p.workspace_id = :workspace_id
+             WHERE p.workspace_id = :workspace_id AND p.purge_after IS NULL
              ORDER BY p.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
@@ -224,6 +225,69 @@ final class ProjectRepository
         }
 
         return $this->find($workspaceId, $projectId) ?? [];
+    }
+
+    public function listDeleted(int $workspaceId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT id, name, DATE_FORMAT(purge_after, '%Y-%m-%dT%H:%i:%sZ') AS purge_after
+             FROM projects WHERE workspace_id = :workspace_id AND purge_after > UTC_TIMESTAMP()
+             ORDER BY purge_after, id"
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        return array_map(static fn (array $project): array => [
+            ...$project, 'id' => (int) $project['id'],
+        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function scheduleDeletion(int $workspaceId, int $projectId): string
+    {
+        $this->pdo->prepare(
+            'UPDATE projects SET purge_after = UTC_TIMESTAMP() + INTERVAL 7 DAY, updated_at = updated_at
+             WHERE workspace_id = :workspace_id AND id = :id AND purge_after IS NULL'
+        )->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+        $statement = $this->pdo->prepare(
+            "SELECT DATE_FORMAT(purge_after, '%Y-%m-%dT%H:%i:%sZ')
+             FROM projects WHERE workspace_id = :workspace_id AND id = :id"
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+        return (string) $statement->fetchColumn();
+    }
+
+    public function restoreDeleted(int $workspaceId, int $projectId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE projects SET purge_after = NULL, updated_at = updated_at
+             WHERE workspace_id = :workspace_id AND id = :id AND purge_after > UTC_TIMESTAMP()'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+        return $statement->rowCount() === 1;
+    }
+
+    public function expiredDeletions(): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT workspace_id, id FROM projects WHERE purge_after <= UTC_TIMESTAMP() ORDER BY purge_after, id'
+        );
+        $statement->execute();
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function lockExpiredDeletion(int $workspaceId, int $projectId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id FROM projects WHERE workspace_id = :workspace_id AND id = :id
+             AND purge_after <= UTC_TIMESTAMP() FOR UPDATE'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+        return $statement->fetchColumn() !== false;
+    }
+
+    public function purgeDeleted(int $workspaceId, int $projectId): void
+    {
+        $this->pdo->prepare(
+            'DELETE FROM projects WHERE workspace_id = :workspace_id AND id = :id AND purge_after <= UTC_TIMESTAMP()'
+        )->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
     }
 
     public function update(int $workspaceId, int $projectId, array $project): bool

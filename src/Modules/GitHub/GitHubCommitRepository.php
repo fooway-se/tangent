@@ -36,7 +36,7 @@ final class GitHubCommitRepository
              FROM projects p
              INNER JOIN issues i ON i.workspace_id = p.workspace_id AND i.project_id = p.id
              WHERE p.github_repository_id = :repository_id
-               AND p.github_installation_id = :installation_id
+               AND p.github_installation_id = :installation_id AND p.purge_after IS NULL
                AND i.id = :issue_id AND i.deleted_at IS NULL
              LIMIT 1'
         );

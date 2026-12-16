@@ -10,6 +10,12 @@ use PDO;
 
 final class IssueRepository
 {
+    public function deleteForProject(int $workspaceId, int $projectId): void
+    {
+        $this->pdo->prepare('DELETE FROM issues WHERE workspace_id = :workspace_id AND project_id = :project_id')
+            ->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -21,6 +27,7 @@ final class IssueRepository
                     projects.name AS project_name
              FROM issues
              INNER JOIN projects ON projects.workspace_id = issues.workspace_id AND projects.id = issues.project_id
+                                 AND projects.purge_after IS NULL
              WHERE issues.workspace_id = :workspace_id AND projects.workspace_id = :project_workspace_id
                AND projects.status <> 'archived' AND issues.is_blocked = 1
                AND issues.blocked_at IS NOT NULL AND issues.blocked_at <= :cutoff

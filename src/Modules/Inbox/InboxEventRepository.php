@@ -98,7 +98,7 @@ final class InboxEventRepository
                     e.summary, e.detail, e.project_id, p.name AS project_name, e.issue_id, e.message_id,
                     e.read_at IS NOT NULL AS `read`, e.done_at IS NOT NULL AS done, e.created_at
              FROM inbox_events e
-             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id
+             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id AND p.purge_after IS NULL
              LEFT JOIN users actor ON actor.workspace_id = e.workspace_id AND actor.id = e.actor_id
              WHERE e.workspace_id = :workspace_id AND e.recipient_id = :recipient_id
                AND e.project_id IN (' . $filter . ')
@@ -127,7 +127,7 @@ final class InboxEventRepository
                     e.summary, e.detail, e.project_id, p.name AS project_name, e.issue_id, e.message_id,
                     e.read_at IS NOT NULL AS `read`, e.done_at IS NOT NULL AS done, e.created_at
              FROM inbox_events e
-             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id
+             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id AND p.purge_after IS NULL
              LEFT JOIN users actor ON actor.workspace_id = e.workspace_id AND actor.id = e.actor_id
              WHERE e.workspace_id = :workspace_id AND e.recipient_id = :recipient_id
                AND e.project_id IN (' . $filter . ') AND ' . $tabFilter . $cursorFilter . '
@@ -151,7 +151,7 @@ final class InboxEventRepository
             'SELECT COALESCE(SUM(e.read_at IS NULL AND e.done_at IS NULL), 0) AS unread_count,
                     COALESCE(SUM(e.event_type = \'mention\' AND e.done_at IS NULL), 0) AS mention_count
              FROM inbox_events e
-             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id
+             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id AND p.purge_after IS NULL
              WHERE e.workspace_id = :workspace_id AND e.recipient_id = :recipient_id
                AND e.project_id IN (' . $filter . ')'
         );
@@ -199,7 +199,7 @@ final class InboxEventRepository
                     e.summary, e.detail, e.project_id, p.name AS project_name, e.issue_id, e.message_id,
                     e.read_at IS NOT NULL AS `read`, e.done_at IS NOT NULL AS done, e.created_at
              FROM inbox_events e
-             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id
+             INNER JOIN projects p ON p.workspace_id = e.workspace_id AND p.id = e.project_id AND p.purge_after IS NULL
              LEFT JOIN users actor ON actor.workspace_id = e.workspace_id AND actor.id = e.actor_id
              WHERE e.workspace_id = :workspace_id AND e.recipient_id = :recipient_id AND e.id = :id
                AND e.project_id IN (' . $filter . ')

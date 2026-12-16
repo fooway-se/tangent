@@ -2120,6 +2120,77 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      security:
+        - SessionCookie: []
+      summary: Schedule project deletion (workspace admin only)
+      description: Requires the exact project name. The project is hidden immediately and can be restored for seven days.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: The project is scheduled for deletion.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [project]
+                properties:
+                  project: { $ref: '#/components/schemas/DeletedProject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /projects/deleted:
+    get:
+      security:
+        - SessionCookie: []
+      summary: List recoverable projects in the active workspace (admin only)
+      responses:
+        '200':
+          description: The active workspace's projects still within the recovery window.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projects]
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeletedProject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /projects/{id}/restore:
+    post:
+      security:
+        - SessionCookie: []
+      summary: Restore a project within its recovery window (workspace admin only)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Project restored with its prior status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [project]
+                properties:
+                  project: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /projects/{id}/notes:
     get:
       summary: Read internal project notes
@@ -2609,6 +2680,13 @@ components:
         archived_from_status: { type: string, enum: [active, paused, completed], nullable: true }
         github_repository: { oneOf: [{ $ref: '#/components/schemas/GitHubRepository' }, { type: 'null' }] }
         created_by: { type: integer }
+    DeletedProject:
+      type: object
+      required: [id, name, purge_after]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        purge_after: { type: string, format: date-time }
     GitHubRepository:
       type: object
       required: [id, installation_id, owner, name, full_name, html_url, default_branch]

@@ -41,6 +41,7 @@ use Tangent\Modules\Inbox\InboxRoutes;
 use Tangent\Modules\Inbox\InboxService;
 use Tangent\Modules\Inbox\InboxEventRepository;
 use Tangent\Modules\Inbox\InboxEvents;
+use Tangent\Modules\Projects\ProjectDeletion;
 use Tangent\Modules\Projects\ProjectRepository;
 use Tangent\Modules\Projects\ProjectRoutes;
 use Tangent\Modules\Projects\ProjectService;
@@ -172,7 +173,7 @@ final class Application
             $apiCookiePath,
             $csrfCookiePath,
         ))->register($router);
-        (new ProjectRoutes($projects))->register($router);
+        (new ProjectRoutes($projects, new ProjectDeletion($pdo, $projectRepository)))->register($router);
         (new RoadmapRoutes($roadmapService))->register($router);
         (new ClientViewRoutes($clientView, $chat))->register($router);
         (new MilestoneRoutes($milestones))->register($router);

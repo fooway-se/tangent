@@ -8,6 +8,17 @@ use PDO;
 
 final class IssueDiscussionRepository
 {
+    public function flattenProjectThreads(int $workspaceId, int $projectId): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE issue_discussion_messages d
+             INNER JOIN issues i ON i.workspace_id = d.workspace_id AND i.id = d.issue_id
+             SET d.parent_id = NULL
+             WHERE i.workspace_id = :workspace_id AND i.project_id = :project_id AND d.parent_id IS NOT NULL'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }

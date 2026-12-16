@@ -33,7 +33,7 @@ final class RoadmapRepository
                     SUM(CASE WHEN i.status IN ('todo', 'doing', 'testing')
                          AND (u.id IS NULL OR u.role NOT IN ('admin', 'developer') OR u.is_active <> 1) THEN 1 ELSE 0 END) AS committed_tasks_without_team_assignee
              FROM milestones m
-             INNER JOIN projects p ON p.workspace_id = m.workspace_id AND p.id = m.project_id
+             INNER JOIN projects p ON p.workspace_id = m.workspace_id AND p.id = m.project_id AND p.purge_after IS NULL
              {$membershipJoin}
              LEFT JOIN issues i ON i.workspace_id = m.workspace_id AND i.project_id = m.project_id
                   AND i.milestone_id = m.id AND i.is_ongoing = 0 AND i.deleted_at IS NULL AND i.status <> 'cancelled'

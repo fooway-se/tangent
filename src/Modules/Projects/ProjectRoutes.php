@@ -12,7 +12,10 @@ use Tangent\Core\Router;
 
 final class ProjectRoutes
 {
-    public function __construct(private readonly ProjectService $service)
+    public function __construct(
+        private readonly ProjectService $service,
+        private readonly ProjectDeletion $deletion,
+    )
     {
     }
 
@@ -24,6 +27,22 @@ final class ProjectRoutes
 
         $router->add('POST', '/api/v1/projects', function (Request $request, array $params, AuthenticatedUser $user): Response {
             return Response::json(201, ['project' => $this->service->create($user, $request->body)]);
+        });
+
+        $router->add('GET', '/api/v1/projects/deleted', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, ['projects' => $this->deletion->list($user)], ['cache-control' => 'no-store']);
+        });
+
+        $router->add('DELETE', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, [
+                'project' => $this->deletion->schedule($user, PositiveId::parse($params['id']), $request->body['name'] ?? null),
+            ], ['cache-control' => 'no-store']);
+        });
+
+        $router->add('POST', '/api/v1/projects/{id}/restore', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            $projectId = PositiveId::parse($params['id']);
+            $this->deletion->restore($user, $projectId);
+            return Response::json(200, ['project' => $this->service->get($user, $projectId)['project']], ['cache-control' => 'no-store']);
         });
 
         $router->add('GET', '/api/v1/projects/{id}/members', function (Request $request, array $params, AuthenticatedUser $user): Response {

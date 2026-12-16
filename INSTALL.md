@@ -25,7 +25,7 @@ Use a dedicated database. If setup is interrupted after migrations begin, correc
 
 If an upgrade fails, keep the key in place, check the server error log, and restore the database backup if necessary before retrying.
 
-## Permanent workspace deletion
+## Permanent project and workspace deletion
 
 Schedule the following command hourly through your hosting control panel or cron, using your private application path and supported PHP binary.
 
@@ -33,4 +33,4 @@ Schedule the following command hourly through your hosting control panel or cron
 0 * * * * php /home/account/tangent-backend/bin/purge-deleted-workspaces.php
 ```
 
-Admins have seven days to restore deleted workspaces. The first successful run after that deadline permanently removes their workspace data. Recovery closes at the deadline even if the purge command has not yet run.
+Admins have seven days to restore deleted projects and workspaces. The first successful run after the deadline permanently removes their data. Recovery closes at the deadline even if the command has not yet run. The same command purges expired projects first, so an existing workspace purge schedule also covers project deletion.
