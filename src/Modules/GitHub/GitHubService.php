@@ -17,6 +17,7 @@ use Tangent\Modules\Inbox\InboxEvents;
 use Tangent\Modules\Issues\IssueRepository;
 use Tangent\Modules\Projects\ProjectLifecycle;
 use Tangent\Modules\Projects\ProjectRepository;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class GitHubService
 {
@@ -206,6 +207,22 @@ final class GitHubService
     public function canWorkspaceViewRepository(int $workspaceId, ?array $repository): bool
     {
         return $repository === null || $this->repositoryAllowed($workspaceId, (string) ($repository['full_name'] ?? ''));
+    }
+
+    public function captureForMove(ProjectTransferSnapshot $snapshot, int $destinationId, ?array $repository): bool
+    {
+        $this->pullRequests->captureForMove($snapshot);
+        $this->commits->captureForMove($snapshot);
+        $this->checkRuns->captureForMove($snapshot);
+        foreach (array_merge($snapshot->rows('issue_pull_requests'), $snapshot->rows('issue_commits')) as $record) {
+            if (!$this->repositoryAllowed($destinationId, (string) $record['repository_full_name'])) {
+                throw new ApiException(409, 'project_move_github_scope', 'The destination workspace must allow the repositories in this project’s GitHub history.');
+            }
+        }
+
+        return $repository !== null
+            && $this->repositoryAllowed($destinationId, $repository['full_name'])
+            && $this->installations->isConnectedForWorkspaceForUpdate($destinationId, (int) $repository['installation_id']);
     }
 
     public function listPullRequests(AuthenticatedUser $user, int $issueId): array

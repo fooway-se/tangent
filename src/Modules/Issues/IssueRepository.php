@@ -7,6 +7,7 @@ namespace Tangent\Modules\Issues;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class IssueRepository
 {
@@ -14,6 +15,38 @@ final class IssueRepository
     {
         $this->pdo->prepare('DELETE FROM issues WHERE workspace_id = :workspace_id AND project_id = :project_id')
             ->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('issues', 'SELECT * FROM issues WHERE workspace_id = :workspace_id AND project_id = :project_id',
+            ['created_by', 'assignee_id', 'approved_by'],
+        );
+        $snapshot->capture('issue_status_history',
+            'SELECT h.* FROM issue_status_history h INNER JOIN issues i ON i.workspace_id = h.workspace_id AND i.id = h.issue_id
+             WHERE i.workspace_id = :workspace_id AND i.project_id = :project_id',
+            ['actor_id'], ['agent_id' => 'actor_id'],
+        );
+    }
+
+    public function hasCrossProjectLinks(int $workspaceId, int $projectId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT i.id FROM issues i
+             LEFT JOIN channels c ON c.workspace_id = i.workspace_id AND c.id = i.source_channel_id
+             LEFT JOIN milestones m ON m.workspace_id = i.workspace_id AND m.id = i.milestone_id
+             WHERE i.workspace_id = :workspace_id AND (
+                 (i.project_id = :outgoing_id AND (
+                     (i.source_channel_id IS NOT NULL AND NOT (c.project_id <=> i.project_id))
+                     OR (i.milestone_id IS NOT NULL AND NOT (m.project_id <=> i.project_id))
+                 )) OR (i.project_id <> :incoming_id AND (c.project_id = :channel_project OR m.project_id = :milestone_project))
+             ) LIMIT 1 FOR UPDATE'
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId, 'outgoing_id' => $projectId, 'incoming_id' => $projectId,
+            'channel_project' => $projectId, 'milestone_project' => $projectId,
+        ]);
+        return $statement->fetchColumn() !== false;
     }
 
     public function __construct(private readonly PDO $pdo)

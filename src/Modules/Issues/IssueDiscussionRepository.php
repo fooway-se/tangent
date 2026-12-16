@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tangent\Modules\Issues;
 
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class IssueDiscussionRepository
 {
@@ -17,6 +18,15 @@ final class IssueDiscussionRepository
              WHERE i.workspace_id = :workspace_id AND i.project_id = :project_id AND d.parent_id IS NOT NULL'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('issue_discussion_messages',
+            'SELECT d.* FROM issue_discussion_messages d INNER JOIN issues i ON i.workspace_id = d.workspace_id AND i.id = d.issue_id
+             WHERE i.workspace_id = :workspace_id AND i.project_id = :project_id ORDER BY d.id',
+            ['author_id'], ['author_agent_id' => 'author_id'],
+        );
     }
 
     public function __construct(private readonly PDO $pdo)

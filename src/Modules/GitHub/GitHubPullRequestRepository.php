@@ -5,11 +5,20 @@ declare(strict_types=1);
 namespace Tangent\Modules\GitHub;
 
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 use PDOException;
 use Tangent\Core\ApiException;
 
 final class GitHubPullRequestRepository
 {
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('issue_pull_requests',
+            'SELECT * FROM issue_pull_requests WHERE workspace_id = :workspace_id AND project_id = :project_id',
+            ['linked_by'],
+        );
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }

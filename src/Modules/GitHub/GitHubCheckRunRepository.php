@@ -5,9 +5,19 @@ declare(strict_types=1);
 namespace Tangent\Modules\GitHub;
 
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class GitHubCheckRunRepository
 {
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('issue_pull_request_checks',
+            'SELECT c.* FROM issue_pull_request_checks c
+             INNER JOIN issue_pull_requests p ON p.id = c.pull_request_id
+             WHERE p.workspace_id = :workspace_id AND p.project_id = :project_id',
+        );
+    }
+
     private const MAX_STORED_RUNS_PER_PULL_REQUEST = 50;
     private const MAX_RETURNED_RUNS_PER_PULL_REQUEST = 20;
 

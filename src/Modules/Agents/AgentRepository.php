@@ -18,6 +18,17 @@ final class AgentRepository
             ->execute(['workspace_id' => $workspaceId]);
     }
 
+    public function copyInactiveProjectAuthor(int $sourceId, int $agentId, int $destinationId, int $ownerId): int
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO agent_identities (workspace_id, owner_user_id, name, is_active)
+             SELECT :target_id, :owner_id, name, 0
+             FROM agent_identities WHERE workspace_id = :source_id AND id = :agent_id'
+        );
+        $statement->execute(['target_id' => $destinationId, 'owner_id' => $ownerId, 'source_id' => $sourceId, 'agent_id' => $agentId]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
     public function create(
         int $workspaceId,
         int $ownerUserId,

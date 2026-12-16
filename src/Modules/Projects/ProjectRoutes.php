@@ -15,6 +15,7 @@ final class ProjectRoutes
     public function __construct(
         private readonly ProjectService $service,
         private readonly ProjectDeletion $deletion,
+        private readonly ProjectMove $move,
     )
     {
     }
@@ -43,6 +44,18 @@ final class ProjectRoutes
             $projectId = PositiveId::parse($params['id']);
             $this->deletion->restore($user, $projectId);
             return Response::json(200, ['project' => $this->service->get($user, $projectId)['project']], ['cache-control' => 'no-store']);
+        });
+
+        $router->add('GET', '/api/v1/projects/{id}/move-destinations', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, [
+                'workspaces' => $this->move->destinations($user, PositiveId::parse($params['id'])),
+            ], ['cache-control' => 'no-store']);
+        });
+
+        $router->add('POST', '/api/v1/projects/{id}/move', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, [
+                'project' => $this->move->move($user, PositiveId::parse($params['id']), $request->body['workspace_id'] ?? null),
+            ], ['cache-control' => 'no-store']);
         });
 
         $router->add('GET', '/api/v1/projects/{id}/members', function (Request $request, array $params, AuthenticatedUser $user): Response {

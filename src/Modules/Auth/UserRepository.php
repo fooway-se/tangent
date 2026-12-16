@@ -136,6 +136,32 @@ final class UserRepository
         return $user === false ? null : $user;
     }
 
+    public function projectTransferDirectory(int $sourceId, int $destinationId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT source.id, source.role AS source_role, source.is_active AS source_active,
+                    target.id AS target_id, target.role AS target_role, target.is_active AS target_active
+             FROM users source
+             LEFT JOIN users target ON target.account_id = source.account_id AND target.workspace_id = :target_id
+             WHERE source.workspace_id = :source_id'
+        );
+        $statement->execute(['source_id' => $sourceId, 'target_id' => $destinationId]);
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_column($rows, null, 'id');
+    }
+
+    public function copyInactiveProjectAuthor(int $sourceId, int $userId, int $destinationId): int
+    {
+        $statement = $this->pdo->prepare(
+            "INSERT INTO users (workspace_id, account_id, name, email, role, is_active)
+             SELECT :target_id, u.account_id, u.name, a.email, 'guest', 0
+             FROM users u INNER JOIN user_accounts a ON a.id = u.account_id
+             WHERE u.workspace_id = :source_id AND u.id = :user_id"
+        );
+        $statement->execute(['source_id' => $sourceId, 'target_id' => $destinationId, 'user_id' => $userId]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
     public function copyAdminMembership(int $sourceWorkspaceId, int $sourceUserId, int $targetWorkspaceId, int $accountId): int
     {
         $statement = $this->pdo->prepare(

@@ -42,6 +42,7 @@ use Tangent\Modules\Inbox\InboxService;
 use Tangent\Modules\Inbox\InboxEventRepository;
 use Tangent\Modules\Inbox\InboxEvents;
 use Tangent\Modules\Projects\ProjectDeletion;
+use Tangent\Modules\Projects\ProjectMove;
 use Tangent\Modules\Projects\ProjectRepository;
 use Tangent\Modules\Projects\ProjectRoutes;
 use Tangent\Modules\Projects\ProjectService;
@@ -97,7 +98,8 @@ final class Application
             $mailTransport,
         );
         $inboxEvents = new InboxEvents(new InboxEventRepository($pdo), $projectRepository, $users);
-        $chat = new ChatService(new ChatRepository($pdo), $projectRepository, $inboxEvents, $pdo);
+        $chatRepository = new ChatRepository($pdo);
+        $chat = new ChatService($chatRepository, $projectRepository, $inboxEvents, $pdo);
         $issueRepository = new IssueRepository($pdo);
         $issueDiscussionRepository = new IssueDiscussionRepository($pdo);
         $milestoneRepository = new MilestoneRepository($pdo);
@@ -122,8 +124,9 @@ final class Application
             $mailTransport,
             $config->publicAppUrl,
         );
+        $agentRepository = new AgentRepository($pdo);
         $agents = new AgentsService(
-            new AgentRepository($pdo),
+            $agentRepository,
             $projectRepository,
             $tokens,
             $rateLimiter,
@@ -173,7 +176,12 @@ final class Application
             $apiCookiePath,
             $csrfCookiePath,
         ))->register($router);
-        (new ProjectRoutes($projects, new ProjectDeletion($pdo, $projectRepository)))->register($router);
+        (new ProjectRoutes(
+            $projects,
+            new ProjectDeletion($pdo, $projectRepository),
+            new ProjectMove($pdo, $projectRepository, $workspaceRepository, $users, $chatRepository,
+                $issueRepository, $issueDiscussionRepository, $agentRepository, $github, $realtimeFeed),
+        ))->register($router);
         (new RoadmapRoutes($roadmapService))->register($router);
         (new ClientViewRoutes($clientView, $chat))->register($router);
         (new MilestoneRoutes($milestones))->register($router);

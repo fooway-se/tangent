@@ -43,6 +43,9 @@ final class Permissions
                 => $user->role === 'admin',
             'projects.delete', 'projects.restore'
                 => $user->role === 'admin' && $user->authenticationMethod === 'cookie',
+            'projects.move'
+                => $user->role === 'admin' && $user->authenticationMethod === 'cookie'
+                    && ($resource['role'] ?? null) === 'admin',
             'workspace.notifications.manage'
                 => $user->role === 'admin',
             'workspaces.create'

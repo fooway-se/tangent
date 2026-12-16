@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tangent\Modules\Chat;
 
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class ChatRepository
 {
@@ -32,6 +33,31 @@ final class ChatRepository
              WHERE c.workspace_id = :workspace_id AND c.project_id = :project_id AND m.parent_id IS NOT NULL'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+    }
+
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('channels', 'SELECT * FROM channels WHERE workspace_id = :workspace_id AND project_id = :project_id');
+        $snapshot->capture('messages',
+            'SELECT m.* FROM messages m
+             INNER JOIN channels c ON c.workspace_id = m.workspace_id AND c.id = m.channel_id
+             WHERE c.workspace_id = :workspace_id AND c.project_id = :project_id ORDER BY m.id',
+            ['author_id'],
+        );
+    }
+
+    public function rebaseMovedMessages(ProjectTransferSnapshot $snapshot, int $workspaceId): void
+    {
+        $messages = $snapshot->rows('messages');
+        if ($messages === []) return;
+        $order = array_column($messages, 'feed_cursor', 'id');
+        asort($order, SORT_NUMERIC);
+        $cursor = $this->nextEventCursor($workspaceId, count($messages)) - count($messages);
+        foreach ($order as &$sequence) $sequence = ++$cursor;
+        unset($sequence);
+        foreach ($messages as &$message) $message['feed_cursor'] = $order[$message['id']];
+        unset($message);
+        $snapshot->replaceRows('messages', $messages);
     }
 
     public function unansweredCustomerConversations(int $workspaceId, string $cutoff): array
@@ -393,7 +419,7 @@ final class ChatRepository
         return (int) $statement->fetchColumn();
     }
 
-    public function nextEventCursor(int $workspaceId): int
+    public function nextEventCursor(int $workspaceId, int $count = 1): int
     {
         if (!$this->pdo->inTransaction()) {
             throw new \LogicException('A chat event cursor must be allocated in the message transaction.');
@@ -409,7 +435,7 @@ final class ChatRepository
             'SELECT last_cursor FROM chat_event_sequences WHERE workspace_id = :workspace_id FOR UPDATE'
         );
         $lock->execute(['workspace_id' => $workspaceId]);
-        $cursor = (int) $lock->fetchColumn() + 1;
+        $cursor = (int) $lock->fetchColumn() + $count;
 
         $update = $this->pdo->prepare(
             'UPDATE chat_event_sequences SET last_cursor = :last_cursor WHERE workspace_id = :workspace_id'

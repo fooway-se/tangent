@@ -17,6 +17,28 @@ final class ProjectRepository
         return $statement->fetchColumn() !== false;
     }
 
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('projects', 'SELECT * FROM projects WHERE workspace_id = :workspace_id AND id = :project_id', ['created_by']);
+        $snapshot->capture('project_memberships', 'SELECT * FROM project_memberships WHERE workspace_id = :workspace_id AND project_id = :project_id');
+        $snapshot->capture('milestones', 'SELECT * FROM milestones WHERE workspace_id = :workspace_id AND project_id = :project_id');
+        $snapshot->capture('project_notes', 'SELECT * FROM project_notes WHERE workspace_id = :workspace_id AND project_id = :project_id', ['updated_by']);
+        $snapshot->capture('project_issue_revisions', 'SELECT * FROM project_issue_revisions WHERE workspace_id = :workspace_id AND project_id = :project_id');
+    }
+
+    public function hasSlug(int $workspaceId, string $slug): bool
+    {
+        $statement = $this->pdo->prepare('SELECT id FROM projects WHERE workspace_id = :workspace_id AND slug = :slug FOR UPDATE');
+        $statement->execute(['workspace_id' => $workspaceId, 'slug' => $slug]);
+        return $statement->fetchColumn() !== false;
+    }
+
+    public function removeMovedProject(int $workspaceId, int $projectId): void
+    {
+        $this->pdo->prepare('DELETE FROM projects WHERE workspace_id = :workspace_id AND id = :id')
+            ->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }

@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace Tangent\Modules\GitHub;
 
 use PDO;
+use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 final class GitHubCommitRepository
 {
+    public function captureForMove(ProjectTransferSnapshot $snapshot): void
+    {
+        $snapshot->capture('issue_commits', 'SELECT * FROM issue_commits WHERE workspace_id = :workspace_id AND project_id = :project_id');
+    }
+
     public function __construct(private readonly PDO $pdo)
     {
     }
