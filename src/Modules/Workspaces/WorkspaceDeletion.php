@@ -17,6 +17,7 @@ use Tangent\Modules\Auth\TokenRepository;
 use Tangent\Modules\Auth\UserRepository;
 use Tangent\Modules\Chat\ChatRepository;
 use Tangent\Modules\GitHub\GitHubInstallationRepository;
+use Tangent\Modules\Projects\ProjectMove;
 use Tangent\Modules\Projects\ProjectRepository;
 
 final class WorkspaceDeletion
@@ -28,13 +29,18 @@ final class WorkspaceDeletion
     ) {
     }
 
-    public function schedule(AuthenticatedUser $user, int $workspaceId, mixed $name): array
-    {
+    public function schedule(
+        AuthenticatedUser $user,
+        int $workspaceId,
+        mixed $name,
+        ProjectMove $projectMove,
+        mixed $destinationId = null,
+    ): array {
         if (!Permissions::can($user, 'workspaces.delete', ['workspace_id' => $workspaceId])) {
             throw new ApiException(403, 'forbidden', 'Only a workspace admin can delete the active workspace from a browser session.');
         }
 
-        return $this->transaction(function () use ($user, $workspaceId, $name): array {
+        return $this->transaction(function () use ($user, $workspaceId, $name, $projectMove, $destinationId): array {
             $lockedWorkspaces = $this->workspaces->lockDeletionWorkspaces($user->accountId, $workspaceId);
             $state = $lockedWorkspaces[$workspaceId];
             $workspace = $this->workspaces->findForAccount($workspaceId, $user->accountId, forUpdate: true);
@@ -46,6 +52,16 @@ final class WorkspaceDeletion
             }
             if ($name !== $state['name']) {
                 throw new ApiException(422, 'validation_failed', 'Type the workspace name exactly to confirm deletion.');
+            }
+            if ($destinationId !== null) {
+                if (!is_int($destinationId) || $destinationId < 1 || $destinationId === $workspaceId) {
+                    throw new ApiException(422, 'validation_failed', 'Choose a different destination workspace.');
+                }
+                // The destination must be among the workspace rows already locked in ID order.
+                if (!isset($lockedWorkspaces[$destinationId])) {
+                    throw new ApiException(403, 'forbidden', 'Moving projects requires an active admin membership in both workspaces.');
+                }
+                $projectMove->moveAll($user, $destinationId, requireEmptySource: true);
             }
             if ($this->projects->hasAnyForUpdate($workspaceId)) {
                 throw new ApiException(409, 'workspace_has_projects', 'Workspaces that contain projects cannot be deleted. Archived projects count.');
@@ -126,12 +142,17 @@ final class WorkspaceDeletion
     {
         $ownsTransaction = !$this->pdo->inTransaction();
         if ($ownsTransaction) $this->pdo->beginTransaction();
+        else $this->pdo->exec('SAVEPOINT workspace_deletion');
         try {
             $result = $work();
             if ($ownsTransaction) $this->pdo->commit();
+            else $this->pdo->exec('RELEASE SAVEPOINT workspace_deletion');
             return $result;
         } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                if ($ownsTransaction) $this->pdo->rollBack();
+                else $this->pdo->exec('ROLLBACK TO SAVEPOINT workspace_deletion');
+            }
             throw $exception;
         }
     }

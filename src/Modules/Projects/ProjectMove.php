@@ -53,10 +53,17 @@ final class ProjectMove
         ];
     }
 
-    public function moveAll(AuthenticatedUser $user, mixed $destinationId): array
+    public function moveAll(AuthenticatedUser $user, mixed $destinationId, bool $requireEmptySource = false): array
     {
-        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId): array {
+        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId) use ($requireEmptySource): array {
             $inventory = $this->projects->moveInventory($sourceId, forUpdate: true);
+            if ($requireEmptySource && $inventory['pending_deletion_count'] > 0) {
+                throw new ApiException(
+                    409,
+                    'project_move_pending_deletion',
+                    'Projects pending deletion still block workspace deletion. Restore them or wait for permanent cleanup.',
+                );
+            }
             foreach ($inventory['movable'] as $project) {
                 try {
                     $this->transfer($sourceId, $targetId, $this->findProject($sourceId, $project['id'], forUpdate: true));

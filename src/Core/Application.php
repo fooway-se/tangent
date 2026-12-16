@@ -154,6 +154,8 @@ final class Application
             $realtimeFeed,
         );
         $projects = new ProjectService($projectRepository, $users, $pdo, $chat, $issues, $workspaceRepository, $github);
+        $projectMove = new ProjectMove($pdo, $projectRepository, $workspaceRepository, $users, $chatRepository,
+            $issueRepository, $issueDiscussionRepository, $agentRepository, $github, $realtimeFeed);
         $inbox = new InboxService($issueRepository, $projects);
         $clientView = new ClientViewService($projectRepository, $milestoneRepository, $issueRepository, $chat);
         $milestones = new MilestoneService($milestoneRepository, $issueRepository, $projectRepository, $pdo);
@@ -171,6 +173,7 @@ final class Application
         (new WorkspaceRoutes(
             $workspaces,
             new WorkspaceDeletion($pdo, $workspaceRepository, $projectRepository),
+            $projectMove,
             $config->cookieSecure,
             $config->sessionLifetimeSeconds,
             $apiCookiePath,
@@ -179,8 +182,7 @@ final class Application
         (new ProjectRoutes(
             $projects,
             new ProjectDeletion($pdo, $projectRepository),
-            new ProjectMove($pdo, $projectRepository, $workspaceRepository, $users, $chatRepository,
-                $issueRepository, $issueDiscussionRepository, $agentRepository, $github, $realtimeFeed),
+            $projectMove,
         ))->register($router);
         (new RoadmapRoutes($roadmapService))->register($router);
         (new ClientViewRoutes($clientView, $chat))->register($router);

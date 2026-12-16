@@ -496,7 +496,7 @@ paths:
       security:
         - SessionCookie: []
       summary: Schedule deletion of the active workspace (admin only)
-      description: Requires the exact current workspace name and an active admin membership in another workspace that has no scheduled deletion. Access is suspended immediately. Any project, including an archived project, blocks deletion.
+      description: Requires the exact current workspace name and an active admin membership in another workspace that has no scheduled deletion. When destination_workspace_id is supplied, all projects move to that workspace and deletion is scheduled in the same transaction. The caller must be an active admin in the destination. Projects pending deletion block the combined action. Restoring the source workspace leaves moved projects in the destination.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CsrfToken'
@@ -509,6 +509,7 @@ paths:
               required: [name]
               properties:
                 name: { type: string }
+                destination_workspace_id: { type: integer, minimum: 1, description: Move all projects to this workspace before scheduling deletion. }
       responses:
         '200':
           description: The workspace is scheduled for deletion after seven days.

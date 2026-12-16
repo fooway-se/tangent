@@ -9,12 +9,14 @@ use Tangent\Core\PositiveId;
 use Tangent\Core\Request;
 use Tangent\Core\Response;
 use Tangent\Core\Router;
+use Tangent\Modules\Projects\ProjectMove;
 
 final class WorkspaceRoutes
 {
     public function __construct(
         private readonly WorkspaceService $service,
         private readonly WorkspaceDeletion $deletion,
+        private readonly ProjectMove $projectMove,
         private readonly bool $cookieSecure,
         private readonly int $sessionLifetimeSeconds,
         private readonly string $apiCookiePath = '/api/v1',
@@ -44,7 +46,13 @@ final class WorkspaceRoutes
         $router->add('DELETE', '/api/v1/workspaces/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
             $workspaceId = PositiveId::parse($params['id']);
             return Response::json(200, [
-                'workspace' => $this->deletion->schedule($user, $workspaceId, $request->body['name'] ?? null),
+                'workspace' => $this->deletion->schedule(
+                    $user,
+                    $workspaceId,
+                    $request->body['name'] ?? null,
+                    $this->projectMove,
+                    $request->body['destination_workspace_id'] ?? null,
+                ),
             ], ['cache-control' => 'no-store']);
         });
 
