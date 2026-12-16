@@ -63,6 +63,8 @@ Project states include **Active**, **Paused**, **Completed**, and **Archived**. 
 
 To delete a project, open **Edit project → Delete project** and type the project name exactly. Access ends immediately. Workspace admins can restore the project and its previous state from **Projects → Deleted projects** for seven days. A deleted project still blocks workspace deletion until permanent cleanup runs.
 
+To move a project, open **Edit project → Move project** and select a workspace you also administer. The project keeps its ID, issues, milestones, notes, and conversations. Destination admins gain access. Project access and assignments carry over for active members with matching roles. Recreate any invitations or agent grants in the destination. GitHub tracking carries over if the destination allows the repository and has the same installation connected.
+
 > **Keep project context in the project:** Use project Notes for durable decisions, setup steps, and links. Use chat for conversation and issue discussion for work attached to a specific issue.
 
 ## 3. Project chat and the Lounge
