@@ -28,7 +28,7 @@ import { initCommandPaletteUi } from './command-palette-ui-5440f11b3881.js';
 import { buildPaletteCommands } from './command-palette-commands-1256322b4657.js';
 import { initWorkspacePickerUi } from './workspace-picker-ui-263faa637db8.js';
 import { initIssueBoardUi } from './issue-board-ui-68ce583d29d7.js';
-import { initIssueBoardView } from './issue-board-view-929e915206fe.js';
+import { initIssueBoardView } from './issue-board-view-dae78862d8e9.js';
 import { initIssueBulkUi } from './issue-bulk-ui-6576fb4f32ad.js';
 import { initIssueBulkActions } from './issue-bulk-actions-3887151afeb0.js';
 import { moveFocusByPage, moveFocusToBoundary, moveFocusWithin, visibleRowsInViewport } from './list-keyboard-ui-11874f8c2290.js';
@@ -422,6 +422,7 @@ const issueBoardView = initIssueBoardView({
     order: () => issueOrder.value,
     grouping: () => issueGrouping.value,
     filter: () => issueFilter.value,
+    isMobile: () => window.matchMedia('(max-width: 760px)').matches,
     isLoading: () => issueLoadingProjectId === activeProject?.id && !issuesView.hidden,
     hasLoadError: () => issueLoadFailedProjectId === activeProject?.id,
     issueAssigneeLabel,

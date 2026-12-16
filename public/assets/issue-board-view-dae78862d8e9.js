@@ -134,11 +134,13 @@ export function initIssueBoardView(options) {
             renderMilestoneIssueBoard(visible);
             return;
         }
+        const isMobile = options.isMobile();
         options.issueBoardUi.render(groupIssues(visible).map((group) => ({
             key: `status:${group.status}`,
             name: group.status,
             className: 'issue-group',
             issues: group.issues,
+            openByDefault: !isMobile && group.status !== 'backlog' && group.status !== 'done' && group.status !== 'cancelled',
         })));
     }
     return { render };

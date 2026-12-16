@@ -422,6 +422,7 @@ const issueBoardView = initIssueBoardView({
     order: () => issueOrder.value,
     grouping: () => issueGrouping.value,
     filter: () => issueFilter.value,
+    isMobile: () => window.matchMedia('(max-width: 760px)').matches,
     isLoading: () => issueLoadingProjectId === activeProject?.id && !issuesView.hidden,
     hasLoadError: () => issueLoadFailedProjectId === activeProject?.id,
     issueAssigneeLabel,

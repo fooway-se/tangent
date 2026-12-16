@@ -44,6 +44,7 @@ function createHarness({
   grouping = 'status',
   filter = '',
   loading = false,
+  isMobile = false,
 } = {}) {
   const selectedBulkAssignIssueIds = new Set();
   const selectedBulkMoveIssueIds = new Set();
@@ -68,6 +69,7 @@ function createHarness({
     order: () => order,
     grouping: () => grouping,
     filter: () => filter,
+    isMobile: () => isMobile,
     isLoading: () => loading,
     issueAssigneeLabel: (id) => id === null ? 'Unassigned' : `Member ${id}`,
     issueProgress,
@@ -119,6 +121,33 @@ test('issue board view renders progress, counts, filtered visibility, and status
   assert.equal(harness.issueProgress.value, 1);
   assert.equal(harness.issueProgressLabel.textContent, '1 of 2 planned issues done · 1 ongoing');
   assert.equal(harness.deletedIssueCount.textContent, '1');
+});
+
+const issuesByStatus = ['backlog', 'todo', 'doing', 'testing', 'done', 'cancelled']
+  .map((status, index) => makeIssue({ id: index + 1, status }));
+
+test('all issue status groups start collapsed in the mobile view', () => {
+  const harness = createHarness({ issues: issuesByStatus, isMobile: true });
+  harness.ui.render();
+
+  assert.equal(harness.groups.length, issuesByStatus.length);
+  for (const group of harness.groups) {
+    assert.equal(group.openByDefault, false, group.key);
+  }
+});
+
+test('Backlog, Done, and Cancelled start collapsed in the desktop issue list', () => {
+  const harness = createHarness({ issues: issuesByStatus });
+  harness.ui.render();
+
+  assert.deepEqual(Object.fromEntries(harness.groups.map((group) => [group.key, group.openByDefault])), {
+    'status:backlog': false,
+    'status:todo': true,
+    'status:doing': true,
+    'status:testing': true,
+    'status:done': false,
+    'status:cancelled': false,
+  });
 });
 
 test('board filters update visible assignment ids and prune selections outside the filter', () => {

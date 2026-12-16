@@ -19,6 +19,7 @@ export interface IssueBoardViewOptions {
   order: () => IssueSortOrder;
   grouping: () => IssueGrouping;
   filter: () => string;
+  isMobile: () => boolean;
   isLoading?: () => boolean;
   hasLoadError?: () => boolean;
   issueAssigneeLabel: (assigneeId: number | null) => string;
@@ -170,11 +171,13 @@ export function initIssueBoardView(options: IssueBoardViewOptions): { render: ()
       renderMilestoneIssueBoard(visible);
       return;
     }
+    const isMobile = options.isMobile();
     options.issueBoardUi.render(groupIssues(visible).map((group) => ({
       key: `status:${group.status}`,
       name: group.status,
       className: 'issue-group',
       issues: group.issues,
+      openByDefault: !isMobile && group.status !== 'backlog' && group.status !== 'done' && group.status !== 'cancelled',
     })));
   }
 

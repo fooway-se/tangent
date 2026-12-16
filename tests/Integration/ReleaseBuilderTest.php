@@ -23,7 +23,7 @@ final class ReleaseBuilderTest extends TestCase
         mkdir($temporaryRoot, 0700, true);
         $paths = [
             'bootstrap.php', 'LICENSE', 'INSTALL.md', 'tsconfig.json',
-            'bin/migrate.php', 'bin/build-release.php',
+            'bin/migrate.php', 'bin/email-notification-summaries.php', 'bin/build-release.php',
             'migrations', 'resources', 'src', 'public', 'frontend/src',
             'docs/GITHUB.md', 'docs/ISSUES.md', 'docs/USER_MANUAL.md', 'docs/openapi.yaml',
         ];
