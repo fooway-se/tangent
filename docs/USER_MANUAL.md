@@ -119,12 +119,13 @@ Fix upload timeout type:bug priority:urgent due:2026-12-02 @Mira milestone:"Beta
 | Cancelled | The work is no longer needed. |
 
 Open the status picker from an issue row or issue details to change status. Statuses are changed through the picker, not by dragging issues.
+Cancelled issues remain on the board and can be reopened by choosing another status.
 
 ### Find and organize issues
 
 - Filter by title, identifier, description, priority, due date, type, or assignee.
 - Group by **Status** for a workflow view, or by **Milestone** to see planned delivery groups. Choose an order such as Updated, Priority, or Next up.
-- Choose **Current work** or **History**. Archived milestone work is kept in History. Deleted issues appear in a separate list and can be restored.
+- Choose **Current work** or **History**. Archived milestone work is kept in History. Delete issue permanently removes it, along with its discussion, status history, and notifications.
 - A share icon below an issue's status marker means it is shared with guests. To share or unshare several issues, choose **Select issues**, select up to 500 issues, and choose **Share** or **Unshare** in **Guest access**.
 - For unassigned issues, use **Select issues** in **No milestone**, select several issues, choose an active milestone, and select **Move selected**. Up to 500 issues can be moved together.
 

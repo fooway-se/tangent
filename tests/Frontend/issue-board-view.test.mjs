@@ -38,7 +38,6 @@ function makeIssue(overrides = {}) {
 function createHarness({
   issues = [],
   milestones = [],
-  deletedIssues = [],
   scope = 'active',
   order = 'updated',
   grouping = 'status',
@@ -52,19 +51,15 @@ function createHarness({
     visibleBulkAssignIssueIds: new Set(),
     groups: [],
     bulkAssignSyncs: 0,
-    deletedSyncs: 0,
     clearBulkMoveCalls: 0,
   };
   const issueProgress = element();
   const issueProgressLabel = element();
   const issueCountSummary = element();
   const emptyIssues = element();
-  const deletedIssueCount = element();
-  const deletedIssuesDetails = element();
   const ui = initIssueBoardView({
     issues: () => issues,
     milestones: () => milestones,
-    deletedIssues: () => deletedIssues,
     scope: () => scope,
     order: () => order,
     grouping: () => grouping,
@@ -76,14 +71,11 @@ function createHarness({
     issueProgressLabel,
     issueCountSummary,
     emptyIssues,
-    deletedIssueCount,
-    deletedIssuesDetails,
     getSelectedBulkMoveIssueIds: () => selectedBulkMoveIssueIds,
     getSelectedBulkAssignIssueIds: () => selectedBulkAssignIssueIds,
     setVisibleBulkAssignIssueIds: (ids) => { output.visibleBulkAssignIssueIds = ids; },
     clearBulkMoveSelection: () => { output.clearBulkMoveCalls += 1; selectedBulkMoveIssueIds.clear(); },
     syncBulkAssignControls: () => { output.bulkAssignSyncs += 1; },
-    reconcileDeletedIssueRows: () => { output.deletedSyncs += 1; },
     issueBoardUi: { render: (groups) => { output.groups = groups; } },
     setTextContentIfChanged: (target, value) => { target.textContent = value; },
   });
@@ -92,7 +84,6 @@ function createHarness({
   output.issueProgressLabel = issueProgressLabel;
   output.issueCountSummary = issueCountSummary;
   output.emptyIssues = emptyIssues;
-  output.deletedIssueCount = deletedIssueCount;
   output.selectedBulkMoveIssueIds = selectedBulkMoveIssueIds;
   output.selectedBulkAssignIssueIds = selectedBulkAssignIssueIds;
   return output;
@@ -104,14 +95,13 @@ test('issue board view renders progress, counts, filtered visibility, and status
     makeIssue({ id: 2, title: 'Ongoing support', status: 'todo', milestone_id: null, is_ongoing: true, assignee_id: null }),
     makeIssue({ id: 3, title: 'Release notes', status: 'done', milestone_id: null, assignee_id: null }),
   ];
-  const harness = createHarness({ issues, deletedIssues: [makeIssue({ id: 9 })] });
+  const harness = createHarness({ issues });
   harness.selectedBulkAssignIssueIds.add(1);
 
   harness.ui.render();
 
   assert.equal(harness.visibleBulkAssignIssueIds.size, 3);
   assert.equal(harness.bulkAssignSyncs, 1);
-  assert.equal(harness.deletedSyncs, 1);
   assert.equal(harness.groups.length, 3);
   assert.deepEqual(harness.groups.map((group) => group.key), ['status:doing', 'status:todo', 'status:done']);
   assert.equal(harness.groups[0].issues[0].assignee_name, 'Member 4');
@@ -120,7 +110,6 @@ test('issue board view renders progress, counts, filtered visibility, and status
   assert.equal(harness.issueProgress.max, 2);
   assert.equal(harness.issueProgress.value, 1);
   assert.equal(harness.issueProgressLabel.textContent, '1 of 2 planned issues done · 1 ongoing');
-  assert.equal(harness.deletedIssueCount.textContent, '1');
 });
 
 const issuesByStatus = ['backlog', 'todo', 'doing', 'testing', 'done', 'cancelled']

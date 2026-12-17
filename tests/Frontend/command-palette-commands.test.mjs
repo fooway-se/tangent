@@ -9,7 +9,7 @@ const actions = Object.fromEntries([
   'toggleProjectChat',
   'goToProjectMembers', 'goToProjectNotes', 'beginCreateIssue', 'editSelectedIssue',
   'focusSelectedIssueStatus', 'deleteIssue', 'createIssueFromSelectedChatMessage',
-  'showDeletedIssues', 'switchTheme', 'signOut',
+  'switchTheme', 'signOut',
 ].map((name) => [name, (...args) => calls.push([name, ...args])]));
 const calls = [];
 
@@ -26,7 +26,6 @@ function baseOptions(overrides = {}) {
     hasSelectedIssueInVisibleView: false,
     selectedIssueInVisibleView: null,
     hasLatestChatIssue: false,
-    deletedProjectIssues: [],
     currentThemeLabel: 'Light',
     nextThemeLabel: 'Dark',
     issueStatusLabel: (status) => status,
@@ -42,7 +41,6 @@ test('palette command builder hides authenticated commands when signed out', () 
 test('palette command builder applies role, workspace, and project context', () => {
   const project = { id: 7, name: 'Tangent', status: 'active' };
   const selectedIssue = { id: 42, title: 'Ship it', status: 'doing' };
-  const deletedIssue = { id: 9, title: 'Old work', status: 'done' };
   const commands = buildPaletteCommands(baseOptions({
     activeWorkspaces: [
       { id: 1, name: 'Current', role: 'admin' },
@@ -54,7 +52,6 @@ test('palette command builder applies role, workspace, and project context', () 
     hasSelectedIssueInVisibleView: true,
     selectedIssueInVisibleView: selectedIssue,
     hasLatestChatIssue: true,
-    deletedProjectIssues: [deletedIssue],
   }));
   const labels = commands.map(({ label }) => label);
   const command = (label) => commands.find((item) => item.label === label);
@@ -71,19 +68,17 @@ test('palette command builder applies role, workspace, and project context', () 
   assert.ok(labels.includes('Delete issue'));
   assert.ok(labels.includes('Create issue from selected chat message'));
   assert.ok(labels.includes('Hide project chat'));
-  assert.ok(labels.includes('Restore issue: Old work'));
-  assert.match(command('Delete issue').detail, /Ship it.*doing/);
+  assert.ok(!labels.some((label) => label.startsWith('Restore issue:')));
+  assert.match(command('Delete issue').detail, /permanently.*Ship it.*doing/i);
   assert.match(command('Switch theme').detail, /Now Light; next Dark/);
 
   calls.length = 0;
   command('Switch to Studio').run();
   command('Delete issue').run();
-  command('Restore issue: Old work').run();
   command('Hide project chat').run();
   assert.deepEqual(calls, [
     ['switchWorkspace', 2],
     ['deleteIssue', selectedIssue],
-    ['showDeletedIssues', deletedIssue.id],
     ['toggleProjectChat'],
   ]);
 });

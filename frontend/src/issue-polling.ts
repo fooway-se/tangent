@@ -4,49 +4,6 @@ export interface IssueCollectionDiff {
   removed: number[];
 }
 
-export interface ConditionalIssueDiffs {
-  active: IssueCollectionDiff | null;
-  deleted: IssueCollectionDiff | null;
-}
-
-export interface IssueCollections<T> {
-  active: T;
-  deleted: T | null;
-}
-
-export async function loadIssueCollections<T>(
-  loadActive: () => Promise<T>,
-  loadDeleted: () => Promise<T>,
-  includeDeleted: boolean,
-): Promise<IssueCollections<T>> {
-  const [active, deleted] = await Promise.all([
-    loadActive(),
-    includeDeleted ? loadDeleted() : Promise.resolve(null),
-  ]);
-  return { active, deleted };
-}
-
-export function refreshDeletedIssuesOnOpen(
-  isOpen: boolean,
-  projectId: number | null,
-  loadDeleted: (projectId: number) => Promise<void>,
-): Promise<void> {
-  if (!isOpen || projectId === null) return Promise.resolve();
-  return loadDeleted(projectId);
-}
-
-export function diffConditionalIssueCollections<T extends { id: number }>(
-  previousActive: readonly T[],
-  nextActive: readonly T[] | null,
-  previousDeleted: readonly T[],
-  nextDeleted: readonly T[] | null,
-): ConditionalIssueDiffs {
-  return {
-    active: nextActive === null ? null : diffIssueCollections(previousActive, nextActive),
-    deleted: nextDeleted === null ? null : diffIssueCollections(previousDeleted, nextDeleted),
-  };
-}
-
 export interface IssueUpdateDeferralState {
   issueEditorOpen?: boolean;
   quickAddActive?: boolean;

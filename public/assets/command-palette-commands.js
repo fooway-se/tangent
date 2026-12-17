@@ -152,8 +152,8 @@ export function buildPaletteCommands(context) {
             }, {
                 label: 'Delete issue',
                 detail: issue === null
-                    ? 'Move the selected issue to Deleted issues; it can be restored later'
-                    : `Move “${issue.title}” (${context.issueStatusLabel(issue.status)}) to Deleted issues; it can be restored later`,
+                    ? 'Permanently delete the selected issue'
+                    : `Permanently delete “${issue.title}” (${context.issueStatusLabel(issue.status)})`,
                 shortcut: '',
                 run: () => actions.deleteIssue(issue),
             });
@@ -165,22 +165,6 @@ export function buildPaletteCommands(context) {
                 shortcut: 'i',
                 run: actions.createIssueFromSelectedChatMessage,
             });
-        }
-        if (context.deletedProjectIssues.length > 0) {
-            commands.push({
-                label: 'Show deleted issues',
-                detail: `Jump to ${context.deletedProjectIssues.length} deleted issue${context.deletedProjectIssues.length === 1 ? '' : 's'} in ${context.activeProject.name}`,
-                shortcut: '',
-                run: () => actions.showDeletedIssues(),
-            });
-            for (const issue of context.deletedProjectIssues) {
-                commands.push({
-                    label: `Restore issue: ${issue.title}`,
-                    detail: `Restore it with its previous status (${context.issueStatusLabel(issue.status)})`,
-                    shortcut: '',
-                    run: () => actions.showDeletedIssues(issue.id),
-                });
-            }
         }
     }
     commands.push({

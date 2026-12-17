@@ -25,7 +25,7 @@ export function initIssueDeleteUi(options) {
         if (issue === null)
             return;
         targetIssue = issue;
-        issueDeleteDescription.textContent = `“${issue.title}” is currently ${options.statusLabel(issue.status)}. It will be moved to Deleted issues, where you can restore it later.`;
+        issueDeleteDescription.textContent = `“${issue.title}” is currently ${options.statusLabel(issue.status)}. It will be deleted permanently.`;
         issueDeleteError.textContent = '';
         issueDeleteError.hidden = true;
         issueDeleteConfirmation.showModal();
@@ -50,7 +50,7 @@ export function initIssueDeleteUi(options) {
             if (options.getProjectId() !== projectId)
                 return;
             if (await options.onDeleted(issue, projectId)) {
-                options.report('Issue moved to Deleted issues. You can restore it from the issue list.');
+                options.report('Issue deleted permanently.');
             }
         }
         catch (error) {
@@ -67,20 +67,6 @@ export function initIssueDeleteUi(options) {
             issueDeleteConfirm.disabled = false;
         }
     }
-    async function restore(issue, restoreButton) {
-        restoreButton.disabled = true;
-        try {
-            await request(`/issues/${issue.id}/restore`, { method: 'POST' });
-            await options.onRestored(issue);
-            options.report('Issue restored.');
-        }
-        catch (error) {
-            options.report(error instanceof Error ? error.message : 'Could not restore the issue.', true);
-        }
-        finally {
-            restoreButton.disabled = false;
-        }
-    }
     issueDeleteCancel.addEventListener('click', close, { signal: listeners.signal });
     issueDeleteConfirm.addEventListener('click', () => void confirmDelete(), { signal: listeners.signal });
     issueDeleteConfirmation.addEventListener('close', clearDialogState, { signal: listeners.signal });
@@ -88,7 +74,6 @@ export function initIssueDeleteUi(options) {
         isOpen: () => issueDeleteConfirmation.open,
         open,
         close,
-        restore,
         dispose: () => listeners.abort(),
     };
 }

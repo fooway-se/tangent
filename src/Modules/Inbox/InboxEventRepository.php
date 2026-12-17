@@ -89,6 +89,14 @@ final class InboxEventRepository
         $statement->execute($parameters);
     }
 
+    public function removeForIssue(int $workspaceId, int $issueId): void
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM inbox_events WHERE workspace_id = :workspace_id AND issue_id = :issue_id'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
+    }
+
     public function listForUser(int $workspaceId, int $userId, array $projectIds): array
     {
         if ($projectIds === []) return [];

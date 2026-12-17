@@ -45,21 +45,15 @@ final class IssuesService
         );
     }
 
-    public function listRevision(AuthenticatedUser $user, int $projectId, bool $deleted = false): int
+    public function listRevision(AuthenticatedUser $user, int $projectId): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.read');
-        return $this->issues->projectListRevision($user->workspaceId, $projectId, $deleted);
+        return $this->issues->projectListRevision($user->workspaceId, $projectId);
     }
 
     public function bumpTaskCollectionRevision(int $workspaceId, int $projectId): void
     {
         $this->issues->bumpTaskCollectionRevision($workspaceId, $projectId);
-    }
-
-    public function listDeleted(AuthenticatedUser $user, int $projectId): array
-    {
-        $this->requireProjectAccess($user, $projectId, 'issues.read');
-        return $this->issues->listDeletedForProject($user->workspaceId, $projectId);
     }
 
     public function statusHistory(AuthenticatedUser $user, int $issueId): array
@@ -743,23 +737,23 @@ final class IssuesService
 
     public function delete(AuthenticatedUser $user, int $issueId): void
     {
-        $issue = $this->issues->find($user->workspaceId, $issueId);
-        if ($issue === null) {
-            throw new ApiException(404, 'not_found', 'The issue was not found.');
+        $ownsTransaction = !$this->pdo->inTransaction();
+        if ($ownsTransaction) $this->pdo->beginTransaction();
+        try {
+            $issue = $this->issues->find($user->workspaceId, $issueId, true);
+            if ($issue === null) {
+                throw new ApiException(404, 'not_found', 'The issue was not found.');
+            }
+            $this->requireProjectAccess($user, $issue['project_id'], 'issues.update');
+            if (!$this->issues->delete($user->workspaceId, $issueId)) {
+                throw new ApiException(404, 'not_found', 'The issue was not found.');
+            }
+            $this->inboxEvents->removeForIssue($user->workspaceId, $issueId);
+            if ($ownsTransaction) $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $exception;
         }
-        $this->requireProjectAccess($user, $issue['project_id'], 'issues.update');
-        $this->issues->softDelete($user->workspaceId, $issueId);
-    }
-
-    public function restore(AuthenticatedUser $user, int $issueId): array
-    {
-        $issue = $this->issues->findDeleted($user->workspaceId, $issueId);
-        if ($issue === null) {
-            throw new ApiException(404, 'not_found', 'The deleted issue was not found.');
-        }
-        $this->requireProjectAccess($user, $issue['project_id'], 'issues.update');
-        $this->issues->restore($user->workspaceId, $issueId);
-        return $this->issues->find($user->workspaceId, $issueId) ?? [];
     }
 
     public function unassignRemovedMember(AuthenticatedUser $user, int $projectId, int $userId): void

@@ -26,7 +26,7 @@ const selectors = [
   'issue-delete-cancel', 'issue-delete-confirm',
 ];
 
-test('issue delete confirmation deletes, restores and reports issue actions', async (t) => {
+test('issue delete confirmation permanently deletes the issue and reports the result', async (t) => {
   const elements = new Map(selectors.map((id) => [`#${id}`, new FakeElement(id.includes('confirmation') ? 'dialog' : 'div')]));
   const doc = { querySelector: (selector) => elements.get(selector) ?? null };
   const issue = { id: 14, project_id: 3, title: 'Fix access', status: 'doing' };
@@ -40,7 +40,6 @@ test('issue delete confirmation deletes, restores and reports issue actions', as
       callbacks.push(['deleted', deletedIssue.id, projectId]);
       return true;
     },
-    onRestored: async (restoredIssue) => callbacks.push(['restored', restoredIssue.id]),
     onUnauthorized() { assert.fail('unexpected unauthorized response'); },
     report: (message, isError) => reports.push([message, isError]),
     request: async (path, init) => { requests.push({ path, init }); },
@@ -51,6 +50,7 @@ test('issue delete confirmation deletes, restores and reports issue actions', as
   ui.open(issue);
   assert.equal(ui.isOpen(), true);
   assert.match(elements.get('#issue-delete-description').textContent, /“Fix access” is currently In progress/);
+  assert.match(elements.get('#issue-delete-description').textContent, /permanently/i);
   elements.get('#issue-delete-confirm').click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(requests[0].path, '/issues/14');
@@ -58,14 +58,6 @@ test('issue delete confirmation deletes, restores and reports issue actions', as
   assert.deepEqual(callbacks[0], ['deleted', 14, 3]);
   assert.equal(ui.isOpen(), false);
 
-  const restoreButton = new FakeElement('button');
-  await ui.restore(issue, restoreButton);
-  assert.equal(requests[1].path, '/issues/14/restore');
-  assert.deepEqual(requests[1].init, { method: 'POST' });
-  assert.deepEqual(callbacks[1], ['restored', 14]);
-  assert.deepEqual(reports, [
-    ['Issue moved to Deleted issues. You can restore it from the issue list.', undefined],
-    ['Issue restored.', undefined],
-  ]);
-  assert.equal(restoreButton.disabled, false);
+  assert.deepEqual(reports, [['Issue deleted permanently.', undefined]]);
+  assert.equal(elements.get('#issue-delete-confirm').disabled, false);
 });

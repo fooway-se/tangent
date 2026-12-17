@@ -51,7 +51,6 @@ export function initIssueBoardView(options) {
     }
     function render() {
         const projectIssues = options.issues();
-        const deletedIssues = options.deletedIssues();
         const milestones = options.milestones();
         const scope = options.scope();
         const order = options.order();
@@ -116,16 +115,10 @@ export function initIssueBoardView(options) {
         else if (projectIssues.length > 0) {
             emptyMessage = 'No issues in Current work. View History or create a new issue.';
         }
-        else if (deletedIssues.length > 0) {
-            emptyMessage = 'No active issues. Restore one from Deleted issues or create a new issue.';
-        }
         else {
             emptyMessage = 'No issues yet. Create the first one.';
         }
         options.setTextContentIfChanged(options.emptyIssues, emptyMessage);
-        options.setTextContentIfChanged(options.deletedIssueCount, String(deletedIssues.length));
-        options.deletedIssuesDetails.hidden = false;
-        options.reconcileDeletedIssueRows();
         if (nextUpMode) {
             renderNextUpIssueBoard(visible, workQueue);
             return;

@@ -118,17 +118,13 @@ function createHarness() {
     'issueDetailStatus', 'issueSourceLink',
   ];
   const elements = Object.fromEntries(names.map((name) => [name, new FakeElement()]));
-  const deletedIssueList = new FakeElement('ul');
   let selectedIssue = null;
-  let deletedIssues = [];
   let project = { status: 'active' };
-  const calls = { restore: [], pullRequests: 0, replace: 0 };
+  const calls = { pullRequests: 0 };
   const options = {
     doc,
     elements,
-    deletedIssueList,
     getSelectedIssue: () => selectedIssue,
-    getDeletedIssues: () => deletedIssues,
     getProject: () => project,
     getMilestones: () => [{ id: 9, name: 'Sprint' }],
     issueStatusLabel: (status) => status.toUpperCase(),
@@ -138,21 +134,12 @@ function createHarness() {
     formatIssueDueDate: (date) => `formatted ${date}`,
     issueAssigneeLabel: (id) => `Member ${id}`,
     isProjectReadOnly: (status) => status === 'completed' || status === 'archived',
-    restoreIssue: (issue, button) => calls.restore.push({ issue, button }),
     renderPullRequests: () => { calls.pullRequests += 1; },
-    placeNodeAtPosition: (parent, node, index) => {
-      const remaining = parent.children.filter((child) => child !== node);
-      remaining.splice(index, 0, node);
-      parent.children = remaining;
-      node.parentElement = parent;
-    },
-    replaceRowPreservingFocus: (previous, next) => { calls.replace += 1; previous.replaceWith(next); },
   };
   const ui = initIssueDetailView(options);
   return {
-    ui, doc, elements, deletedIssueList, calls,
+    ui, doc, elements, calls,
     setSelectedIssue: (issue) => { selectedIssue = issue; },
-    setDeletedIssues: (issues) => { deletedIssues = issues; },
     setProject: (value) => { project = value; },
   };
 }
@@ -191,29 +178,4 @@ test('detail rendering fills labels and hides optional sections when their conte
   harness.ui.renderDetail();
   assert.equal(harness.elements.issueDetailBlockedRow.hidden, false);
   assert.equal(harness.elements.issueDetailBlockingState.textContent, 'Waiting for review');
-});
-
-test('deleted issue rows reuse unchanged markup, replace changed rows, and honor read-only projects', () => {
-  const harness = createHarness();
-  const deleted = [{ id: 5, title: 'Old title', status: 'done' }, { id: 6, title: 'Another', status: 'backlog' }];
-  harness.setDeletedIssues(deleted);
-  harness.setProject({ status: 'archived' });
-
-  harness.ui.reconcileDeletedRows();
-
-  const firstRow = harness.deletedIssueList.children[0];
-  const restoreButton = firstRow.children[1];
-  assert.equal(firstRow.children[1].disabled, true);
-  restoreButton.listeners.get('click')();
-  assert.equal(harness.calls.restore[0].issue, deleted[0]);
-  assert.equal(harness.calls.restore[0].button, restoreButton);
-
-  harness.ui.reconcileDeletedRows();
-  assert.equal(harness.deletedIssueList.children[0], firstRow);
-
-  harness.setDeletedIssues([{ ...deleted[0], title: 'Updated title' }]);
-  harness.ui.reconcileDeletedRows();
-  assert.equal(harness.deletedIssueList.children.length, 1);
-  assert.notEqual(harness.deletedIssueList.children[0], firstRow);
-  assert.equal(harness.calls.replace, 1);
 });

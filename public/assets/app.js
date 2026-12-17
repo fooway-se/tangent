@@ -55,9 +55,9 @@ import { initProjectListUi } from './project-list-ui.js';
 import { initGithubProjectUi } from './github-project-ui.js';
 import { parseQuickIssueInput } from './quick-issue.js';
 import { initRoadmapUi } from './roadmap-ui.js';
-import { loadIssueCollections, refreshDeletedIssuesOnOpen, shouldDeferIssueUpdates, } from './issue-polling.js';
+import { shouldDeferIssueUpdates } from './issue-polling.js';
 import { dom } from './dom.js';
-const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog, loungeDmMemberFilter, loungeDmMemberList, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, deletedIssuesDetails, deletedIssueCount, deletedIssueList, }, guest: { guestLogoutButton, }, } = dom;
+const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog, loungeDmMemberFilter, loungeDmMemberList, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, }, guest: { guestLogoutButton, }, } = dom;
 function issueStatusLabel(status) {
     return ISSUE_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 }
@@ -284,7 +284,6 @@ let visibleBulkAssignIssueIds = new Set();
 let bulkAssignTargetValue = '';
 let issueGroupingBeforeNextUp = 'status';
 let issueGroupingForcedByNextUp = false;
-let deletedProjectIssues = [];
 let selectedIssue = null;
 const milestoneUi = initMilestoneUi({
     getProject: () => activeProject,
@@ -303,8 +302,6 @@ const milestoneUi = initMilestoneUi({
         && !commandPaletteUi.isPaletteOpen() && !commandPaletteUi.isShortcutHelpOpen() && !workspacePickerUi.isOpen(),
 });
 let loungeActive = false;
-let deletedIssuesLoadProjectId = null;
-let deletedIssuesLoadPromise = null;
 const issueAiPromptUi = initIssueAiPromptUi({
     getIssue: () => selectedIssue,
     isIssueCurrent: (issue) => selectedIssue?.id === issue.id && activeProject?.id === issue.project_id,
@@ -462,7 +459,6 @@ const issueBoardUi = initIssueBoardUi({
 const issueBoardView = initIssueBoardView({
     issues: () => projectIssues,
     milestones: () => projectMilestones,
-    deletedIssues: () => deletedProjectIssues,
     scope: () => issueScope.value,
     order: () => issueOrder.value,
     grouping: () => issueGrouping.value,
@@ -475,14 +471,11 @@ const issueBoardView = initIssueBoardView({
     issueProgressLabel,
     issueCountSummary,
     emptyIssues,
-    deletedIssueCount,
-    deletedIssuesDetails,
     getSelectedBulkMoveIssueIds: () => selectedBulkMoveIssueIds,
     getSelectedBulkAssignIssueIds: () => selectedBulkAssignIssueIds,
     setVisibleBulkAssignIssueIds: (ids) => { visibleBulkAssignIssueIds = ids; },
     clearBulkMoveSelection,
     syncBulkAssignControls: syncIssueBulkAssignControls,
-    reconcileDeletedIssueRows,
     issueBoardUi,
     setTextContentIfChanged,
 });
@@ -492,28 +485,15 @@ const issueDeleteUi = initIssueDeleteUi({
     onDeleted: async (issue, projectId) => {
         if (activeProject?.id !== projectId)
             return false;
-        if (selectedIssue?.id === issue.id) {
-            selectedIssue = null;
-            issueDetailEditUi.reset();
-            issueDetailEditForm.hidden = true;
-            issueDetailDisplay.hidden = false;
-            switchProjectTab('issues', issue.id);
-            if (!deletedIssuesDetails.open)
-                void loadDeletedProjectIssues(projectId);
-        }
-        else {
-            await loadProjectIssues(projectId);
-            if (!deletedIssuesDetails.open)
-                await loadDeletedProjectIssues(projectId);
-            if (!focusIssueTitleButton(issue.id))
-                issueFilter.focus();
-        }
+        selectedIssue = null;
+        issueDetailEditUi.reset();
+        issueDetailEditForm.hidden = true;
+        issueDetailDisplay.hidden = false;
+        issueDiscussionUi.clear();
+        switchProjectTab('issues', undefined, false);
+        await loadProjectIssues(projectId);
+        issueFilter.focus();
         return true;
-    },
-    onRestored: async (issue) => {
-        await loadProjectIssues(issue.project_id);
-        if (!focusIssueTitleButton(issue.id))
-            issuesTabButton.focus();
     },
     onUnauthorized: () => showSignedOut(),
     report,
@@ -536,12 +516,8 @@ const issueDetailEditUi = initIssueDetailEditUi({
     report,
 });
 const issueDetailViewUi = initIssueDetailView({
-    doc: document,
     elements: dom.issues,
-    deletedIssueList,
     getSelectedIssue: () => selectedIssue,
-    getDeletedIssues: () => deletedProjectIssues,
-    getProject: () => activeProject,
     getMilestones: () => projectMilestones,
     issueStatusLabel,
     issueTypeLabel,
@@ -549,11 +525,7 @@ const issueDetailViewUi = initIssueDetailView({
     isIssueOverdue,
     formatIssueDueDate,
     issueAssigneeLabel,
-    isProjectReadOnly: projectStatusIsReadOnly,
-    restoreIssue: (issue, button) => issueDeleteUi.restore(issue, button),
     renderPullRequests: () => issueRelatedUi.renderPullRequests(),
-    placeNodeAtPosition,
-    replaceRowPreservingFocus: replaceIssueRowPreservingFocus,
 });
 const issuePollingController = initIssuePollingController({
     getProjectId: () => activeProject?.id ?? null,
@@ -561,11 +533,8 @@ const issuePollingController = initIssuePollingController({
         && (!issuesView.hidden || !issueDetailView.hidden),
     isDocumentHidden: () => document.hidden,
     issueUpdatesAreDeferred,
-    isDeletedIssuesOpen: () => deletedIssuesDetails.open,
     getIssues: () => projectIssues,
     setIssues: (issues) => { projectIssues = issues; },
-    getDeletedIssues: () => deletedProjectIssues,
-    setDeletedIssues: (issues) => { deletedProjectIssues = issues; },
     getSelectedIssue: () => selectedIssue,
     setSelectedIssue: (issue) => { selectedIssue = issue; },
     isIssueDetailVisible: () => !issueDetailView.hidden,
@@ -1248,12 +1217,11 @@ function issueUpdatesAreDeferred() {
         dialogOpen,
     });
 }
-async function fetchConditionalIssueList(projectId, deleted, etag) {
+async function fetchConditionalIssueList(projectId, etag) {
     const headers = new Headers();
     if (etag !== null)
         headers.set('If-None-Match', etag);
-    const suffix = deleted ? '/deleted' : '';
-    const response = await fetch(`${apiBaseUrl}/projects/${projectId}/issues${suffix}`, {
+    const response = await fetch(`${apiBaseUrl}/projects/${projectId}/issues`, {
         headers,
         credentials: 'same-origin',
     });
@@ -1681,7 +1649,6 @@ function getPaletteCommands() {
         hasSelectedIssueInVisibleView: hasSelectedIssue,
         selectedIssueInVisibleView: hasSelectedIssue ? issueSelectedInVisibleView() : null,
         hasLatestChatIssue: latestChatIssueButton() !== null,
-        deletedProjectIssues,
         currentThemeLabel: themeLabel(themeUi.getActiveTheme()),
         nextThemeLabel: themeLabel(nextTheme(themeUi.getActiveTheme())),
         issueStatusLabel,
@@ -1718,7 +1685,6 @@ function getPaletteCommands() {
             focusSelectedIssueStatus,
             deleteIssue: (issue) => issueDeleteUi.open(issue),
             createIssueFromSelectedChatMessage,
-            showDeletedIssues,
             switchTheme: () => themeUi.setTheme(nextTheme(themeUi.getActiveTheme())),
             signOut: () => { void signOut(); },
         },
@@ -2276,10 +2242,6 @@ loungeNavButton.addEventListener('click', goToLounge);
 adminNavButton.addEventListener('click', openWorkspaceAdmin);
 breadcrumbProjectsButton.addEventListener('click', goToProjects);
 issuesTabButton.addEventListener('click', () => switchProjectTab('issues'));
-deletedIssuesDetails.addEventListener('toggle', () => {
-    const projectId = activeProject?.id ?? null;
-    void refreshDeletedIssuesOnOpen(deletedIssuesDetails.open, projectId, loadDeletedProjectIssues);
-});
 membersTabButton.addEventListener('click', () => switchProjectTab('members'));
 notesTabButton.addEventListener('click', () => switchProjectTab('notes'));
 projectTabs.addEventListener('keydown', (event) => {
@@ -2624,8 +2586,6 @@ async function loadProjectDetail(projectId, tab = 'issues', recordHistory = true
         issueLoadedProjectId = null;
         issueLoadingProjectId = null;
         issueLoadFailedProjectId = null;
-        deletedProjectIssues = [];
-        deletedIssuesDetails.open = false;
         issueFilter.value = '';
         issueScope.value = 'active';
         issueOrder.value = 'updated';
@@ -2751,9 +2711,7 @@ async function loadProjectIssues(projectId) {
     if (issueLoadingProjectId !== null && activeProject?.id === projectId && !issuesView.hidden)
         renderProjectIssueBoard();
     try {
-        const collections = await loadIssueCollections(() => fetchConditionalIssueList(projectId, false, null), () => fetchConditionalIssueList(projectId, true, null), deletedIssuesDetails.open);
-        const result = collections.active;
-        const deletedResult = collections.deleted;
+        const result = await fetchConditionalIssueList(projectId, null);
         if (requestVersion !== issueLoadRequestVersion || activeProject?.id !== projectId || issuesView.hidden)
             return;
         issueLoadingProjectId = null;
@@ -2761,10 +2719,6 @@ async function loadProjectIssues(projectId) {
         projectIssues = result.issues ?? [];
         issueLoadedProjectId = projectId;
         issuePollingController.seedActiveEtag(result.etag);
-        if (deletedResult !== null) {
-            deletedProjectIssues = deletedResult.issues ?? [];
-            issuePollingController.seedDeletedEtag(deletedResult.etag);
-        }
         issuePollingController.clearDeferredChanges();
         issuePollingController.resetDelay();
         renderProjectIssueBoard();
@@ -2782,39 +2736,6 @@ async function loadProjectIssues(projectId) {
         }
         report(error instanceof Error ? error.message : 'Could not load project issues.', true);
     }
-}
-function loadDeletedProjectIssues(projectId) {
-    if (deletedIssuesLoadProjectId === projectId && deletedIssuesLoadPromise !== null) {
-        return deletedIssuesLoadPromise;
-    }
-    const request = (async () => {
-        try {
-            const result = await fetchConditionalIssueList(projectId, true, null);
-            if (activeProject?.id !== projectId || projectView.hidden)
-                return;
-            deletedProjectIssues = result.issues ?? [];
-            issuePollingController.seedDeletedEtag(result.etag);
-            renderProjectIssueBoard();
-        }
-        catch (error) {
-            if (error instanceof ApiFailure && error.status === 401) {
-                showSignedOut();
-                return;
-            }
-            if (activeProject?.id === projectId) {
-                report(error instanceof Error ? error.message : 'Could not load deleted issues.', true);
-            }
-        }
-    })();
-    deletedIssuesLoadProjectId = projectId;
-    deletedIssuesLoadPromise = request;
-    void request.finally(() => {
-        if (deletedIssuesLoadPromise === request) {
-            deletedIssuesLoadProjectId = null;
-            deletedIssuesLoadPromise = null;
-        }
-    });
-    return request;
 }
 function synchronizeIssueGroupingForOrder() {
     const nextUpMode = issueOrder.value === 'next_up';
@@ -2896,9 +2817,6 @@ function replaceIssueRowPreservingFocus(previous, next) {
     if (focusTarget !== null)
         next.querySelector(focusTarget)?.focus();
 }
-function reconcileDeletedIssueRows() {
-    issueDetailViewUi.reconcileDeletedRows();
-}
 function renderIssueDetail() {
     issueDetailViewUi.renderDetail();
 }
@@ -2937,31 +2855,6 @@ function openIssue(issue) {
     void issueDiscussionUi.load(issue.id);
     switchProjectTab('issues');
     issueBackButton.focus();
-}
-function showDeletedIssues(restoreIssueId) {
-    const projectId = activeProject?.id;
-    if (projectId === undefined || deletedProjectIssues.length === 0)
-        return;
-    selectedIssue = null;
-    issueDetailEditUi.reset();
-    issueDetailEditForm.hidden = true;
-    issueDetailDisplay.hidden = false;
-    switchProjectTab('issues', undefined, false);
-    deletedIssuesDetails.open = true;
-    void loadDeletedProjectIssues(projectId).then(() => {
-        if (activeProject?.id !== projectId || issuesView.hidden || deletedProjectIssues.length === 0)
-            return;
-        deletedIssuesDetails.scrollIntoView({ block: 'nearest' });
-        if (restoreIssueId !== undefined) {
-            const restoreButton = Array.from(deletedIssueList.querySelectorAll('.deleted-issue-item button'))
-                .find((button) => button.dataset.issueId === String(restoreIssueId));
-            if (restoreButton !== undefined) {
-                restoreButton.click();
-                return;
-            }
-        }
-        deletedIssuesDetails.querySelector('summary')?.focus();
-    });
 }
 function updateIssueStatus(issue, nextStatus) {
     return issueActions.updateStatus(issue, nextStatus);

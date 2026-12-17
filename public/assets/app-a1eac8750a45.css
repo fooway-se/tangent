@@ -523,17 +523,11 @@ select { padding-right: 28px; background: var(--screen-inset) var(--chevron-ligh
 
 /* Issue groups and rows */
 .issue-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
-.deleted-issues-details { margin-top: 16px; border-top: 1px solid var(--screen-border); padding-top: 10px; color: var(--screen-muted); }
 .disclosure-summary { display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; }
 .disclosure-summary::-webkit-details-marker { display: none; }
 .disclosure-summary::marker { content: ""; }
 .disclosure-summary::before { display: inline-block; color: var(--screen-muted); content: "›"; }
 details[open] > .disclosure-summary::before { transform: rotate(90deg); }
-.deleted-issue-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.deleted-issue-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--screen-border); border-radius: var(--radius-panel); padding: 8px 10px; background: var(--screen-panel); }
-.deleted-issue-content { display: grid; min-width: 0; gap: 2px; }
-.deleted-issue-content strong { overflow-wrap: anywhere; color: var(--screen-ink); font-size: 12px; }
-.deleted-issue-status { color: var(--screen-muted); font-size: 11px; }
 .issue-group { min-width: 0; overflow: hidden; border: 1px solid var(--screen-border); border-radius: var(--radius-panel); background: var(--screen-group); box-shadow: inset 0 0 30px var(--inset-wash); }
 .issue-group-summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--screen-ink); background: linear-gradient(180deg, var(--screen-group-top), var(--screen-group-bottom)); font-size: 11px; cursor: pointer; list-style: none; }
 .issue-group-summary::-webkit-details-marker { display: none; }
@@ -619,7 +613,7 @@ details[open] > .disclosure-summary::before { transform: rotate(90deg); }
 :root[data-theme="oric-1"] .button-primary.button-danger { color: var(--accent-ink); }
 .issue-delete-confirmation { width: min(480px, calc(100vw - 32px)); padding: 0 0 18px; }
 .issue-delete-description { margin: 18px 18px 8px; color: var(--screen-ink); font-size: 13px; }
-.issue-delete-recovery-note, .issue-delete-error { margin: 0 18px 12px; color: var(--screen-muted); font-size: 12px; }
+.issue-delete-note, .issue-delete-error { margin: 0 18px 12px; color: var(--screen-muted); font-size: 12px; }
 .issue-delete-error { color: var(--danger); }
 .issue-delete-confirmation .form-actions { margin: 16px 18px 0; }
 .issue-ai-prompt-dialog { width: min(720px, calc(100vw - 32px)); max-height: min(88vh, 840px); overflow: auto; }
@@ -938,7 +932,6 @@ dialog::backdrop { background: var(--backdrop); }
   .issue-quick-add.is-active .issue-description-details[open] textarea { display: block; }
   .issue-quick-add.is-active .issue-quick-add-actions { grid-column: 2; justify-self: end; }
   .issue-quick-add-sharing { align-items: flex-start; flex-direction: column; }
-  .deleted-issue-item { flex-wrap: wrap; }
   .shortcut-list > div { grid-template-columns: 1fr; gap: 2px; }
 }
 

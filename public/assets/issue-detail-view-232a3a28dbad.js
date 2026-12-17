@@ -1,5 +1,4 @@
 export function initIssueDetailView(options) {
-    const rowRenderSignatures = new WeakMap();
     function renderDetail() {
         const issue = options.getSelectedIssue();
         if (issue === null)
@@ -46,52 +45,5 @@ export function initIssueDetailView(options) {
         }
         options.renderPullRequests();
     }
-    function createDeletedRow(issue) {
-        const item = options.doc.createElement('li');
-        item.className = 'deleted-issue-item';
-        item.dataset.issueId = String(issue.id);
-        const content = options.doc.createElement('div');
-        content.className = 'deleted-issue-content';
-        const title = options.doc.createElement('strong');
-        title.textContent = issue.title;
-        const status = options.doc.createElement('span');
-        status.className = 'deleted-issue-status';
-        status.textContent = `Was ${options.issueStatusLabel(issue.status)}`;
-        content.append(title, status);
-        const restoreButton = options.doc.createElement('button');
-        restoreButton.type = 'button';
-        restoreButton.className = 'button button-secondary';
-        restoreButton.textContent = 'Restore';
-        const project = options.getProject();
-        restoreButton.disabled = project !== null && options.isProjectReadOnly(project.status);
-        restoreButton.dataset.issueId = String(issue.id);
-        restoreButton.setAttribute('aria-label', `Restore ${issue.title}`);
-        restoreButton.addEventListener('click', () => { void options.restoreIssue(issue, restoreButton); });
-        item.append(content, restoreButton);
-        return item;
-    }
-    function reconcileDeletedRows() {
-        const existingRows = new Map(Array.from(options.deletedIssueList.querySelectorAll(':scope > .deleted-issue-item'))
-            .map((row) => [Number(row.dataset.issueId), row]));
-        const expectedIds = new Set();
-        for (const [index, issue] of options.getDeletedIssues().entries()) {
-            expectedIds.add(issue.id);
-            const signature = JSON.stringify([issue.title, issue.status]);
-            const existing = existingRows.get(issue.id);
-            const row = existing !== undefined && rowRenderSignatures.get(existing) === signature
-                ? existing
-                : createDeletedRow(issue);
-            if (row !== existing) {
-                rowRenderSignatures.set(row, signature);
-                if (existing !== undefined)
-                    options.replaceRowPreservingFocus(existing, row);
-            }
-            options.placeNodeAtPosition(options.deletedIssueList, row, index);
-        }
-        options.deletedIssueList.querySelectorAll(':scope > .deleted-issue-item').forEach((row) => {
-            if (!expectedIds.has(Number(row.dataset.issueId)))
-                row.remove();
-        });
-    }
-    return { renderDetail, reconcileDeletedRows };
+    return { renderDetail };
 }

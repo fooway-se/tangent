@@ -71,7 +71,6 @@ function paletteContext(role, openScratchpad) {
     hasSelectedIssueInVisibleView: false,
     selectedIssueInVisibleView: null,
     hasLatestChatIssue: false,
-    deletedProjectIssues: [],
     currentThemeLabel: 'Clean',
     nextThemeLabel: 'Dark',
     issueStatusLabel: (status) => status,

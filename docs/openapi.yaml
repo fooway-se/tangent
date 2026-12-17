@@ -1426,34 +1426,6 @@ paths:
                   message: { $ref: '#/components/schemas/Message' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /projects/{id}/issues/deleted:
-    get:
-      summary: List deleted issues in a project
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - name: If-None-Match
-          in: header
-          required: false
-          schema: { type: string }
-      responses:
-        '200':
-          description: Soft-deleted issues available for restoration.
-          headers:
-            ETag: { schema: { type: string } }
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  issues:
-                    type: array
-                    items: { $ref: '#/components/schemas/Issue' }
-        '304':
-          description: No deleted issues changed since the supplied ETag.
-          headers:
-            ETag: { schema: { type: string } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
   /projects/{id}/issues:
     get:
       summary: List issues in a project
@@ -1465,7 +1437,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: Active issues ordered by status and creation ID. Soft-deleted issues are excluded.
+          description: Issues ordered by status and creation ID. Permanently deleted issues are removed.
           headers:
             ETag: { schema: { type: string } }
           content:
@@ -1883,14 +1855,15 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
-      summary: Move an issue to Deleted issues
-      description: Soft-deletes an issue from any status. It can be restored from the project's deleted issue list.
+      summary: Permanently delete an issue
+      description: Permanently removes an issue from any status, including its discussion, status history, GitHub issue links, and inbox notifications.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CsrfToken'
       responses:
-        '204': { description: Issue moved to Deleted issues. }
+        '204': { description: Issue and associated records permanently deleted. }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /issues/{id}/history:
@@ -2020,24 +1993,6 @@ paths:
         '204': { description: Discussion message deleted. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /issues/{id}/restore:
-    post:
-      summary: Restore a deleted issue
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - $ref: '#/components/parameters/CsrfToken'
-      responses:
-        '200':
-          description: Restored issue with its previous status.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  issue: { $ref: '#/components/schemas/Issue' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /issues/{id}/move:
@@ -2557,7 +2512,7 @@ paths:
   /agent/projects/{id}/issues:
     get:
       summary: List active issues in an agent's granted project
-      description: Requires an agent bearer token with issues.read. Returns non-deleted issues in Backlog, Todo, Doing, or Testing.
+      description: Requires an agent bearer token with issues.read. Returns issues in Backlog, Todo, Doing, or Testing.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:

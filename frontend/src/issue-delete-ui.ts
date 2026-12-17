@@ -6,7 +6,6 @@ export interface IssueDeleteUiController {
   isOpen(): boolean;
   open(issue: Issue | null): void;
   close(): void;
-  restore(issue: Issue, restoreButton: HTMLButtonElement): Promise<void>;
   dispose(): void;
 }
 
@@ -14,7 +13,6 @@ export function initIssueDeleteUi(options: {
   getProjectId: () => number | null;
   statusLabel: (status: IssueStatus) => string;
   onDeleted: (issue: Issue, projectId: number) => Promise<boolean>;
-  onRestored: (issue: Issue) => Promise<void>;
   onUnauthorized: () => void;
   report: (message: string, isError?: boolean) => void;
   request?: typeof api;
@@ -46,7 +44,7 @@ export function initIssueDeleteUi(options: {
   function open(issue: Issue | null): void {
     if (issue === null) return;
     targetIssue = issue;
-    issueDeleteDescription.textContent = `“${issue.title}” is currently ${options.statusLabel(issue.status)}. It will be moved to Deleted issues, where you can restore it later.`;
+    issueDeleteDescription.textContent = `“${issue.title}” is currently ${options.statusLabel(issue.status)}. It will be deleted permanently.`;
     issueDeleteError.textContent = '';
     issueDeleteError.hidden = true;
     issueDeleteConfirmation.showModal();
@@ -70,7 +68,7 @@ export function initIssueDeleteUi(options: {
       close();
       if (options.getProjectId() !== projectId) return;
       if (await options.onDeleted(issue, projectId)) {
-        options.report('Issue moved to Deleted issues. You can restore it from the issue list.');
+        options.report('Issue deleted permanently.');
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
@@ -86,19 +84,6 @@ export function initIssueDeleteUi(options: {
     }
   }
 
-  async function restore(issue: Issue, restoreButton: HTMLButtonElement): Promise<void> {
-    restoreButton.disabled = true;
-    try {
-      await request<{ issue: Issue }>(`/issues/${issue.id}/restore`, { method: 'POST' });
-      await options.onRestored(issue);
-      options.report('Issue restored.');
-    } catch (error) {
-      options.report(error instanceof Error ? error.message : 'Could not restore the issue.', true);
-    } finally {
-      restoreButton.disabled = false;
-    }
-  }
-
   issueDeleteCancel.addEventListener('click', close, { signal: listeners.signal });
   issueDeleteConfirm.addEventListener('click', () => void confirmDelete(), { signal: listeners.signal });
   issueDeleteConfirmation.addEventListener('close', clearDialogState, { signal: listeners.signal });
@@ -107,7 +92,6 @@ export function initIssueDeleteUi(options: {
     isOpen: () => issueDeleteConfirmation.open,
     open,
     close,
-    restore,
     dispose: () => listeners.abort(),
   };
 }

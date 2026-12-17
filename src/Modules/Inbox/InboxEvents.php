@@ -79,6 +79,11 @@ final class InboxEvents
         $this->events->markAllRead($user->workspaceId, $user->id, $this->visibleProjectIds($user));
     }
 
+    public function removeForIssue(int $workspaceId, int $issueId): void
+    {
+        $this->events->removeForIssue($workspaceId, $issueId);
+    }
+
     public function recordMessage(
         int $workspaceId,
         int $projectId,

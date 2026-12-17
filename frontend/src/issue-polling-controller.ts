@@ -1,27 +1,20 @@
 import type { ConditionalIssueList, Issue } from './types.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
 import type { RealtimeUpdates } from './realtime-transport.js';
-import {
-  diffConditionalIssueCollections,
-  loadIssueCollections,
-  nextIssuePollDelay,
-} from './issue-polling.js';
+import { diffIssueCollections, nextIssuePollDelay } from './issue-polling.js';
 
 export interface IssuePollingControllerOptions {
   getProjectId: () => number | null;
   isPollingActive: (projectId: number) => boolean;
   isDocumentHidden: () => boolean;
   issueUpdatesAreDeferred: () => boolean;
-  isDeletedIssuesOpen: () => boolean;
   getIssues: () => Issue[];
   setIssues: (issues: Issue[]) => void;
-  getDeletedIssues: () => Issue[];
-  setDeletedIssues: (issues: Issue[]) => void;
   getSelectedIssue: () => Issue | null;
   setSelectedIssue: (issue: Issue | null) => void;
   isIssueDetailVisible: () => boolean;
   onIssueRemovedFromDetail: () => void;
-  fetchConditionalIssueList: (projectId: number, deleted: boolean, etag: string | null) => Promise<ConditionalIssueList>;
+  fetchConditionalIssueList: (projectId: number, etag: string | null) => Promise<ConditionalIssueList>;
   renderIssueDetail: () => void;
   loadStatusHistory: (issueId: number) => void | Promise<void>;
   loadPullRequests?: (issueId: number) => void | Promise<void>;
@@ -42,7 +35,6 @@ export function initIssuePollingController(options: IssuePollingControllerOption
   getDelay: () => number;
   resetDelay: () => void;
   seedActiveEtag: (etag: string | null) => void;
-  seedDeletedEtag: (etag: string | null) => void;
   clearDeferredChanges: () => void;
   hasDeferredChanges: () => boolean;
   dispose: () => void;
@@ -50,7 +42,6 @@ export function initIssuePollingController(options: IssuePollingControllerOption
   let timer: number | null = null;
   let delay = 1000;
   let activeEtag: string | null = null;
-  let deletedEtag: string | null = null;
   let hasDeferredChanges = false;
   let inFlightProjectId: number | null = null;
   let requestVersion = 0;
@@ -67,7 +58,6 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     if (!resetState) return;
     delay = 1000;
     activeEtag = null;
-    deletedEtag = null;
     hasDeferredChanges = false;
   }
 
@@ -109,42 +99,25 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     const deferUpdatesAtStart = options.issueUpdatesAreDeferred();
     const forceDeferredRefresh = hasDeferredChanges && !deferUpdatesAtStart;
     const currentActiveEtag = forceDeferredRefresh ? null : activeEtag;
-    const currentDeletedEtag = forceDeferredRefresh ? null : deletedEtag;
     const currentRequestVersion = ++requestVersion;
     inFlightProjectId = projectId;
     let changed = false;
     try {
-      const collections = await loadIssueCollections(
-        () => options.fetchConditionalIssueList(projectId, false, currentActiveEtag),
-        () => options.fetchConditionalIssueList(projectId, true, currentDeletedEtag),
-        options.isDeletedIssuesOpen(),
-      );
-      const activeResult = collections.active;
-      const deletedResult = collections.deleted ?? { issues: null, etag: deletedEtag };
+      const activeResult = await options.fetchConditionalIssueList(projectId, currentActiveEtag);
       if (currentRequestVersion !== requestVersion || !options.isPollingActive(projectId)) return;
       const deferUpdates = deferUpdatesAtStart || options.issueUpdatesAreDeferred();
 
-      const diffs = diffConditionalIssueCollections(
-        options.getIssues(),
-        activeResult.issues,
-        options.getDeletedIssues(),
-        deletedResult.issues,
-      );
-      const activeDiff = diffs.active;
-      const changedActive = activeDiff !== null
+      const activeDiff = activeResult.issues === null
+        ? null
+        : diffIssueCollections(options.getIssues(), activeResult.issues);
+      changed = activeDiff !== null
         && (activeDiff.added.length > 0 || activeDiff.changed.length > 0 || activeDiff.removed.length > 0);
-      const deletedDiff = diffs.deleted;
-      const changedDeleted = deletedDiff !== null
-        && (deletedDiff.added.length > 0 || deletedDiff.changed.length > 0 || deletedDiff.removed.length > 0);
-      changed = changedActive || changedDeleted;
 
       activeEtag = activeResult.etag;
-      if (collections.deleted !== null) deletedEtag = deletedResult.etag;
       if (deferUpdates && changed) {
         hasDeferredChanges = true;
       } else if (!deferUpdates) {
         if (activeResult.issues !== null) options.setIssues(activeResult.issues);
-        if (deletedResult.issues !== null) options.setDeletedIssues(deletedResult.issues);
         hasDeferredChanges = false;
         if (changed) {
           const selectedIssue = options.getSelectedIssue();
@@ -208,7 +181,6 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     getDelay: () => delay,
     resetDelay: () => { delay = 1000; },
     seedActiveEtag: (etag) => { activeEtag = etag; },
-    seedDeletedEtag: (etag) => { deletedEtag = etag; },
     clearDeferredChanges: () => { hasDeferredChanges = false; },
     hasDeferredChanges: () => hasDeferredChanges,
     dispose: unbindRealtime,

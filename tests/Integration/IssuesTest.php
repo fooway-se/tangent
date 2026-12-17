@@ -12,6 +12,146 @@ use Tangent\Tests\Support\ApiTestCase;
 
 final class IssuesTest extends ApiTestCase
 {
+    public function testDeletingIssuePermanentlyRemovesIssueHistoryDiscussionAndNotifications(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Permanent issue deletion');
+        $this->apiCookieRequest(
+            'PUT',
+            "/api/v1/projects/{$projectId}/members/{$this->developerId}",
+            $admin['cookie'],
+            [],
+            $admin['csrf'],
+        );
+        $issueId = $this->createIssue($admin, $projectId, 'Cancelled issue to remove');
+
+        $updated = $this->apiCookieRequest(
+            'PATCH',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            ['status' => 'cancelled', 'assignee_id' => $this->developerId],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $updated->status, json_encode($updated->body));
+        self::assertSame('cancelled', $updated->body['issue']['status']);
+        $discussion = $this->apiCookieRequest(
+            'POST',
+            "/api/v1/issues/{$issueId}/discussion",
+            $admin['cookie'],
+            ['body' => 'This discussion belongs to the issue.'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $discussion->status, json_encode($discussion->body));
+
+        $notificationCount = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM inbox_events WHERE workspace_id = :workspace_id AND issue_id = :issue_id',
+        );
+        $notificationCount->execute(['workspace_id' => $this->workspaceId, 'issue_id' => $issueId]);
+        self::assertGreaterThan(0, (int) $notificationCount->fetchColumn());
+
+        $deleted = $this->apiCookieRequest(
+            'DELETE',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            [],
+            $admin['csrf'],
+        );
+        self::assertSame(204, $deleted->status);
+
+        foreach (['issues', 'issue_status_history', 'issue_discussion_messages', 'inbox_events'] as $table) {
+            $query = $this->pdo->prepare(
+                "SELECT COUNT(*) FROM {$table} WHERE workspace_id = :workspace_id AND "
+                . ($table === 'issues' ? 'id' : 'issue_id') . ' = :issue_id',
+            );
+            $query->execute(['workspace_id' => $this->workspaceId, 'issue_id' => $issueId]);
+            self::assertSame(0, (int) $query->fetchColumn(), "Expected no issue-linked rows in {$table}.");
+        }
+
+        $restored = $this->apiCookieRequest(
+            'POST',
+            "/api/v1/issues/{$issueId}/restore",
+            $admin['cookie'],
+            [],
+            $admin['csrf'],
+        );
+        self::assertSame(404, $restored->status);
+        self::assertSame(404, $this->apiCookieRequest(
+            'GET',
+            "/api/v1/projects/{$projectId}/issues/deleted",
+            $admin['cookie'],
+        )->status);
+    }
+
+    public function testPermanentDeletionMigrationPurgesPreviouslyDeletedIssuesAndNotifications(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Old deleted issue cleanup');
+        $issueId = $this->createIssue($admin, $projectId, 'Previously deleted issue');
+        $discussion = $this->apiCookieRequest(
+            'POST',
+            "/api/v1/issues/{$issueId}/discussion",
+            $admin['cookie'],
+            ['body' => 'Legacy issue discussion'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $discussion->status, json_encode($discussion->body));
+
+        $this->pdo->prepare(
+            'UPDATE issues SET deleted_at = UTC_TIMESTAMP() WHERE workspace_id = :workspace_id AND id = :id',
+        )->execute(['workspace_id' => $this->workspaceId, 'id' => $issueId]);
+        $this->pdo->prepare(
+            'INSERT INTO inbox_events (workspace_id, recipient_id, event_type, project_id, issue_id, summary)
+             VALUES (:workspace_id, :recipient_id, :event_type, :project_id, :issue_id, :summary)',
+        )->execute([
+            'workspace_id' => $this->workspaceId,
+            'recipient_id' => $this->adminId,
+            'event_type' => 'status',
+            'project_id' => $projectId,
+            'issue_id' => $issueId,
+            'summary' => 'Legacy deleted issue notification',
+        ]);
+
+        $migration = file_get_contents(dirname(__DIR__, 2) . '/migrations/055_permanent_issue_deletion.sql');
+        self::assertIsString($migration);
+        foreach (explode(';', $migration) as $statement) {
+            if (trim($statement) !== '') $this->pdo->exec($statement);
+        }
+
+        foreach (['issues', 'issue_discussion_messages', 'inbox_events'] as $table) {
+            $query = $this->pdo->prepare(
+                "SELECT COUNT(*) FROM {$table} WHERE workspace_id = :workspace_id AND "
+                . ($table === 'issues' ? 'id' : 'issue_id') . ' = :issue_id',
+            );
+            $query->execute(['workspace_id' => $this->workspaceId, 'issue_id' => $issueId]);
+            self::assertSame(0, (int) $query->fetchColumn(), "Expected no legacy issue rows in {$table}.");
+        }
+    }
+
+    public function testCancelledIssueStaysOnTheBoardAndCanReturnToOpenWork(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Reopen cancelled issue');
+        $issueId = $this->createIssue($admin, $projectId, 'Review the cancelled task');
+
+        foreach (['cancelled', 'todo'] as $status) {
+            $updated = $this->apiCookieRequest(
+                'PATCH',
+                "/api/v1/issues/{$issueId}",
+                $admin['cookie'],
+                ['status' => $status],
+                $admin['csrf'],
+            );
+            self::assertSame(200, $updated->status, json_encode($updated->body));
+            self::assertSame($status, $updated->body['issue']['status']);
+            self::assertNull($updated->body['issue']['deleted_at']);
+        }
+
+        $listed = $this->apiCookieRequest('GET', "/api/v1/projects/{$projectId}/issues", $admin['cookie']);
+        self::assertSame(200, $listed->status);
+        self::assertSame([$issueId], array_column($listed->body['issues'], 'id'));
+        self::assertSame('todo', $listed->body['issues'][0]['status']);
+    }
+
     public function testApprovalRepositoryRejectsOngoingIssuesAtomically(): void
     {
         $admin = $this->login($this->adminEmail);
@@ -90,7 +230,7 @@ final class IssuesTest extends ApiTestCase
                 'actor_id' => $this->developerId,
             ]);
             $otherPdo->prepare(
-                'UPDATE issues SET deleted_at = UTC_TIMESTAMP() WHERE workspace_id = :workspace_id AND id = :id'
+                'DELETE FROM issues WHERE workspace_id = :workspace_id AND id = :id'
             )->execute(['workspace_id' => $workspaceId, 'id' => $deletedIssueId]);
             $otherPdo->commit();
 
@@ -241,7 +381,7 @@ final class IssuesTest extends ApiTestCase
         self::assertNotEmpty($history->body['transitions'][0]['created_at']);
     }
 
-    public function testIssueListsSupportConditionalPollingForActiveAndDeletedIssues(): void
+    public function testIssueListSupportsConditionalPollingAndPermanentDeletion(): void
     {
         $admin = $this->login($this->adminEmail);
         $projectId = $this->createProject($admin, 'Issue list polling');
@@ -256,13 +396,9 @@ final class IssuesTest extends ApiTestCase
         $issueId = (int) $created->body['issue']['id'];
 
         $active = $this->apiCookieRequest('GET', "/api/v1/projects/{$projectId}/issues", $admin['cookie']);
-        $deleted = $this->apiCookieRequest('GET', "/api/v1/projects/{$projectId}/issues/deleted", $admin['cookie']);
         self::assertSame(200, $active->status);
-        self::assertSame(200, $deleted->status);
         $activeEtag = $active->headers['etag'] ?? null;
-        $deletedEtag = $deleted->headers['etag'] ?? null;
         self::assertIsString($activeEtag);
-        self::assertIsString($deletedEtag);
 
         self::assertSame(304, $this->request(
             'GET',
@@ -271,14 +407,6 @@ final class IssuesTest extends ApiTestCase
             ['If-None-Match' => $activeEtag],
             ['tangent_session' => $admin['cookie']],
         )->status);
-        self::assertSame(304, $this->request(
-            'GET',
-            "/api/v1/projects/{$projectId}/issues/deleted",
-            [],
-            ['If-None-Match' => $deletedEtag],
-            ['tangent_session' => $admin['cookie']],
-        )->status);
-
         $removed = $this->apiCookieRequest(
             'DELETE',
             "/api/v1/issues/{$issueId}",
@@ -294,19 +422,14 @@ final class IssuesTest extends ApiTestCase
             ['If-None-Match' => $activeEtag],
             ['tangent_session' => $admin['cookie']],
         );
-        $deletedAfterDelete = $this->request(
-            'GET',
-            "/api/v1/projects/{$projectId}/issues/deleted",
-            [],
-            ['If-None-Match' => $deletedEtag],
-            ['tangent_session' => $admin['cookie']],
-        );
         self::assertSame(200, $activeAfterDelete->status);
         self::assertSame([], $activeAfterDelete->body['issues']);
         self::assertNotSame($activeEtag, $activeAfterDelete->headers['etag'] ?? null);
-        self::assertSame(200, $deletedAfterDelete->status);
-        self::assertCount(1, $deletedAfterDelete->body['issues']);
-        self::assertNotSame($deletedEtag, $deletedAfterDelete->headers['etag'] ?? null);
+        self::assertSame(404, $this->apiCookieRequest(
+            'GET',
+            "/api/v1/projects/{$projectId}/issues/deleted",
+            $admin['cookie'],
+        )->status);
     }
 
     public function testIssueCanBeCreatedWithMilestoneAndGuestVisibilityFields(): void

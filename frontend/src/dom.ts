@@ -136,9 +136,6 @@ export const dom = {
     issueBulkAssignToggle: document.querySelector<HTMLButtonElement>('#issue-bulk-assign-toggle')!,
     issueBulkAssignToolbar: document.querySelector<HTMLDivElement>('#issue-bulk-assign-toolbar')!,
     issueList: document.querySelector<HTMLUListElement>('#issue-list')!,
-    deletedIssuesDetails: document.querySelector<HTMLDetailsElement>('#deleted-issues-details')!,
-    deletedIssueCount: document.querySelector<HTMLElement>('#deleted-issue-count')!,
-    deletedIssueList: document.querySelector<HTMLUListElement>('#deleted-issue-list')!,
   },
   guest: {
     guestLogoutButton: document.querySelector<HTMLButtonElement>('#guest-logout-button')!,

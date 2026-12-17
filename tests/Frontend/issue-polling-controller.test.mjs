@@ -16,9 +16,7 @@ function createHarness(overrides = {}) {
     pollingActive: true,
     documentHidden: false,
     updatesDeferred: false,
-    deletedIssuesOpen: false,
     issues: [issue(1, 'Before')],
-    deletedIssues: [],
     selectedIssue: null,
     detailVisible: false,
   };
@@ -28,24 +26,21 @@ function createHarness(overrides = {}) {
   };
   const timers = new Map();
   let nextTimerId = 1;
-  const queues = { active: [], deleted: [] };
+  const queues = { active: [] };
   const options = {
     getProjectId: () => state.projectId,
     isPollingActive: (projectId) => state.pollingActive && state.projectId === projectId,
     isDocumentHidden: () => state.documentHidden,
     issueUpdatesAreDeferred: () => state.updatesDeferred,
-    isDeletedIssuesOpen: () => state.deletedIssuesOpen,
     getIssues: () => state.issues,
     setIssues: (issues) => { state.issues = issues; },
-    getDeletedIssues: () => state.deletedIssues,
-    setDeletedIssues: (issues) => { state.deletedIssues = issues; },
     getSelectedIssue: () => state.selectedIssue,
     setSelectedIssue: (issue) => { state.selectedIssue = issue; },
     isIssueDetailVisible: () => state.detailVisible,
     onIssueRemovedFromDetail: () => { calls.removedDetail += 1; state.detailVisible = false; },
-    fetchConditionalIssueList: async (projectId, deleted, etag) => {
-      calls.fetch.push({ projectId, deleted, etag });
-      const result = queues[deleted ? 'deleted' : 'active'].shift();
+    fetchConditionalIssueList: async (projectId, etag) => {
+      calls.fetch.push({ projectId, etag });
+      const result = queues.active.shift();
       if (result instanceof Error) throw result;
       return result;
     },
@@ -66,24 +61,17 @@ function createHarness(overrides = {}) {
   return { controller, state, calls, timers, queues, options };
 }
 
-test('polling updates active and deleted collections and refreshes a changed selected issue', async () => {
+test('polling refreshes active issues and a changed selected issue', async () => {
   const harness = createHarness();
-  harness.state.deletedIssuesOpen = true;
   harness.state.selectedIssue = issue(1, 'Before', 'todo');
   const updated = issue(1, 'After', 'doing');
   const added = issue(2, 'New');
-  const deleted = issue(3, 'Deleted');
   harness.queues.active.push(response([updated, added], 'active-v1'));
-  harness.queues.deleted.push(response([deleted], 'deleted-v1'));
 
   await harness.controller.poll(1);
 
-  assert.deepEqual(harness.calls.fetch, [
-    { projectId: 1, deleted: false, etag: null },
-    { projectId: 1, deleted: true, etag: null },
-  ]);
+  assert.deepEqual(harness.calls.fetch, [{ projectId: 1, etag: null }]);
   assert.deepEqual(harness.state.issues, [updated, added]);
-  assert.deepEqual(harness.state.deletedIssues, [deleted]);
   assert.equal(harness.state.selectedIssue, updated);
   assert.equal(harness.calls.renderDetail, 1);
   assert.deepEqual(harness.calls.statusHistory, [1]);
@@ -98,7 +86,7 @@ test('conditional responses reuse the last ETag without rerendering unchanged co
 
   await harness.controller.poll(1);
 
-  assert.deepEqual(harness.calls.fetch, [{ projectId: 1, deleted: false, etag: 'active-v1' }]);
+  assert.deepEqual(harness.calls.fetch, [{ projectId: 1, etag: 'active-v1' }]);
   assert.equal(harness.state.issues[0].title, 'Before');
   assert.equal(harness.calls.renderBoard, 0);
   assert.equal(harness.controller.getDelay(), 1500);
@@ -171,8 +159,8 @@ test('hidden document polls back off and schedule another check without fetching
 test('pausing invalidates an in-flight response so it cannot overwrite current issues', async () => {
   const harness = createHarness();
   let resolveActive;
-  harness.options.fetchConditionalIssueList = (projectId, deleted, etag) => {
-    calls.fetch.push({ projectId, deleted, etag });
+  harness.options.fetchConditionalIssueList = (projectId, etag) => {
+    calls.fetch.push({ projectId, etag });
     return new Promise((resolve) => { resolveActive = resolve; });
   };
   const calls = harness.calls;

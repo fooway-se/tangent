@@ -183,28 +183,10 @@ final class IssueRepository
         return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    public function listDeletedForProject(int $workspaceId, int $projectId): array
+    public function projectListRevision(int $workspaceId, int $projectId): int
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, workspace_id, project_id, title, description, context, expected_outcome, acceptance_criteria,
-                    issue_type AS type, assignee_id, status, priority, due_date, created_by,
-                    source_channel_id, source_message_id, is_shared, is_ongoing, is_blocked, blocked_at, blocking_reason, milestone_id, sort_order, approval_requested_at, approved_by, approved_at,
-                    created_at, updated_at, deleted_at,
-                    (SELECT COUNT(*) FROM issue_discussion_messages discussion
-                     WHERE discussion.workspace_id = issues.workspace_id AND discussion.issue_id = issues.id) AS discussion_count
-             FROM issues
-             WHERE workspace_id = :workspace_id AND project_id = :project_id AND deleted_at IS NOT NULL
-             ORDER BY deleted_at DESC, id DESC'
-        );
-        $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
-    }
-
-    public function projectListRevision(int $workspaceId, int $projectId, bool $deleted): int
-    {
-        $column = $deleted ? 'deleted_revision' : 'active_revision';
-        $statement = $this->pdo->prepare(
-            'SELECT ' . $column . ' FROM project_issue_revisions
+            'SELECT active_revision FROM project_issue_revisions
              WHERE workspace_id = :workspace_id AND project_id = :project_id LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
@@ -338,22 +320,6 @@ final class IssueRepository
             if (isset($byId[$issueId])) $ordered[] = $byId[$issueId];
         }
         return $ordered;
-    }
-
-    public function findDeleted(int $workspaceId, int $issueId): ?array
-    {
-        $statement = $this->pdo->prepare(
-            'SELECT id, workspace_id, project_id, title, description, context, expected_outcome, acceptance_criteria,
-                    issue_type AS type, assignee_id, status, priority, due_date, created_by,
-                    source_channel_id, source_message_id, is_shared, is_ongoing, is_blocked, blocked_at, blocking_reason, milestone_id, sort_order, approval_requested_at, approved_by, approved_at,
-                    created_at, updated_at, deleted_at,
-                    (SELECT COUNT(*) FROM issue_discussion_messages discussion
-                     WHERE discussion.workspace_id = issues.workspace_id AND discussion.issue_id = issues.id) AS discussion_count
-             FROM issues WHERE workspace_id = :workspace_id AND id = :id AND deleted_at IS NOT NULL LIMIT 1'
-        );
-        $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
-        $issue = $statement->fetch(PDO::FETCH_ASSOC);
-        return $issue === false ? null : self::normalize($issue);
     }
 
     public function update(int $workspaceId, int $issueId, array $issue): bool
@@ -621,7 +587,7 @@ final class IssueRepository
             'target_project_id' => $projectId,
             'target_milestone_id' => $milestoneId,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, true, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
     }
 
     public function sharedItems(int $workspaceId, int $projectId): array
@@ -801,30 +767,15 @@ final class IssueRepository
         return $changed;
     }
 
-    public function softDelete(int $workspaceId, int $issueId): void
+    public function delete(int $workspaceId, int $issueId): bool
     {
-        $statement = $this->pdo->prepare(
-            'UPDATE issues SET deleted_at = CURRENT_TIMESTAMP
-             WHERE workspace_id = :workspace_id AND id = :id AND deleted_at IS NULL'
-        );
+        $projectId = $this->projectIdForIssue($workspaceId, $issueId);
+        if ($projectId === null) return false;
+        $statement = $this->pdo->prepare('DELETE FROM issues WHERE workspace_id = :workspace_id AND id = :id');
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
-        if ($statement->rowCount() > 0) {
-            $projectId = $this->projectIdForIssue($workspaceId, $issueId);
-            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, true, true, true);
-        }
-    }
-
-    public function restore(int $workspaceId, int $issueId): void
-    {
-        $statement = $this->pdo->prepare(
-            'UPDATE issues SET deleted_at = NULL
-             WHERE workspace_id = :workspace_id AND id = :id AND deleted_at IS NOT NULL'
-        );
-        $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
-        if ($statement->rowCount() > 0) {
-            $projectId = $this->projectIdForIssue($workspaceId, $issueId);
-            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, true, true, true);
-        }
+        $deleted = $statement->rowCount() > 0;
+        if ($deleted) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        return $deleted;
     }
 
     public function unassignMember(int $workspaceId, int $projectId, int $userId): void

@@ -51,20 +51,6 @@ final class IssuesRoutes
             );
         });
 
-        $router->add('GET', '/api/v1/projects/{id}/issues/deleted', function (
-            Request $request,
-            array $params,
-            AuthenticatedUser $user,
-        ): Response {
-            $projectId = PositiveId::parse($params['id']);
-            $revision = $this->service->listRevision($user, $projectId, true);
-            return IssueListResponse::conditional(
-                $request,
-                IssueListResponse::etagForRevision($user->workspaceId . ':' . $projectId . ':deleted:' . $revision),
-                fn (): array => $this->service->listDeleted($user, $projectId),
-            );
-        });
-
         $router->add('POST', '/api/v1/projects/{id}/issues/move-to-milestone', function (
             Request $request,
             array $params,
@@ -208,15 +194,6 @@ final class IssuesRoutes
             return Response::json(204);
         });
 
-        $router->add('POST', '/api/v1/issues/{id}/restore', function (
-            Request $request,
-            array $params,
-            AuthenticatedUser $user,
-        ): Response {
-            return Response::json(200, [
-                'issue' => $this->service->restore($user, PositiveId::parse($params['id'])),
-            ]);
-        });
     }
 
 }

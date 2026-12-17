@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-cfbe68deed40.js",
-      "sha256": "cfbe68deed402d349894d907d7bb2cdc38f3d8ca4ec6747e8755f7f0c0cd62c5"
+      "file": "app-a238a916fb57.js",
+      "sha256": "a238a916fb57e1833765dea54d86e38ade1b354f2416ddd18a8ae7810a5c6f03"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -41,8 +41,8 @@
       "sha256": "f05c99b5844229f55a95e7e83a211fa6df504322494ca8abf92334aceb42365d"
     },
     "command-palette-commands.js": {
-      "file": "command-palette-commands-1256322b4657.js",
-      "sha256": "1256322b4657ac8ab0809b86d93bec2206d45d641452cdda3622ba64efa93304"
+      "file": "command-palette-commands-b8f5811fbaa7.js",
+      "sha256": "b8f5811fbaa71e8ebd891d9a5dcf33c481e69d2625e45aadbcef87ffd72a56cc"
     },
     "command-palette-ui.js": {
       "file": "command-palette-ui-5440f11b3881.js",
@@ -53,8 +53,8 @@
       "sha256": "661f78fcb26324f4e659766425e1d6b893fd7c103396281a9d771c720cf699f1"
     },
     "dom.js": {
-      "file": "dom-54c7a2247189.js",
-      "sha256": "54c7a2247189c9b49e2ffa253955507a207452c0a501d8700658c508ee97f77c"
+      "file": "dom-c42c384f6de3.js",
+      "sha256": "c42c384f6de3f65a462246af7f228bc92963a19764d7a55276d8fa28546c9965"
     },
     "email-notification-links.js": {
       "file": "email-notification-links-72413b315b73.js",
@@ -105,8 +105,8 @@
       "sha256": "68ce583d29d7b17c39f194b8283cf5d9f351087b7f61ef835bd40d5c55500384"
     },
     "issue-board-view.js": {
-      "file": "issue-board-view-dae78862d8e9.js",
-      "sha256": "dae78862d8e9573d0370d9595e39da790df41ba5443b4b6b568ad570f2ad2db4"
+      "file": "issue-board-view-67b22168f050.js",
+      "sha256": "67b22168f050bd874308deee9475671ad658d159e3e7b17253ed14f97943e3da"
     },
     "issue-board.js": {
       "file": "issue-board-a1810f6000a9.js",
@@ -125,16 +125,16 @@
       "sha256": "6576fb4f32ad29e458100a594973bfc69a4ec8438f541d3bc2c91475f95121e8"
     },
     "issue-delete-ui.js": {
-      "file": "issue-delete-ui-f91c26319d43.js",
-      "sha256": "f91c26319d4311e763f42d4ec5b536583541dd2da3122f7db839500a75c4156b"
+      "file": "issue-delete-ui-ef8a589f4af8.js",
+      "sha256": "ef8a589f4af8be361333ca0a246c3b11b57c31dcd775df1806a660fbcf09cb4b"
     },
     "issue-detail-edit-ui.js": {
       "file": "issue-detail-edit-ui-159b77349fcc.js",
       "sha256": "159b77349fcc07cc39a2c35de7a39a784efd45ebc277bcf3b6a73fdbda060af5"
     },
     "issue-detail-view.js": {
-      "file": "issue-detail-view-4e344128b596.js",
-      "sha256": "4e344128b5963af5550d028358c533845eef9e65fce6184504f915742544ea7a"
+      "file": "issue-detail-view-232a3a28dbad.js",
+      "sha256": "232a3a28dbad1e7b0cb725c18121ff0951c515b655506ade430933a7ee55774a"
     },
     "issue-discussion-ui.js": {
       "file": "issue-discussion-ui-835ee16f0fa5.js",
@@ -145,12 +145,12 @@
       "sha256": "a772ea268388921cf402de8844c7eaf94721c3e634b84706076515ed83ca8fbc"
     },
     "issue-polling-controller.js": {
-      "file": "issue-polling-controller-1676820c28c4.js",
-      "sha256": "1676820c28c46f124ac8399089e80db02e76a6e76b6ac425ef26f866c22fbfab"
+      "file": "issue-polling-controller-381a60e3240e.js",
+      "sha256": "381a60e3240e7ab7356d0516c0752da77f7fe5a53432b0d1de9bc728f2f55b1e"
     },
     "issue-polling.js": {
-      "file": "issue-polling-83fefe215877.js",
-      "sha256": "83fefe2158779673ea5e68d5959de4e19b65ceb2db93d8922204cacaa343f140"
+      "file": "issue-polling-8359ad88b708.js",
+      "sha256": "8359ad88b708367a579aff978474ac7ae8cc1294fc326942f307264b0f090b23"
     },
     "issue-prompt.mjs": {
       "file": "issue-prompt-99ae0f60437c.mjs",
@@ -327,8 +327,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-b04723d106c1.css",
-      "sha256": "b04723d106c14b997979fa7185f24dd41c0334034f8723ad3b9c0ec105c27419"
+      "file": "app-a1eac8750a45.css",
+      "sha256": "a1eac8750a45aa54dce307ebde217c0357dd2b5cd5a92c1dc93756dcc5e01f07"
     },
     "tokens.css": {
       "file": "tokens-ed026ff3d58f.css",

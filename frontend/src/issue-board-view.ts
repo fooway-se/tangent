@@ -14,7 +14,6 @@ import type { Issue, IssueGrouping, Milestone } from './types.js';
 export interface IssueBoardViewOptions {
   issues: () => Issue[];
   milestones: () => Milestone[];
-  deletedIssues: () => Issue[];
   scope: () => IssueBoardScope;
   order: () => IssueSortOrder;
   grouping: () => IssueGrouping;
@@ -27,14 +26,11 @@ export interface IssueBoardViewOptions {
   issueProgressLabel: HTMLElement;
   issueCountSummary: HTMLElement;
   emptyIssues: HTMLElement;
-  deletedIssueCount: HTMLElement;
-  deletedIssuesDetails: HTMLElement;
   getSelectedBulkMoveIssueIds: () => Set<number>;
   getSelectedBulkAssignIssueIds: () => Set<number>;
   setVisibleBulkAssignIssueIds: (issueIds: Set<number>) => void;
   clearBulkMoveSelection: () => void;
   syncBulkAssignControls: () => void;
-  reconcileDeletedIssueRows: () => void;
   issueBoardUi: Pick<IssueBoardUiController, 'render'>;
   setTextContentIfChanged: (element: HTMLElement, value: string) => void;
 }
@@ -91,7 +87,6 @@ export function initIssueBoardView(options: IssueBoardViewOptions): { render: ()
 
   function render(): void {
     const projectIssues = options.issues();
-    const deletedIssues = options.deletedIssues();
     const milestones = options.milestones();
     const scope = options.scope();
     const order = options.order();
@@ -152,16 +147,11 @@ export function initIssueBoardView(options: IssueBoardViewOptions): { render: ()
       emptyMessage = 'No archived milestone issues. Archive a milestone to move its issues into History.';
     } else if (projectIssues.length > 0) {
       emptyMessage = 'No issues in Current work. View History or create a new issue.';
-    } else if (deletedIssues.length > 0) {
-      emptyMessage = 'No active issues. Restore one from Deleted issues or create a new issue.';
     } else {
       emptyMessage = 'No issues yet. Create the first one.';
     }
     options.setTextContentIfChanged(options.emptyIssues, emptyMessage);
 
-    options.setTextContentIfChanged(options.deletedIssueCount, String(deletedIssues.length));
-    options.deletedIssuesDetails.hidden = false;
-    options.reconcileDeletedIssueRows();
 
     if (nextUpMode) {
       renderNextUpIssueBoard(visible, workQueue);

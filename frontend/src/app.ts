@@ -73,11 +73,7 @@ import type {
   IssueBoardScope,
   IssueStatus,
 } from './issue-board.js';
-import {
-  loadIssueCollections,
-  refreshDeletedIssuesOnOpen,
-  shouldDeferIssueUpdates,
-} from './issue-polling.js';
+import { shouldDeferIssueUpdates } from './issue-polling.js';
 
 import { dom } from './dom.js';
 
@@ -133,7 +129,7 @@ const {
     issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval,
     issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter,
     issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle,
-    issueBulkAssignToolbar, issueList, deletedIssuesDetails, deletedIssueCount, deletedIssueList,
+    issueBulkAssignToolbar, issueList,
   },
   guest: {
     guestLogoutButton,
@@ -374,7 +370,6 @@ let bulkAssignTargetValue = '';
 let issueGroupingBeforeNextUp: IssueGrouping = 'status';
 let issueGroupingForcedByNextUp = false;
 
-let deletedProjectIssues: Issue[] = [];
 let selectedIssue: Issue | null = null;
 const milestoneUi = initMilestoneUi({
   getProject: () => activeProject,
@@ -393,8 +388,6 @@ const milestoneUi = initMilestoneUi({
     && !commandPaletteUi.isPaletteOpen() && !commandPaletteUi.isShortcutHelpOpen() && !workspacePickerUi.isOpen(),
 });
 let loungeActive = false;
-let deletedIssuesLoadProjectId: number | null = null;
-let deletedIssuesLoadPromise: Promise<void> | null = null;
 const issueAiPromptUi = initIssueAiPromptUi({
   getIssue: () => selectedIssue,
   isIssueCurrent: (issue) => selectedIssue?.id === issue.id && activeProject?.id === issue.project_id,
@@ -550,7 +543,6 @@ const issueBoardUi = initIssueBoardUi({
 const issueBoardView = initIssueBoardView({
   issues: () => projectIssues,
   milestones: () => projectMilestones,
-  deletedIssues: () => deletedProjectIssues,
   scope: () => issueScope.value as IssueBoardScope,
   order: () => issueOrder.value as IssueSortOrder,
   grouping: () => issueGrouping.value as IssueGrouping,
@@ -563,14 +555,11 @@ const issueBoardView = initIssueBoardView({
   issueProgressLabel,
   issueCountSummary,
   emptyIssues,
-  deletedIssueCount,
-  deletedIssuesDetails,
   getSelectedBulkMoveIssueIds: () => selectedBulkMoveIssueIds,
   getSelectedBulkAssignIssueIds: () => selectedBulkAssignIssueIds,
   setVisibleBulkAssignIssueIds: (ids) => { visibleBulkAssignIssueIds = ids; },
   clearBulkMoveSelection,
   syncBulkAssignControls: syncIssueBulkAssignControls,
-  reconcileDeletedIssueRows,
   issueBoardUi,
   setTextContentIfChanged,
 });
@@ -579,23 +568,15 @@ const issueDeleteUi = initIssueDeleteUi({
   statusLabel: issueStatusLabel,
   onDeleted: async (issue, projectId) => {
     if (activeProject?.id !== projectId) return false;
-    if (selectedIssue?.id === issue.id) {
-      selectedIssue = null;
-      issueDetailEditUi.reset();
-      issueDetailEditForm.hidden = true;
-      issueDetailDisplay.hidden = false;
-      switchProjectTab('issues', issue.id);
-      if (!deletedIssuesDetails.open) void loadDeletedProjectIssues(projectId);
-    } else {
-      await loadProjectIssues(projectId);
-      if (!deletedIssuesDetails.open) await loadDeletedProjectIssues(projectId);
-      if (!focusIssueTitleButton(issue.id)) issueFilter.focus();
-    }
+    selectedIssue = null;
+    issueDetailEditUi.reset();
+    issueDetailEditForm.hidden = true;
+    issueDetailDisplay.hidden = false;
+    issueDiscussionUi.clear();
+    switchProjectTab('issues', undefined, false);
+    await loadProjectIssues(projectId);
+    issueFilter.focus();
     return true;
-  },
-  onRestored: async (issue) => {
-    await loadProjectIssues(issue.project_id);
-    if (!focusIssueTitleButton(issue.id)) issuesTabButton.focus();
   },
   onUnauthorized: () => showSignedOut(),
   report,
@@ -618,12 +599,8 @@ const issueDetailEditUi = initIssueDetailEditUi({
   report,
 });
 const issueDetailViewUi = initIssueDetailView({
-  doc: document,
   elements: dom.issues,
-  deletedIssueList,
   getSelectedIssue: () => selectedIssue,
-  getDeletedIssues: () => deletedProjectIssues,
-  getProject: () => activeProject,
   getMilestones: () => projectMilestones,
   issueStatusLabel,
   issueTypeLabel,
@@ -631,11 +608,7 @@ const issueDetailViewUi = initIssueDetailView({
   isIssueOverdue,
   formatIssueDueDate,
   issueAssigneeLabel,
-  isProjectReadOnly: projectStatusIsReadOnly,
-  restoreIssue: (issue, button) => issueDeleteUi.restore(issue, button),
   renderPullRequests: () => issueRelatedUi.renderPullRequests(),
-  placeNodeAtPosition,
-  replaceRowPreservingFocus: replaceIssueRowPreservingFocus,
 });
 const issuePollingController = initIssuePollingController({
   getProjectId: () => activeProject?.id ?? null,
@@ -643,11 +616,8 @@ const issuePollingController = initIssuePollingController({
     && (!issuesView.hidden || !issueDetailView.hidden),
   isDocumentHidden: () => document.hidden,
   issueUpdatesAreDeferred,
-  isDeletedIssuesOpen: () => deletedIssuesDetails.open,
   getIssues: () => projectIssues,
   setIssues: (issues) => { projectIssues = issues; },
-  getDeletedIssues: () => deletedProjectIssues,
-  setDeletedIssues: (issues) => { deletedProjectIssues = issues; },
   getSelectedIssue: () => selectedIssue,
   setSelectedIssue: (issue) => { selectedIssue = issue; },
   isIssueDetailVisible: () => !issueDetailView.hidden,
@@ -1333,13 +1303,11 @@ function issueUpdatesAreDeferred(): boolean {
 
 async function fetchConditionalIssueList(
   projectId: number,
-  deleted: boolean,
   etag: string | null,
 ): Promise<ConditionalIssueList> {
   const headers = new Headers();
   if (etag !== null) headers.set('If-None-Match', etag);
-  const suffix = deleted ? '/deleted' : '';
-  const response = await fetch(`${apiBaseUrl}/projects/${projectId}/issues${suffix}`, {
+  const response = await fetch(`${apiBaseUrl}/projects/${projectId}/issues`, {
     headers,
     credentials: 'same-origin',
   });
@@ -1792,7 +1760,6 @@ function getPaletteCommands() {
     hasSelectedIssueInVisibleView: hasSelectedIssue,
     selectedIssueInVisibleView: hasSelectedIssue ? issueSelectedInVisibleView() : null,
     hasLatestChatIssue: latestChatIssueButton() !== null,
-    deletedProjectIssues,
     currentThemeLabel: themeLabel(themeUi.getActiveTheme()),
     nextThemeLabel: themeLabel(nextTheme(themeUi.getActiveTheme())),
     issueStatusLabel,
@@ -1827,7 +1794,6 @@ function getPaletteCommands() {
       focusSelectedIssueStatus,
       deleteIssue: (issue) => issueDeleteUi.open(issue),
       createIssueFromSelectedChatMessage,
-      showDeletedIssues,
       switchTheme: () => themeUi.setTheme(nextTheme(themeUi.getActiveTheme())),
       signOut: () => { void signOut(); },
     },
@@ -2226,10 +2192,6 @@ loungeNavButton.addEventListener('click', goToLounge);
 adminNavButton.addEventListener('click', openWorkspaceAdmin);
 breadcrumbProjectsButton.addEventListener('click', goToProjects);
 issuesTabButton.addEventListener('click', () => switchProjectTab('issues'));
-deletedIssuesDetails.addEventListener('toggle', () => {
-  const projectId = activeProject?.id ?? null;
-  void refreshDeletedIssuesOnOpen(deletedIssuesDetails.open, projectId, loadDeletedProjectIssues);
-});
 membersTabButton.addEventListener('click', () => switchProjectTab('members'));
 notesTabButton.addEventListener('click', () => switchProjectTab('notes'));
 projectTabs.addEventListener('keydown', (event) => {
@@ -2587,8 +2549,6 @@ async function loadProjectDetail(
         issueLoadedProjectId = null;
         issueLoadingProjectId = null;
         issueLoadFailedProjectId = null;
-        deletedProjectIssues = [];
-        deletedIssuesDetails.open = false;
         issueFilter.value = '';
         issueScope.value = 'active';
         issueOrder.value = 'updated';
@@ -2716,23 +2676,13 @@ async function loadProjectIssues(projectId: number): Promise<void> {
   issueLoadFailedProjectId = null;
   if (issueLoadingProjectId !== null && activeProject?.id === projectId && !issuesView.hidden) renderProjectIssueBoard();
   try {
-    const collections = await loadIssueCollections(
-      () => fetchConditionalIssueList(projectId, false, null),
-      () => fetchConditionalIssueList(projectId, true, null),
-      deletedIssuesDetails.open,
-    );
-    const result = collections.active;
-    const deletedResult = collections.deleted;
+    const result = await fetchConditionalIssueList(projectId, null);
     if (requestVersion !== issueLoadRequestVersion || activeProject?.id !== projectId || issuesView.hidden) return;
     issueLoadingProjectId = null;
     issueLoadFailedProjectId = null;
     projectIssues = result.issues ?? [];
     issueLoadedProjectId = projectId;
     issuePollingController.seedActiveEtag(result.etag);
-    if (deletedResult !== null) {
-      deletedProjectIssues = deletedResult.issues ?? [];
-      issuePollingController.seedDeletedEtag(deletedResult.etag);
-    }
     issuePollingController.clearDeferredChanges();
     issuePollingController.resetDelay();
     renderProjectIssueBoard();
@@ -2749,40 +2699,6 @@ async function loadProjectIssues(projectId: number): Promise<void> {
     }
     report(error instanceof Error ? error.message : 'Could not load project issues.', true);
   }
-}
-
-function loadDeletedProjectIssues(projectId: number): Promise<void> {
-  if (deletedIssuesLoadProjectId === projectId && deletedIssuesLoadPromise !== null) {
-    return deletedIssuesLoadPromise;
-  }
-
-  const request = (async () => {
-    try {
-      const result = await fetchConditionalIssueList(projectId, true, null);
-      if (activeProject?.id !== projectId || projectView.hidden) return;
-      deletedProjectIssues = result.issues ?? [];
-      issuePollingController.seedDeletedEtag(result.etag);
-      renderProjectIssueBoard();
-    } catch (error) {
-      if (error instanceof ApiFailure && error.status === 401) {
-        showSignedOut();
-        return;
-      }
-      if (activeProject?.id === projectId) {
-        report(error instanceof Error ? error.message : 'Could not load deleted issues.', true);
-      }
-    }
-  })();
-
-  deletedIssuesLoadProjectId = projectId;
-  deletedIssuesLoadPromise = request;
-  void request.finally(() => {
-    if (deletedIssuesLoadPromise === request) {
-      deletedIssuesLoadProjectId = null;
-      deletedIssuesLoadPromise = null;
-    }
-  });
-  return request;
 }
 
 function synchronizeIssueGroupingForOrder(): void {
@@ -2870,10 +2786,6 @@ function replaceIssueRowPreservingFocus(previous: HTMLLIElement, next: HTMLLIEle
   if (focusTarget !== null) next.querySelector<HTMLElement>(focusTarget)?.focus();
 }
 
-function reconcileDeletedIssueRows(): void {
-  issueDetailViewUi.reconcileDeletedRows();
-}
-
 function renderIssueDetail(): void {
   issueDetailViewUi.renderDetail();
 }
@@ -2915,31 +2827,6 @@ function openIssue(issue: Issue): void {
   void issueDiscussionUi.load(issue.id);
   switchProjectTab('issues');
   issueBackButton.focus();
-}
-
-function showDeletedIssues(restoreIssueId?: number): void {
-  const projectId = activeProject?.id;
-  if (projectId === undefined || deletedProjectIssues.length === 0) return;
-
-  selectedIssue = null;
-  issueDetailEditUi.reset();
-  issueDetailEditForm.hidden = true;
-  issueDetailDisplay.hidden = false;
-  switchProjectTab('issues', undefined, false);
-  deletedIssuesDetails.open = true;
-  void loadDeletedProjectIssues(projectId).then(() => {
-    if (activeProject?.id !== projectId || issuesView.hidden || deletedProjectIssues.length === 0) return;
-    deletedIssuesDetails.scrollIntoView({ block: 'nearest' });
-    if (restoreIssueId !== undefined) {
-      const restoreButton = Array.from(deletedIssueList.querySelectorAll<HTMLButtonElement>('.deleted-issue-item button'))
-        .find((button) => button.dataset.issueId === String(restoreIssueId));
-      if (restoreButton !== undefined) {
-        restoreButton.click();
-        return;
-      }
-    }
-    deletedIssuesDetails.querySelector<HTMLElement>('summary')?.focus();
-  });
 }
 
 function updateIssueStatus(issue: Issue, nextStatus: IssueStatus): Promise<void> {

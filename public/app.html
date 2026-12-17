@@ -14,8 +14,8 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
-    <link rel="stylesheet" href="./assets/app-b04723d106c1.css">
-    <script type="module" src="./assets/app-cfbe68deed40.js"></script>
+    <link rel="stylesheet" href="./assets/app-a1eac8750a45.css">
+    <script type="module" src="./assets/app-a238a916fb57.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -446,10 +446,6 @@
                 </div>
                 <ul id="issue-list" class="issue-list" aria-live="polite"></ul>
                 <p id="empty-issues" class="empty-state" role="status" aria-live="polite" hidden>No issues yet. Create the first one.</p>
-                <details id="deleted-issues-details" class="deleted-issues-details">
-                  <summary class="disclosure-summary">Deleted issues <span id="deleted-issue-count">0</span></summary>
-                  <ul id="deleted-issue-list" class="deleted-issue-list"></ul>
-                </details>
               </section>
               <section id="members-view" class="project-tab-view" role="tabpanel" tabindex="-1" hidden aria-labelledby="members-tab">
                 <h2 class="section-title">Project members</h2>
@@ -849,7 +845,7 @@
                   <h2 id="workspace-member-deactivation-heading">Deactivate member?</h2>
                 </header>
                 <p id="workspace-member-deactivation-description" class="issue-delete-description"></p>
-                <p class="issue-delete-recovery-note">Reactivating won't restore old credentials; the member must sign in again and create new API tokens. Their account and access to other workspaces will remain.</p>
+                <p class="issue-delete-note">Reactivating won't restore old credentials; the member must sign in again and create new API tokens. Their account and access to other workspaces will remain.</p>
                 <div class="form-actions">
                   <button id="workspace-member-deactivation-cancel" class="button button-quiet" type="button">Cancel</button>
                   <button id="workspace-member-deactivation-confirm" class="button button-primary button-danger" type="button">Deactivate member</button>
@@ -1120,17 +1116,17 @@
       </section>
     </dialog>
 
-    <dialog id="issue-delete-confirmation" class="issue-delete-confirmation" aria-labelledby="issue-delete-heading" aria-describedby="issue-delete-description issue-delete-recovery-note">
+    <dialog id="issue-delete-confirmation" class="issue-delete-confirmation" aria-labelledby="issue-delete-heading" aria-describedby="issue-delete-description issue-delete-warning">
       <section class="issue-delete-confirmation-content">
         <header class="dialog-heading">
           <h2 id="issue-delete-heading">Delete issue?</h2>
         </header>
         <p id="issue-delete-description" class="issue-delete-description"></p>
-        <p id="issue-delete-recovery-note" class="issue-delete-recovery-note">Deleted issues can be restored from the issue list.</p>
+        <p id="issue-delete-warning" class="issue-delete-note">Its discussion, status history, and notifications will also be deleted. This cannot be undone.</p>
         <p id="issue-delete-error" class="issue-delete-error" role="alert" hidden></p>
         <div class="form-actions">
           <button id="issue-delete-cancel" class="button button-quiet" type="button">Cancel</button>
-          <button id="issue-delete-confirm" class="button button-primary button-danger" type="button">Move to Deleted issues</button>
+          <button id="issue-delete-confirm" class="button button-primary button-danger" type="button">Delete permanently</button>
         </div>
       </section>
     </dialog>
@@ -1209,7 +1205,7 @@
           <h2 id="member-removal-heading">Remove project member?</h2>
         </header>
         <p id="member-removal-description" class="issue-delete-description"></p>
-        <p id="member-removal-impact" class="issue-delete-recovery-note">Issues assigned to this person will become unassigned.</p>
+        <p id="member-removal-impact" class="issue-delete-note">Issues assigned to this person will become unassigned.</p>
         <div class="form-actions">
           <button id="member-removal-cancel" class="button button-quiet" type="button">Cancel</button>
           <button id="member-removal-confirm" class="button button-primary button-danger" type="button">Remove member</button>
