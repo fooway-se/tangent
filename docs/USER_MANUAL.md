@@ -125,7 +125,7 @@ Cancelled issues remain on the board and can be reopened by choosing another sta
 
 - Filter by title, identifier, description, priority, due date, type, or assignee.
 - Group by **Status** for a workflow view, or by **Milestone** to see planned delivery groups. Choose an order such as Updated, Priority, or Next up.
-- Choose **Current work** or **History**. Archived milestone work is kept in History. Delete issue permanently removes it, along with its discussion, status history, and notifications.
+- Choose **Current work** or **History**. Archived milestone work is kept in History. In issue details, choose **Delete issue** and confirm to permanently remove the issue, its discussion, status history, linked GitHub issue references, and inbox notifications. Deletion cannot be undone. To retain an issue while stopping work, set its status to **Cancelled**; choose another status later to reopen it.
 - A share icon below an issue's status marker means it is shared with guests. To share or unshare several issues, choose **Select issues**, select up to 500 issues, and choose **Share** or **Unshare** in **Guest access**.
 - For unassigned issues, use **Select issues** in **No milestone**, select several issues, choose an active milestone, and select **Move selected**. Up to 500 issues can be moved together.
 
