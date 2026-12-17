@@ -69,28 +69,51 @@ export function initWorkspaceDeletionUi(options) {
         name.textContent = workspace.name;
         const deadline = doc.createElement('span');
         deadline.textContent = `Restore by ${dateFormat.format(new Date(workspace.purge_after))}`;
-        const restore = doc.createElement('button');
-        restore.type = 'button';
-        restore.className = 'button button-quiet';
-        restore.textContent = 'Restore';
-        restore.setAttribute('aria-label', `Restore ${workspace.name}`);
-        restore.addEventListener('click', async () => {
-            if (restore.disabled)
-                return;
-            restore.disabled = true;
-            try {
-                const result = await request(`/workspaces/${workspace.id}/restore`, { method: 'POST' });
-                await options.onRestored(result.workspace);
-                await load();
-            }
-            catch (error) {
-                options.report(error instanceof Error ? error.message : 'Could not restore the workspace.', true);
-            }
-            finally {
-                restore.disabled = false;
-            }
-        });
-        row.append(name, deadline, restore);
+        row.append(name, deadline);
+        const buttons = [];
+        if (workspace.project_recovery !== undefined) {
+            row.className = 'workspace-recovery-row';
+            const { project_count: count, workspace_name: destinationName } = workspace.project_recovery;
+            const summary = doc.createElement('span');
+            summary.className = 'workspace-recovery-project-summary';
+            summary.textContent = `${count} ${count === 1 ? 'project' : 'projects'} available to move back from ${destinationName}.`;
+            row.append(summary);
+        }
+        function appendRestoreButton(label, moveProjectsBack) {
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = 'button button-quiet';
+            button.textContent = label;
+            button.setAttribute('aria-label', moveProjectsBack
+                ? `Restore ${workspace.name} and move projects back`
+                : `Restore ${workspace.name}`);
+            button.addEventListener('click', async () => {
+                if (button.disabled)
+                    return;
+                for (const action of buttons)
+                    action.disabled = true;
+                try {
+                    const result = await request(`/workspaces/${workspace.id}/restore`, {
+                        method: 'POST',
+                        ...(moveProjectsBack ? { body: JSON.stringify({ move_projects_back: true }) } : {}),
+                    });
+                    await options.onRestored(result.workspace, result.moved_project_count ?? 0);
+                    await load();
+                }
+                catch (error) {
+                    options.report(error instanceof Error ? error.message : 'Could not restore the workspace.', true);
+                }
+                finally {
+                    for (const action of buttons)
+                        action.disabled = false;
+                }
+            });
+            buttons.push(button);
+            row.append(button);
+        }
+        appendRestoreButton('Restore', false);
+        if (workspace.project_recovery !== undefined)
+            appendRestoreButton('Restore and move projects back', true);
         return row;
     }
     openButton.addEventListener('click', async () => {

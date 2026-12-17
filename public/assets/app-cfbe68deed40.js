@@ -21,7 +21,7 @@ import { initLoungeChatUi } from './lounge-chat-ui-b416cde07d46.js';
 import { initLoungeChannelsUi } from './lounge-channels-ui-6261c2c2e0b8.js';
 import { initLoungeDmUi } from './lounge-dm-ui-890d588a14e3.js';
 import { initWorkspaceAdminUi } from './workspace-admin-ui-43a0c7d796fc.js';
-import { initWorkspaceDeletionUi } from './workspace-deletion-ui-b21593147a8a.js';
+import { initWorkspaceDeletionUi } from './workspace-deletion-ui-ad1c53f302cd.js';
 import { initProjectDeletionUi } from './project-deletion-ui-b589709b1aff.js';
 import { initProjectMoveUi, pendingBulkMoveText } from './project-move-ui-5a368fa04587.js';
 import { parseEmailNotificationLink } from './email-notification-links-72413b315b73.js';
@@ -808,7 +808,7 @@ const workspaceDeletionUi = initWorkspaceDeletionUi({
             report('Workspace deleted. You can restore it from Deleted workspaces.');
         }
     },
-    onRestored: async (workspace) => {
+    onRestored: async (workspace, movedProjectCount) => {
         if (activeUser?.workspace_pending_deletion && activeUser.workspace_id === workspace.id) {
             const { user } = await api('/auth/me');
             showSignedIn(user);
@@ -819,8 +819,13 @@ const workspaceDeletionUi = initWorkspaceDeletionUi({
         }
         else {
             await loadWorkspaces();
+            if (movedProjectCount > 0)
+                await projectListUi.load();
         }
-        report(`Restored ${workspace.name}.`);
+        const moved = movedProjectCount > 0
+            ? ` and moved ${movedProjectCount} ${movedProjectCount === 1 ? 'project' : 'projects'} back`
+            : '';
+        report(`Restored ${workspace.name}${moved}.`);
     },
     report,
 });

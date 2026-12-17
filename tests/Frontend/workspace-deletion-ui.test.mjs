@@ -164,3 +164,25 @@ test('the recovery screen lists a deleted workspace and restores it', async () =
   assert.equal(calls[1].init.method, 'POST');
   assert.deepEqual(restored, [workspace]);
 });
+
+test('eligible workspace recovery offers a separate action to bring recorded projects back', async () => {
+  const { ui, element, calls, workspace, restored } = setup((path, pending) => (
+    path === '/workspaces/deleted'
+      ? { workspaces: [{ ...pending, project_recovery: { workspace_id: 9, workspace_name: 'Destination workspace', project_count: 2 } }] }
+      : { workspace, moved_project_count: 2 }
+  ));
+  await ui.load();
+  for (const selector of ['#workspace-recovery-list', '#deleted-workspaces-list']) {
+    const row = element(selector).children[0];
+    assert.ok(row.children.some((item) => item.textContent === 'Restore'));
+    assert.ok(row.children.some((item) => item.textContent === 'Restore and move projects back'));
+    assert.ok(row.children.some((item) => /2 projects.*Destination workspace/.test(item.textContent)));
+  }
+  const row = element('#workspace-recovery-list').children[0];
+  row.children.find((item) => item.textContent === 'Restore and move projects back').dispatchEvent(new Event('click'));
+  await new Promise(setImmediate);
+  assert.equal(calls[1].path, '/workspaces/8/restore');
+  assert.equal(calls[1].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { move_projects_back: true });
+  assert.deepEqual(restored, [workspace]);
+});

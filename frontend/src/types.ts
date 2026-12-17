@@ -44,6 +44,11 @@ export interface Workspace {
 
 export interface DeletedWorkspace extends Workspace {
   purge_after: string;
+  project_recovery?: {
+    workspace_id: number;
+    workspace_name: string;
+    project_count: number;
+  };
 }
 
 export interface Project {

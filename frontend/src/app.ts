@@ -890,7 +890,7 @@ const workspaceDeletionUi = initWorkspaceDeletionUi({
       report('Workspace deleted. You can restore it from Deleted workspaces.');
     }
   },
-  onRestored: async (workspace) => {
+  onRestored: async (workspace, movedProjectCount) => {
     if (activeUser?.workspace_pending_deletion && activeUser.workspace_id === workspace.id) {
       const { user } = await api<{ user: User }>('/auth/me');
       showSignedIn(user);
@@ -900,8 +900,12 @@ const workspaceDeletionUi = initWorkspaceDeletionUi({
       switchWorkspaceAdminTab('workspaces');
     } else {
       await loadWorkspaces();
+      if (movedProjectCount > 0) await projectListUi.load();
     }
-    report(`Restored ${workspace.name}.`);
+    const moved = movedProjectCount > 0
+      ? ` and moved ${movedProjectCount} ${movedProjectCount === 1 ? 'project' : 'projects'} back`
+      : '';
+    report(`Restored ${workspace.name}${moved}.`);
   },
   report,
 });
