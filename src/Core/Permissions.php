@@ -29,6 +29,12 @@ final class Permissions
             return $user->authenticationMethod === 'cookie' && ($resource['role'] ?? null) === 'admin';
         }
 
+        if ($action === 'projects.move') {
+            return $user->authenticationMethod === 'cookie'
+                && ($resource['source_role'] ?? $user->role) === 'admin'
+                && ($resource['role'] ?? null) === 'admin';
+        }
+
         if ($user->role === 'guest') {
             return match ($action) {
                 'client_view.read', 'client_comments.create', 'approvals.approve'
@@ -43,9 +49,6 @@ final class Permissions
                 => $user->role === 'admin',
             'projects.delete', 'projects.restore'
                 => $user->role === 'admin' && $user->authenticationMethod === 'cookie',
-            'projects.move'
-                => $user->role === 'admin' && $user->authenticationMethod === 'cookie'
-                    && ($resource['role'] ?? null) === 'admin',
             'workspace.notifications.manage'
                 => $user->role === 'admin',
             'workspaces.create'

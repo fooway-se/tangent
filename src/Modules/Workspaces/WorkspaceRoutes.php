@@ -57,9 +57,12 @@ final class WorkspaceRoutes
         });
 
         $router->add('POST', '/api/v1/workspaces/{id}/restore', function (Request $request, array $params, AuthenticatedUser $user): Response {
-            return Response::json(200, [
-                'workspace' => $this->deletion->restore($user, PositiveId::parse($params['id'])),
-            ], ['cache-control' => 'no-store']);
+            return Response::json(200, $this->deletion->restore(
+                $user,
+                PositiveId::parse($params['id']),
+                $this->projectMove,
+                array_key_exists('move_projects_back', $request->body) ? $request->body['move_projects_back'] : false,
+            ), ['cache-control' => 'no-store']);
         }, allowWorkspaceRecovery: true);
 
         $router->add('POST', '/api/v1/workspaces/{id}/switch', function (Request $request, array $params, AuthenticatedUser $user): Response {

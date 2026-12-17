@@ -61,7 +61,8 @@ final class WorkspaceDeletion
                 if (!isset($lockedWorkspaces[$destinationId])) {
                     throw new ApiException(403, 'forbidden', 'Moving projects requires an active admin membership in both workspaces.');
                 }
-                $projectMove->moveAll($user, $destinationId, requireEmptySource: true);
+                $moved = $projectMove->moveAll($user, $destinationId, requireEmptySource: true);
+                $this->workspaces->recordDeletionProjectMoves($workspaceId, $destinationId, $moved['moved_project_ids']);
             }
             if ($this->projects->hasAnyForUpdate($workspaceId)) {
                 throw new ApiException(409, 'workspace_has_projects', 'Workspaces that contain projects cannot be deleted. Archived projects count.');
@@ -84,25 +85,70 @@ final class WorkspaceDeletion
 
     public function list(AuthenticatedUser $user): array
     {
+        $this->requireRecoverySession($user);
+        $workspaces = $this->workspaces->deletedForAccount($user->accountId);
+        foreach ($workspaces as &$workspace) {
+            $moves = $this->workspaces->deletionProjectMoves($workspace['id']);
+            if ($moves === null) continue;
+            $destination = $this->workspaces->findForAccount($moves['destination_id'], $user->accountId);
+            if (!Permissions::can($user, 'projects.move', [
+                'source_role' => $destination['role'] ?? '',
+                'role' => $workspace['role'],
+            ])) continue;
+
+            $movable = $this->projects->moveInventory($destination['id'])['movable'];
+            $count = count(array_intersect($moves['project_ids'], array_column($movable, 'id')));
+            if ($count > 0) {
+                $workspace['project_recovery'] = [
+                    'workspace_id' => $destination['id'],
+                    'workspace_name' => $destination['name'],
+                    'project_count' => $count,
+                ];
+            }
+        }
+        unset($workspace);
+        return $workspaces;
+    }
+
+    public function restore(AuthenticatedUser $user, int $workspaceId, ProjectMove $projectMove, mixed $moveProjectsBack = false): array
+    {
+        $this->requireRecoverySession($user);
+        if (!is_bool($moveProjectsBack)) {
+            throw new ApiException(422, 'validation_failed', 'The project recovery option must be true or false.');
+        }
+
+        return $this->transaction(function () use ($user, $workspaceId, $projectMove, $moveProjectsBack): array {
+            $originalMoves = $moveProjectsBack ? $this->workspaces->deletionProjectMoves($workspaceId) : null;
+            $lockIds = $originalMoves === null ? [$workspaceId] : [$workspaceId, $originalMoves['destination_id']];
+            sort($lockIds, SORT_NUMERIC);
+            foreach ($lockIds as $id) $this->workspaces->stateForUpdate($id);
+
+            $workspace = $this->workspaces->findRecoverableForAccount($workspaceId, $user->accountId);
+            if ($workspace === null || !Permissions::can($user, 'workspaces.restore', $workspace)
+                || !$this->workspaces->clearPurgeDeadline($workspaceId)) {
+                throw new ApiException(404, 'not_found', 'This workspace is no longer available for recovery.');
+            }
+
+            $result = ['workspace' => $workspace];
+            if ($moveProjectsBack) {
+                $moves = $this->workspaces->deletionProjectMoves($workspaceId, forUpdate: true);
+                if ($moves === null || $moves !== $originalMoves) {
+                    throw new ApiException(409, 'workspace_projects_unavailable', 'No projects from this deletion are available to move back. You can still restore the workspace.');
+                }
+                $result['moved_project_count'] = $projectMove->returnProjects(
+                    $user, $moves['destination_id'], $workspaceId, $moves['project_ids'],
+                );
+            }
+            $this->workspaces->clearDeletionProjectMoves($workspaceId);
+            return $result;
+        });
+    }
+
+    private function requireRecoverySession(AuthenticatedUser $user): void
+    {
         if ($user->authenticationMethod !== 'cookie' || !Permissions::can($user, 'workspaces.list')) {
             throw new ApiException(403, 'forbidden', 'Workspace recovery requires a browser session.');
         }
-        return $this->workspaces->deletedForAccount($user->accountId);
-    }
-
-    public function restore(AuthenticatedUser $user, int $workspaceId): array
-    {
-        return $this->transaction(function () use ($user, $workspaceId): array {
-            $this->workspaces->stateForUpdate($workspaceId);
-            foreach ($this->list($user) as $workspace) {
-                if ($workspace['id'] === $workspaceId && Permissions::can($user, 'workspaces.restore', $workspace)
-                    && $this->workspaces->clearPurgeDeadline($workspaceId)) {
-                    unset($workspace['purge_after']);
-                    return $workspace;
-                }
-            }
-            throw new ApiException(404, 'not_found', 'This workspace is no longer available for recovery.');
-        });
     }
 
     public function purgeExpired(): int

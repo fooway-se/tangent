@@ -161,6 +161,52 @@ final class WorkspaceRepository
         return self::isoTimestamp($this->stateForUpdate($workspaceId)['purge_after']);
     }
 
+    public function recordDeletionProjectMoves(int $workspaceId, int $destinationId, array $projectIds): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO workspace_deletion_project_moves (workspace_id, project_id, destination_workspace_id)
+             VALUES (:workspace_id, :project_id, :destination_id)'
+        );
+        foreach ($projectIds as $projectId) {
+            $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId, 'destination_id' => $destinationId]);
+        }
+    }
+
+    public function deletionProjectMoves(int $workspaceId, bool $forUpdate = false): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT destination_workspace_id, project_id FROM workspace_deletion_project_moves
+             WHERE workspace_id = :workspace_id ORDER BY project_id' . ($forUpdate ? ' FOR UPDATE' : '')
+        );
+        $statement->execute(['workspace_id' => $workspaceId]);
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows === []) return null;
+        return [
+            'destination_id' => (int) $rows[0]['destination_workspace_id'],
+            'project_ids' => array_map('intval', array_column($rows, 'project_id')),
+        ];
+    }
+
+    public function clearDeletionProjectMoves(int $workspaceId): void
+    {
+        $this->pdo->prepare('DELETE FROM workspace_deletion_project_moves WHERE workspace_id = :workspace_id')
+            ->execute(['workspace_id' => $workspaceId]);
+    }
+
+    public function findRecoverableForAccount(int $workspaceId, int $accountId): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT w.id, w.name, w.slug, u.role
+             FROM workspaces w
+             INNER JOIN users u ON u.workspace_id = w.id
+             WHERE w.id = :workspace_id AND u.account_id = :account_id AND u.is_active = 1
+               AND w.purge_after > UTC_TIMESTAMP() FOR UPDATE'
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
+        $workspace = $statement->fetch(PDO::FETCH_ASSOC);
+        return $workspace === false ? null : self::workspace($workspace);
+    }
+
     public function clearPurgeDeadline(int $workspaceId): bool
     {
         $statement = $this->pdo->prepare(

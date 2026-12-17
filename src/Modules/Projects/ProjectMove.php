@@ -55,7 +55,8 @@ final class ProjectMove
 
     public function moveAll(AuthenticatedUser $user, mixed $destinationId, bool $requireEmptySource = false): array
     {
-        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId) use ($requireEmptySource): array {
+        $this->requireProjectAdmin($user);
+        return $this->withLockedDestination($user, $user->workspaceId, $destinationId, function (int $sourceId, int $targetId) use ($requireEmptySource): array {
             $inventory = $this->projects->moveInventory($sourceId, forUpdate: true);
             if ($requireEmptySource && $inventory['pending_deletion_count'] > 0) {
                 throw new ApiException(
@@ -79,13 +80,15 @@ final class ProjectMove
             return [
                 'moved_count' => count($inventory['movable']),
                 'pending_deletion_count' => $inventory['pending_deletion_count'],
+                'moved_project_ids' => array_column($inventory['movable'], 'id'),
             ];
         });
     }
 
     public function move(AuthenticatedUser $user, int $projectId, mixed $destinationId): array
     {
-        return $this->withLockedDestination($user, $destinationId, function (int $sourceId, int $targetId) use ($projectId): array {
+        $this->requireProjectAdmin($user);
+        return $this->withLockedDestination($user, $user->workspaceId, $destinationId, function (int $sourceId, int $targetId) use ($projectId): array {
             $project = $this->findProject($sourceId, $projectId, forUpdate: true);
             $this->transfer($sourceId, $targetId, $project);
             $this->realtime->notifyWorkspace($targetId);
@@ -93,14 +96,33 @@ final class ProjectMove
         });
     }
 
-    private function withLockedDestination(AuthenticatedUser $user, mixed $destinationId, callable $work): array
+    public function returnProjects(AuthenticatedUser $user, int $sourceId, int $destinationId, array $projectIds): int
     {
-        $this->requireProjectAdmin($user);
-        $sourceId = $user->workspaceId;
+        $result = $this->withLockedDestination($user, $sourceId, $destinationId, function (int $source, int $target) use ($projectIds, $user): array {
+            $count = 0;
+            foreach ($projectIds as $projectId) {
+                $project = $this->projects->find($source, $projectId, forUpdate: true);
+                if ($project === null) continue;
+                $this->transfer($source, $target, $project);
+                $count++;
+            }
+            if ($count === 0) {
+                throw new ApiException(409, 'workspace_projects_unavailable', 'No projects from this deletion are available to move back. You can still restore the workspace.');
+            }
+            foreach ([$source, $target] as $workspaceId) {
+                if ($workspaceId !== $user->workspaceId) $this->realtime->notifyWorkspace($workspaceId);
+            }
+            return ['moved_count' => $count];
+        });
+        return $result['moved_count'];
+    }
+
+    private function withLockedDestination(AuthenticatedUser $user, int $sourceId, mixed $destinationId, callable $work): array
+    {
         if (!is_int($destinationId) || $destinationId < 1 || $destinationId === $sourceId) {
             throw new ApiException(422, 'validation_failed', 'Choose a different destination workspace.');
         }
-        $this->requireDestinationAdmin($user, $destinationId);
+        $this->requireTransferAdmins($user, $sourceId, $destinationId);
 
         $ownsTransaction = !$this->pdo->inTransaction();
         if ($ownsTransaction) {
@@ -113,9 +135,7 @@ final class ProjectMove
             foreach ([min($sourceId, $destinationId), max($sourceId, $destinationId)] as $workspaceId) {
                 $this->workspaces->stateForUpdate($workspaceId);
             }
-            $this->requireDestinationAdmin($user, $destinationId, forUpdate: true);
-            $source = $this->workspaces->findForAccount($sourceId, $user->accountId, forUpdate: true);
-            $this->requireProjectAdmin($user, $source['role'] ?? '');
+            $this->requireTransferAdmins($user, $sourceId, $destinationId, forUpdate: true);
             $result = $work($sourceId, $destinationId);
             if ($ownsTransaction) $this->pdo->commit();
             else $this->pdo->exec('RELEASE SAVEPOINT project_move');
@@ -181,16 +201,22 @@ final class ProjectMove
         ));
     }
 
-    private function requireProjectAdmin(AuthenticatedUser $user, ?string $currentRole = null): void
+    private function requireProjectAdmin(AuthenticatedUser $user): void
     {
-        if (!Permissions::can($user, 'projects.move', ['role' => $currentRole ?? $user->role])) {
+        if (!Permissions::can($user, 'projects.move', ['role' => $user->role])) {
             throw new ApiException(403, 'forbidden', 'Moving a project requires an active admin membership in both workspaces.');
         }
     }
 
-    private function requireDestinationAdmin(AuthenticatedUser $user, int $destinationId, bool $forUpdate = false): void
+    private function requireTransferAdmins(AuthenticatedUser $user, int $sourceId, int $destinationId, bool $forUpdate = false): void
     {
+        $source = $this->workspaces->findForAccount($sourceId, $user->accountId, $forUpdate);
         $destination = $this->workspaces->findForAccount($destinationId, $user->accountId, $forUpdate);
-        $this->requireProjectAdmin($user, $destination['role'] ?? '');
+        if (!Permissions::can($user, 'projects.move', [
+            'source_role' => $source['role'] ?? '',
+            'role' => $destination['role'] ?? '',
+        ])) {
+            throw new ApiException(403, 'forbidden', 'Moving projects requires an active admin membership in both workspaces.');
+        }
     }
 }

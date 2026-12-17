@@ -496,7 +496,7 @@ paths:
       security:
         - SessionCookie: []
       summary: Schedule deletion of the active workspace (admin only)
-      description: Requires the exact current workspace name and an active admin membership in another workspace that has no scheduled deletion. When destination_workspace_id is supplied, all projects move to that workspace and deletion is scheduled in the same transaction. The caller must be an active admin in the destination. Projects pending deletion block the combined action. Restoring the source workspace leaves moved projects in the destination.
+      description: Requires the exact current workspace name and an active admin membership in another workspace that has no scheduled deletion. When destination_workspace_id is supplied, all projects move to that workspace and deletion is scheduled in the same transaction. The caller must be an active admin in the destination. Projects pending deletion block the combined action. The projects moved by this request are recorded for workspace recovery.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CsrfToken'
@@ -549,9 +549,17 @@ paths:
       security:
         - SessionCookie: []
       summary: Restore a workspace within its recovery window (workspace admin only)
+      description: The optional project return is atomic with workspace recovery. It requires active admin memberships in both workspaces and applies only to recorded projects still available in their original destination.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                move_projects_back: { type: boolean, default: false }
       responses:
         '200':
           description: The workspace is active again.
@@ -562,9 +570,12 @@ paths:
                 required: [workspace]
                 properties:
                   workspace: { $ref: '#/components/schemas/Workspace' }
+                  moved_project_count: { type: integer, minimum: 1, description: Present when projects were moved back. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /workspaces/{id}/switch:
     post:
       security:
@@ -2681,6 +2692,13 @@ components:
           required: [purge_after]
           properties:
             purge_after: { type: string, format: date-time }
+            project_recovery:
+              type: object
+              required: [workspace_id, workspace_name, project_count]
+              properties:
+                workspace_id: { type: integer, minimum: 1 }
+                workspace_name: { type: string }
+                project_count: { type: integer, minimum: 1 }
     User:
       type: object
       required: [id, workspace_id, name, email, role]

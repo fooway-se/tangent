@@ -8,6 +8,66 @@ use Tangent\Tests\Support\ApiTestCase;
 
 final class WorkspaceMoveAndDeleteTest extends ApiTestCase
 {
+    public function testRestoreMovesBackOnlyRecordedProjectsStillAvailableInTheirDestination(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $targetId = $this->createDestination($admin);
+        $project = $this->createProject($admin, 'Return this project');
+        $pending = $this->createProject($admin, 'Leave this deleted project');
+        $path = '/api/v1/workspaces/' . $this->workspaceId;
+        self::assertSame(200, $this->cookieRequest('DELETE', $path, $admin['cookie'], [
+            'name' => 'Test workspace', 'destination_workspace_id' => $targetId,
+        ], $admin['csrf'])->status);
+        $destination = $this->login($this->adminEmail);
+        self::assertSame($targetId, $destination['user']['workspace_id']);
+        $cookies = ['tangent_session' => $destination['cookie'], 'tangent_workspace' => (string) $targetId];
+        $headers = ['X-CSRF-Token' => $destination['csrf']];
+        $unrelated = $this->request('POST', '/api/v1/projects', ['name' => 'Destination-only project'], $headers, $cookies);
+        self::assertSame(201, $unrelated->status);
+        self::assertSame(200, $this->request('DELETE', '/api/v1/projects/' . $pending['id'], [
+            'name' => $pending['name'],
+        ], $headers, $cookies)->status);
+        $listed = $this->request('GET', '/api/v1/workspaces/deleted', cookies: $cookies);
+        self::assertSame(200, $listed->status);
+        self::assertSame(
+            ['workspace_id' => $targetId, 'workspace_name' => 'Destination workspace', 'project_count' => 1],
+            $listed->body['workspaces'][0]['project_recovery'] ?? null,
+        );
+        $restored = $this->request('POST', $path . '/restore', ['move_projects_back' => true], $headers, $cookies);
+        self::assertSame(200, $restored->status, json_encode($restored->body));
+        self::assertSame(1, $restored->body['moved_project_count']);
+        $source = $this->login($this->adminEmail);
+        self::assertSame([$project['id']], array_column($this->cookieRequest('GET', '/api/v1/projects', $source['cookie'])->body['projects'], 'id'));
+        self::assertSame([$unrelated->body['project']['id']], array_column($this->request('GET', '/api/v1/projects', cookies: $cookies)->body['projects'], 'id'));
+        self::assertSame([$pending['id']], array_column($this->request('GET', '/api/v1/projects/deleted', cookies: $cookies)->body['projects'], 'id'));
+        self::assertSame(404, $this->request('POST', $path . '/restore', ['move_projects_back' => true], $headers, $cookies)->status);
+    }
+
+    public function testMoveBackRequiresAnActiveAdminOfBothWorkspacesAndLeavesPlainRestoreAvailable(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $targetId = $this->createDestination($admin);
+        $this->createProject($admin, 'Keep admin scope');
+        $path = '/api/v1/workspaces/' . $this->workspaceId;
+        self::assertSame(200, $this->cookieRequest('DELETE', $path, $admin['cookie'], [
+            'name' => 'Test workspace', 'destination_workspace_id' => $targetId,
+        ], $admin['csrf'])->status);
+        $destination = $this->login($this->adminEmail);
+        $cookies = ['tangent_session' => $destination['cookie'], 'tangent_workspace' => (string) $targetId];
+        $headers = ['X-CSRF-Token' => $destination['csrf']];
+        self::assertSame(403, $this->request('POST', $path . '/restore', ['move_projects_back' => true], cookies: $cookies)->status);
+        $changeRole = $this->pdo->prepare('UPDATE users SET role = :role WHERE workspace_id = :workspace_id AND email = :email');
+        $changeRole->execute(['role' => 'developer', 'workspace_id' => $this->workspaceId, 'email' => $this->adminEmail]);
+        self::assertSame(404, $this->request('POST', $path . '/restore', ['move_projects_back' => true], $headers, $cookies)->status);
+        $changeRole->execute(['role' => 'admin', 'workspace_id' => $this->workspaceId, 'email' => $this->adminEmail]);
+        $changeRole->execute(['role' => 'developer', 'workspace_id' => $targetId, 'email' => $this->adminEmail]);
+        $listed = $this->request('GET', '/api/v1/workspaces/deleted', cookies: $cookies);
+        self::assertArrayNotHasKey('project_recovery', $listed->body['workspaces'][0]);
+        self::assertSame(403, $this->request('POST', $path . '/restore', ['move_projects_back' => true], $headers, $cookies)->status);
+        self::assertCount(1, $this->request('GET', '/api/v1/workspaces/deleted', cookies: $cookies)->body['workspaces']);
+        self::assertSame(200, $this->request('POST', $path . '/restore', headers: $headers, cookies: $cookies)->status);
+    }
+
     public function testMovesProjectsAndSchedulesSevenDayRecoveryInOneRequest(): void
     {
         $admin = $this->login($this->adminEmail);
@@ -42,6 +102,17 @@ final class WorkspaceMoveAndDeleteTest extends ApiTestCase
         $source = $this->login($this->adminEmail);
         self::assertSame($this->workspaceId, $source['user']['workspace_id']);
         self::assertSame([], $this->cookieRequest('GET', '/api/v1/projects', $source['cookie'])->body['projects']);
+        self::assertSame(200, $this->request('GET', $projectPath, cookies: $cookies)->status);
+        self::assertSame(200, $this->cookieRequest('DELETE', $path, $source['cookie'], [
+            'name' => 'Test workspace',
+        ], $source['csrf'])->status);
+        $listed = $this->request('GET', '/api/v1/workspaces/deleted', cookies: $cookies);
+        self::assertArrayNotHasKey('project_recovery', $listed->body['workspaces'][0]);
+        $laterRestore = $this->request('POST', $path . '/restore', ['move_projects_back' => true], [
+            'X-CSRF-Token' => $destination['csrf'],
+        ], $cookies);
+        self::assertSame(409, $laterRestore->status);
+        self::assertSame('workspace_projects_unavailable', $laterRestore->body['error']['code']);
         self::assertSame(200, $this->request('GET', $projectPath, cookies: $cookies)->status);
     }
 
