@@ -6,65 +6,31 @@ namespace Tangent\Tests\Integration;
 
 use Tangent\Tests\Support\ApiTestCase;
 
-final class ProjectPrioritizationTest extends ApiTestCase
+final class ProjectPinsTest extends ApiTestCase
 {
-    public function testProjectPriorityDefaultsToNormalAndAdminCanChangeIt(): void
+    public function testProjectApisKeepPinsButDoNotExposeOrAcceptProjectPriority(): void
     {
         $projectId = $this->insertProject('Northstar', 'northstar', $this->adminId);
         $admin = $this->login($this->adminEmail);
 
         $listed = $this->cookieRequest('GET', '/api/v1/projects', $admin['cookie']);
         self::assertSame(200, $listed->status);
-        self::assertSame('normal', $listed->body['projects'][0]['priority']);
+        self::assertArrayNotHasKey('priority', $listed->body['projects'][0]);
         self::assertFalse($listed->body['projects'][0]['is_pinned']);
 
-        $updated = $this->cookieRequest(
+        $detail = $this->cookieRequest('GET', '/api/v1/projects/' . $projectId, $admin['cookie']);
+        self::assertSame(200, $detail->status);
+        self::assertArrayNotHasKey('priority', $detail->body['project']);
+
+        $priority = $this->cookieRequest(
             'PATCH',
             '/api/v1/projects/' . $projectId,
             $admin['cookie'],
             ['priority' => 'high'],
             $admin['csrf'],
         );
-        self::assertSame(200, $updated->status, json_encode($updated->body));
-        self::assertSame('high', $updated->body['project']['priority']);
-
-        $listed = $this->cookieRequest('GET', '/api/v1/projects', $admin['cookie']);
-        self::assertSame('high', $listed->body['projects'][0]['priority']);
-    }
-
-    public function testProjectPriorityRejectsUnknownValuesAndRequiresAdmin(): void
-    {
-        $projectId = $this->insertProject('Northstar', 'northstar', $this->adminId);
-        $membership = $this->pdo->prepare(
-            'INSERT INTO project_memberships (workspace_id, project_id, user_id)
-             VALUES (:workspace_id, :project_id, :user_id)'
-        );
-        $membership->execute([
-            'workspace_id' => $this->workspaceId,
-            'project_id' => $projectId,
-            'user_id' => $this->developerId,
-        ]);
-        $admin = $this->login($this->adminEmail);
-        $developer = $this->login($this->developerEmail);
-
-        $invalid = $this->cookieRequest(
-            'PATCH',
-            '/api/v1/projects/' . $projectId,
-            $admin['cookie'],
-            ['priority' => 'urgent'],
-            $admin['csrf'],
-        );
-        self::assertSame(422, $invalid->status);
-        self::assertSame('validation_failed', $invalid->body['error']['code']);
-
-        $forbidden = $this->cookieRequest(
-            'PATCH',
-            '/api/v1/projects/' . $projectId,
-            $developer['cookie'],
-            ['priority' => 'low'],
-            $developer['csrf'],
-        );
-        self::assertSame(403, $forbidden->status);
+        self::assertSame(422, $priority->status);
+        self::assertSame('validation_failed', $priority->body['error']['code']);
     }
 
     public function testProjectPinsArePersonalAndRequireProjectVisibility(): void
@@ -164,8 +130,10 @@ final class ProjectPrioritizationTest extends ApiTestCase
         );
 
         self::assertSame(404, $response->status);
-        $pins = $this->pdo->prepare('SELECT COUNT(*) FROM project_pins WHERE project_id = :project_id');
-        $pins->execute(['project_id' => $otherProjectId]);
+        $pins = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM project_pins WHERE workspace_id = :workspace_id AND project_id = :project_id'
+        );
+        $pins->execute(['workspace_id' => $otherWorkspaceId, 'project_id' => $otherProjectId]);
         self::assertSame(0, (int) $pins->fetchColumn());
     }
 

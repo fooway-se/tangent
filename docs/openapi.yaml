@@ -1008,7 +1008,7 @@ paths:
   /projects:
     get:
       summary: List projects visible to the authenticated user
-      description: Internal project responses include shared priority and a pin state that belongs only to the authenticated user. Guests receive a sanitized project list.
+      description: Internal project responses include a pin state that belongs only to the authenticated user. Guests receive a sanitized project list.
       responses:
         '200':
           description: Workspace projects for admins, member projects for developers, and sanitized member projects for guests.
@@ -2079,7 +2079,6 @@ paths:
                 name: { type: string, minLength: 2, maxLength: 120 }
                 description: { type: string, maxLength: 5000 }
                 status: { type: string, enum: [active, paused, completed, archived] }
-                priority: { type: string, enum: [low, normal, high], description: Workspace-wide project priority; higher priority projects sort first within each lifecycle state. }
                 github_installation_id: { type: [integer, 'null'], minimum: 1, description: Installation from this workspace that exposes the selected repository. Omitted installation IDs retain support for older clients. }
                 github_repository_id: { type: [integer, 'null'], minimum: 1, description: Select or disconnect the project repository. }
                 github_repository_owner: { type: [string, 'null'], description: Selected repository owner; checked against GitHub when installation_id is supplied. }
@@ -2775,7 +2774,7 @@ components:
         last_message_at: { type: string, format: date-time }
     Project:
       type: object
-      required: [id, workspace_id, name, slug, description, status, priority, created_by]
+      required: [id, workspace_id, name, slug, description, status, created_by]
       properties:
         id: { type: integer }
         workspace_id: { type: integer }
@@ -2783,7 +2782,6 @@ components:
         slug: { type: string }
         description: { type: string }
         status: { type: string, enum: [active, paused, completed, archived] }
-        priority: { type: string, enum: [low, normal, high], description: Shared workspace priority. }
         is_pinned: { type: boolean, description: Present on internal project lists; private to the authenticated user. }
         archived_from_status: { type: string, enum: [active, paused, completed], nullable: true }
         github_repository: { oneOf: [{ $ref: '#/components/schemas/GitHubRepository' }, { type: 'null' }] }

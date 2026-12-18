@@ -1,4 +1,4 @@
-import { PROJECT_PRIORITY_LABELS, PROJECT_PRIORITY_ORDER, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER, } from './types-761e86772866.js';
+import { PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER, } from './types-679ae1beb269.js';
 import { parseGitHubRepositorySelection } from './github-repository-selection-0e4af8a24b46.js';
 export function initProjectListUi(options) {
     const doc = options.doc ?? document;
@@ -20,9 +20,6 @@ export function initProjectListUi(options) {
     }
     function projectStatusLabel(status) {
         return PROJECT_STATUS_LABELS[status];
-    }
-    function projectPriorityLabel(priority) {
-        return PROJECT_PRIORITY_LABELS[priority];
     }
     function updateEmptyStates(projects) {
         const isEmpty = projects.length === 0;
@@ -70,7 +67,6 @@ export function initProjectListUi(options) {
             throw error;
         }
         const projects = [...result.projects].sort((left, right) => (PROJECT_STATUS_ORDER[left.status] - PROJECT_STATUS_ORDER[right.status]
-            || PROJECT_PRIORITY_ORDER[left.priority] - PROJECT_PRIORITY_ORDER[right.priority]
             || left.name.localeCompare(right.name)));
         updateEmptyStates(projects);
         for (const project of projects) {
@@ -93,45 +89,6 @@ export function initProjectListUi(options) {
             state.textContent = projectStatusLabel(project.status);
             state.classList.toggle('is-paused', project.status === 'paused');
             state.classList.toggle('is-read-only', project.status === 'completed' || project.status === 'archived');
-            const priority = project.priority ?? 'normal';
-            let priorityControl;
-            if (options.getRole() === 'admin') {
-                const select = doc.createElement('select');
-                select.className = 'project-priority-select';
-                select.setAttribute('aria-label', `${project.name} priority`);
-                for (const value of ['high', 'normal', 'low']) {
-                    const option = doc.createElement('option');
-                    option.value = value;
-                    option.textContent = projectPriorityLabel(value);
-                    select.append(option);
-                }
-                select.value = priority;
-                select.addEventListener('change', () => {
-                    const previousPriority = priority;
-                    void options.api(`/projects/${project.id}`, {
-                        method: 'PATCH',
-                        body: JSON.stringify({ priority: select.value }),
-                    }).then(async () => {
-                        options.report(`${project.name} priority updated.`);
-                        try {
-                            await load();
-                        }
-                        catch (error) {
-                            options.report(error instanceof Error ? error.message : 'Project priority was updated, but the list could not be refreshed.', true);
-                        }
-                    }).catch((error) => {
-                        select.value = previousPriority;
-                        options.report(error instanceof Error ? error.message : 'Could not update project priority.', true);
-                    });
-                });
-                priorityControl = select;
-            }
-            else {
-                const label = doc.createElement('span');
-                label.className = 'project-priority';
-                label.textContent = `${projectPriorityLabel(priority)} priority`;
-                priorityControl = label;
-            }
             const pin = doc.createElement('button');
             pin.className = 'button button-quiet project-pin-button';
             pin.type = 'button';
@@ -160,7 +117,7 @@ export function initProjectListUi(options) {
             open.type = 'button';
             open.textContent = 'Open';
             open.addEventListener('click', () => options.openProject(project.id));
-            actions.append(state, priorityControl, pin, open);
+            actions.append(state, pin, open);
             item.append(details, actions);
             projectList.append(item);
             if (project.is_pinned === true) {

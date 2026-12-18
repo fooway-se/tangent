@@ -86,12 +86,12 @@ function setup({ role = 'admin', projects = [], apiOverride } = {}) {
   };
 }
 
-test('project list sorts lifecycle and priority, shows pins in the sidebar, and opens projects', async (t) => {
+test('project list sorts by lifecycle and name, shows pins in the sidebar, and opens projects', async (t) => {
   const projects = [
-    { id: 1, name: 'Zebra', slug: 'zebra', description: '', status: 'paused', priority: 'high', is_pinned: false },
-    { id: 3, name: 'Done', slug: 'done', description: 'Complete', status: 'completed', priority: 'high', is_pinned: true },
-    { id: 2, name: 'Alpha', slug: 'alpha', description: 'Work', status: 'active', priority: 'normal', is_pinned: true },
-    { id: 4, name: 'Beta', slug: 'beta', description: 'Urgent', status: 'active', priority: 'high', is_pinned: false },
+    { id: 1, name: 'Zebra', slug: 'zebra', description: '', status: 'paused', is_pinned: false },
+    { id: 3, name: 'Done', slug: 'done', description: 'Complete', status: 'completed', is_pinned: true },
+    { id: 2, name: 'Alpha', slug: 'alpha', description: 'Work', status: 'active', is_pinned: true },
+    { id: 4, name: 'Beta', slug: 'beta', description: 'Urgent', status: 'active', is_pinned: false },
   ];
   const { ui, elements, opened, cleanup } = setup({ projects });
   t.after(cleanup);
@@ -99,11 +99,12 @@ test('project list sorts lifecycle and priority, shows pins in the sidebar, and 
   await ui.load();
 
   const cards = elements.get('#project-list').children;
-  assert.deepEqual(cards.map((card) => card.dataset.projectId), ['4', '2', '1', '3']);
-  assert.equal(cards[1].children[0].children[1].textContent, 'Work');
+  assert.deepEqual(cards.map((card) => card.dataset.projectId), ['2', '4', '1', '3']);
+  assert.equal(cards.some((card) => card.children[1].children.some((child) => child.tagName === 'select')), false);
+  assert.equal(cards[0].children[0].children[1].textContent, 'Work');
   const sidebarLinks = elements.get('#project-sidebar-list').children;
   assert.deepEqual(sidebarLinks.map((item) => item.children[0].textContent), ['Alpha', 'Done']);
-  cards[0].children[1].children.find((child) => child.textContent === 'Open').click();
+  cards[1].children[1].children.find((child) => child.textContent === 'Open').click();
   cards[3].children[1].children.find((child) => child.textContent === 'Open').click();
   assert.deepEqual(opened, [4, 3]);
   assert.equal(elements.get('#empty-projects').hidden, true);
@@ -111,8 +112,8 @@ test('project list sorts lifecycle and priority, shows pins in the sidebar, and 
 
 test('sidebar asks users to pin projects when none are pinned', async (t) => {
   const projects = [
-    { id: 1, name: 'Paused', slug: 'paused', description: '', status: 'paused', priority: 'normal', is_pinned: false },
-    { id: 2, name: 'Archived', slug: 'archived', description: '', status: 'archived', priority: 'low', is_pinned: false },
+    { id: 1, name: 'Paused', slug: 'paused', description: '', status: 'paused', is_pinned: false },
+    { id: 2, name: 'Archived', slug: 'archived', description: '', status: 'archived', is_pinned: false },
   ];
   const { ui, elements, cleanup } = setup({ projects });
   t.after(cleanup);
@@ -127,7 +128,7 @@ test('sidebar asks users to pin projects when none are pinned', async (t) => {
 
 test('pinning a project reloads the list and adds it to the sidebar', async (t) => {
   const projects = [
-    { id: 7, name: 'Paused', slug: 'paused', description: '', status: 'paused', priority: 'normal', is_pinned: false },
+    { id: 7, name: 'Paused', slug: 'paused', description: '', status: 'paused', is_pinned: false },
   ];
   const { ui, elements, calls, cleanup } = setup({
     projects,
@@ -151,37 +152,6 @@ test('pinning a project reloads the list and adds it to the sidebar', async (t) 
   ]);
   assert.equal(elements.get('#project-sidebar-list').children.length, 1);
   assert.equal(elements.get('#project-sidebar-list').children[0].children[0].textContent, 'Paused');
-});
-
-test('changing priority updates the project and sorts it ahead of normal projects', async (t) => {
-  const projects = [
-    { id: 1, name: 'Alpha', slug: 'alpha', description: '', status: 'active', priority: 'normal', is_pinned: false },
-    { id: 2, name: 'Beta', slug: 'beta', description: '', status: 'active', priority: 'low', is_pinned: false },
-  ];
-  const { ui, elements, calls, cleanup } = setup({
-    projects,
-    apiOverride: async (path, init) => {
-      if (init?.method === 'PATCH') {
-        projects.find((project) => path === `/projects/${project.id}`).priority = JSON.parse(init.body).priority;
-        return { project: {} };
-      }
-      return { projects };
-    },
-  });
-  t.after(cleanup);
-
-  await ui.load();
-  const betaCard = elements.get('#project-list').children[1];
-  const priority = betaCard.children[1].children.find((child) => child.tagName === 'select');
-  assert.equal(priority.value, 'low');
-  priority.value = 'high';
-  priority.dispatchEvent(new Event('change', { bubbles: true }));
-  await new Promise((resolve) => setImmediate(resolve));
-
-  assert.deepEqual(calls.map(([path, init]) => [path, init?.method]), [
-    ['/projects', undefined], ['/projects/2', 'PATCH'], ['/projects', undefined],
-  ]);
-  assert.deepEqual(elements.get('#project-list').children.map((card) => card.dataset.projectId), ['2', '1']);
 });
 
 test('project creation posts form and repository values, closes, and reloads the list', async (t) => {

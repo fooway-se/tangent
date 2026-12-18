@@ -177,7 +177,6 @@ final class ProjectService
                 'name' => $project['name'],
                 'description' => $project['description'],
                 'status' => $project['status'],
-                'priority' => $project['priority'],
                 'archived_from_status' => $project['archived_from_status'],
                 'github_repository' => $project['github_repository'],
             ];
@@ -208,13 +207,7 @@ final class ProjectService
                 }
                 $updated['status'] = $body['status'];
             }
-            if (array_key_exists('priority', $body)) {
-                if (!is_string($body['priority']) || !in_array($body['priority'], ['low', 'normal', 'high'], true)) {
-                    throw new ApiException(422, 'validation_failed', 'Project priority must be low, normal, or high.');
-                }
-                $updated['priority'] = $body['priority'];
-            }
-            if (!array_intersect(['name', 'description', 'status', 'priority', 'github_repository_id'], array_keys($body))) {
+            if (!array_intersect(['name', 'description', 'status', 'github_repository_id'], array_keys($body))) {
                 throw new ApiException(422, 'validation_failed', 'At least one project field must be supplied.');
             }
 

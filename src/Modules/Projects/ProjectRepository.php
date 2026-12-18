@@ -73,7 +73,7 @@ final class ProjectRepository
                 LEFT JOIN project_pins pp
                   ON pp.workspace_id = p.workspace_id AND pp.project_id = p.id AND pp.user_id = :pin_user_id';
         $statement = $this->pdo->prepare(
-            'SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.status, p.priority, p.archived_from_status,
+            'SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.status, p.archived_from_status,
                     p.github_installation_id, p.github_repository_id, p.github_repository_owner, p.github_repository_name,
                     p.github_repository_full_name, p.github_repository_url, p.github_repository_default_branch,
                     p.created_by, p.created_at, p.updated_at'
@@ -100,7 +100,7 @@ final class ProjectRepository
     public function find(int $workspaceId, int $projectId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, workspace_id, name, slug, description, status, priority, archived_from_status,
+            'SELECT id, workspace_id, name, slug, description, status, archived_from_status,
                     github_installation_id, github_repository_id, github_repository_owner, github_repository_name,
                     github_repository_full_name, github_repository_url, github_repository_default_branch,
                     (SELECT project_notes.updated_at
@@ -344,7 +344,7 @@ final class ProjectRepository
     {
         $statement = $this->pdo->prepare(
             'UPDATE projects
-             SET name = :name, description = :description, status = :status, priority = :priority,
+             SET name = :name, description = :description, status = :status,
                  archived_from_status = :archived_from_status,
                  github_installation_id = :github_installation_id, github_repository_id = :github_repository_id,
                  github_repository_owner = :github_repository_owner, github_repository_name = :github_repository_name,
@@ -358,7 +358,6 @@ final class ProjectRepository
             'name' => $project['name'],
             'description' => $project['description'],
             'status' => $project['status'],
-            'priority' => $project['priority'],
             'archived_from_status' => $project['archived_from_status'],
             'github_installation_id' => $project['github_repository']['installation_id'] ?? null,
             'github_repository_id' => $project['github_repository']['id'] ?? null,

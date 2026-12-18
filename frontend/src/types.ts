@@ -58,7 +58,6 @@ export interface Project {
   slug: string;
   description: string;
   status: 'active' | 'paused' | 'completed' | 'archived';
-  priority: 'low' | 'normal' | 'high';
   is_pinned?: boolean;
   archived_from_status: 'active' | 'paused' | 'completed' | null;
   notes_updated_at?: string | null;
@@ -134,18 +133,6 @@ export const PROJECT_STATUS_ORDER: Record<Project['status'], number> = {
   paused: 1,
   completed: 2,
   archived: 3,
-};
-
-export const PROJECT_PRIORITY_LABELS: Record<Project['priority'], string> = {
-  high: 'High',
-  normal: 'Normal',
-  low: 'Low',
-};
-
-export const PROJECT_PRIORITY_ORDER: Record<Project['priority'], number> = {
-  high: 0,
-  normal: 1,
-  low: 2,
 };
 
 export interface WorkspaceMember extends User {

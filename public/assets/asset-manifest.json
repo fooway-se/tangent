@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-4d41e2fddab4.js",
-      "sha256": "4d41e2fddab4976461cd888d125b20fbce0ff6641942c8f0243e6fac9cc7a121"
+      "file": "app-ef6befeacc95.js",
+      "sha256": "ef6befeacc957854cbba59fac1abf7e0e2b6bb6b5db023aaa361799040cd8af4"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -221,12 +221,12 @@
       "sha256": "b589709b1aff400408d814aa600057c419d0a65a4a37f01c73d78bf287ab559e"
     },
     "project-edit-ui.js": {
-      "file": "project-edit-ui-de7f80e1362a.js",
-      "sha256": "de7f80e1362ab29d861e8d9052850002f920a66bc92905ccd7bf3b08fa09fb43"
+      "file": "project-edit-ui-41636b66dc74.js",
+      "sha256": "41636b66dc74f2c9a8125c34c7d401f46c0b4c1ded35d2d114af520e9bd22c36"
     },
     "project-list-ui.js": {
-      "file": "project-list-ui-cb86ddde9bb5.js",
-      "sha256": "cb86ddde9bb52465ed5a70db38e5dee590027722d6583b58d6718d8997fa51b5"
+      "file": "project-list-ui-ec68f3d75a1b.js",
+      "sha256": "ec68f3d75a1bd4d3674d81d43d148b35229acefec072071e49cf41c1eb45778d"
     },
     "project-members-ui.js": {
       "file": "project-members-ui-5490e385c1b1.js",
@@ -301,8 +301,8 @@
       "sha256": "0371057887ce4e02be64044883b10132ea36f25999b837c8a111bbd67bd092bd"
     },
     "types.js": {
-      "file": "types-761e86772866.js",
-      "sha256": "761e86772866152e1f4985e0decd6625bb233fc996ccf137a7abeb78ea25e6a5"
+      "file": "types-679ae1beb269.js",
+      "sha256": "679ae1beb269d29987fef3a40816aa7a7e0fcdb4eda9b972a68eac10338e5a51"
     },
     "workspace-admin-ui.js": {
       "file": "workspace-admin-ui-43a0c7d796fc.js",
@@ -327,8 +327,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-972e7d925389.css",
-      "sha256": "972e7d925389b765f51f9b95944fcb5e536b51dd86cd38c0a06da9d500c65d5c"
+      "file": "app-a1eac8750a45.css",
+      "sha256": "a1eac8750a45aa54dce307ebde217c0357dd2b5cd5a92c1dc93756dcc5e01f07"
     },
     "tokens.css": {
       "file": "tokens-ed026ff3d58f.css",
