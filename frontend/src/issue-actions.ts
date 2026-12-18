@@ -5,7 +5,6 @@ export interface IssueActionsOptions {
   api: <T>(path: string, init?: RequestInit) => Promise<T>;
   getProjectId: () => number | null;
   isIssueListVisible: () => boolean;
-  isIssueDetailVisible: () => boolean;
   getSelectedIssue: () => Issue | null;
   setSelectedIssue: (issue: Issue | null) => void;
   getIssues: () => Issue[];
@@ -14,7 +13,6 @@ export interface IssueActionsOptions {
   renderDetail: () => void;
   renderBoard: () => void;
   loadStatusHistory: (issueId: number) => void | Promise<void>;
-  reloadIssues: (projectId: number) => void | Promise<void>;
   isUnauthorized: (error: unknown) => boolean;
   onUnauthorized: () => void;
   report: (message: string, isError?: boolean) => void;
@@ -35,15 +33,15 @@ export function initIssueActions(options: IssueActionsOptions): {
         method: 'PATCH',
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (options.getSelectedIssue()?.id === issue.id) {
+      const currentSelection = options.getSelectedIssue();
+      options.setIssues(options.getIssues().map((candidate) => candidate.id === issue.id ? result.issue : candidate));
+      options.renderBoard();
+      if (currentSelection?.id === issue.id) {
         options.setSelectedIssue(result.issue);
-        options.setIssues(options.getIssues().map((candidate) => candidate.id === issue.id ? result.issue : candidate));
         options.renderDetail();
-        options.renderBoard();
         if (previousStatus !== result.issue.status) void options.loadStatusHistory(issue.id);
       }
       options.report('Issue status updated.');
-      if (!options.isIssueDetailVisible()) await options.reloadIssues(issue.project_id);
     } catch (error) {
       options.report(error instanceof Error ? error.message : 'Could not update the issue status.', true);
     }

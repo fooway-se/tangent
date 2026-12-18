@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-fe2d923ca03e.js",
-      "sha256": "fe2d923ca03e4795ec61860ae4706542b1f188cd6159e1739e3d7c13069b69fa"
+      "file": "app-4d41e2fddab4.js",
+      "sha256": "4d41e2fddab4976461cd888d125b20fbce0ff6641942c8f0243e6fac9cc7a121"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -93,8 +93,8 @@
       "sha256": "37af720a4dc01eb4b28ac8935bdeae69bf7c63f1e6b3e788b985d497e84b02f3"
     },
     "issue-actions.js": {
-      "file": "issue-actions-d3bc42fa2a22.js",
-      "sha256": "d3bc42fa2a22d39a03f9ba8c2a4968f6902b2bcf401d5af08f07c77e64553cfc"
+      "file": "issue-actions-5f43575ee640.js",
+      "sha256": "5f43575ee640eb5c2d9e21c4a6902a3cae50b7cbcc826944ad730159031ef7bf"
     },
     "issue-ai-prompt-ui.js": {
       "file": "issue-ai-prompt-ui-e571e2003f3e.js",

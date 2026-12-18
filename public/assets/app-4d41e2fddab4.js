@@ -40,7 +40,7 @@ import { initChatMessageNavigationUi } from './chat-message-navigation-ui-083d4d
 import { initStatusMessageUi } from './status-message-ui-973e24af9d55.js';
 import { initKeyboardHintsUi, KEYBOARD_HINTS_STORAGE_KEY } from './keyboard-hints-ui-8faab6813c20.js';
 import { initIssuePollingController } from './issue-polling-controller-381a60e3240e.js';
-import { initIssueActions } from './issue-actions-d3bc42fa2a22.js';
+import { initIssueActions } from './issue-actions-5f43575ee640.js';
 import { initIssueDetailView } from './issue-detail-view-232a3a28dbad.js';
 import { createIssueRowUi } from './issue-row-ui-99874f84a67c.js';
 import { initIssueAiPromptUi } from './issue-ai-prompt-ui-e571e2003f3e.js';
@@ -564,7 +564,6 @@ const issueActions = initIssueActions({
     api,
     getProjectId: () => activeProject?.id ?? null,
     isIssueListVisible: () => !issuesView.hidden,
-    isIssueDetailVisible: () => !issueDetailView.hidden,
     getSelectedIssue: () => selectedIssue,
     setSelectedIssue: (issue) => { selectedIssue = issue; },
     getIssues: () => projectIssues,
@@ -573,7 +572,6 @@ const issueActions = initIssueActions({
     renderDetail: renderIssueDetail,
     renderBoard: renderProjectIssueBoard,
     loadStatusHistory: (issueId) => issueRelatedUi.loadStatusHistory(issueId),
-    reloadIssues: loadProjectIssues,
     isUnauthorized: (error) => error instanceof ApiFailure && error.status === 401,
     onUnauthorized: () => showSignedOut(),
     report,

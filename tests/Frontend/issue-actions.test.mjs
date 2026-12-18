@@ -78,7 +78,7 @@ test('status changes update the selected issue, detail, board, and status histor
   assert.deepEqual(harness.calls.reports, [{ message: 'Issue status updated.', isError: false }]);
 });
 
-test('unchanged statuses skip the request and hidden details refresh the issue list', async () => {
+test('unchanged statuses skip the request and board changes update locally without reloading', async () => {
   const harness = createHarness();
   await harness.actions.updateStatus(harness.state.issues[0], 'todo');
   assert.equal(harness.calls.api.length, 0);
@@ -86,7 +86,10 @@ test('unchanged statuses skip the request and hidden details refresh the issue l
   harness.state.issueDetailVisible = false;
   harness.state.selectedIssue = null;
   await harness.actions.updateStatus(harness.state.issues[0], 'doing');
-  assert.deepEqual(harness.calls.reloads, [1]);
+  assert.deepEqual(harness.calls.reloads, []);
+  assert.equal(harness.state.issues[0].title, 'Updated');
+  assert.equal(harness.state.issues[0].status, 'doing');
+  assert.equal(harness.calls.board, 1);
   assert.equal(harness.calls.reports.at(-1).message, 'Issue status updated.');
 });
 
