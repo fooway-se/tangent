@@ -102,6 +102,15 @@ final class ProjectRoutes
             return new Response(204);
         });
 
+        $router->add('PUT', '/api/v1/projects/{id}/pin', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            return Response::json(200, $this->service->pin($user, PositiveId::parse($params['id'])));
+        });
+
+        $router->add('DELETE', '/api/v1/projects/{id}/pin', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            $this->service->unpin($user, PositiveId::parse($params['id']));
+            return new Response(204);
+        });
+
         $router->add('GET', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
             return Response::json(200, $this->service->get($user, PositiveId::parse($params['id'])));
         });

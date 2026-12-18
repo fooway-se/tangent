@@ -21,6 +21,7 @@ final class ProjectRepository
     {
         $snapshot->capture('projects', 'SELECT * FROM projects WHERE workspace_id = :workspace_id AND id = :project_id', ['created_by']);
         $snapshot->capture('project_memberships', 'SELECT * FROM project_memberships WHERE workspace_id = :workspace_id AND project_id = :project_id');
+        $snapshot->capture('project_pins', 'SELECT * FROM project_pins WHERE workspace_id = :workspace_id AND project_id = :project_id', ['user_id']);
         $snapshot->capture('milestones', 'SELECT * FROM milestones WHERE workspace_id = :workspace_id AND project_id = :project_id');
         $snapshot->capture('project_notes', 'SELECT * FROM project_notes WHERE workspace_id = :workspace_id AND project_id = :project_id', ['updated_by']);
         $snapshot->capture('project_issue_revisions', 'SELECT * FROM project_issue_revisions WHERE workspace_id = :workspace_id AND project_id = :project_id');
@@ -64,13 +65,15 @@ final class ProjectRepository
 
     public function listForWorkspace(int $workspaceId, ?int $membershipUserId = null): array
     {
-        $membership = $membershipUserId === null ? '' : ', pm.user_id IS NOT NULL AS is_member';
+        $membership = $membershipUserId === null ? '' : ', pm.user_id IS NOT NULL AS is_member, pp.project_id IS NOT NULL AS is_pinned';
         $membershipJoin = $membershipUserId === null
             ? ''
             : ' LEFT JOIN project_memberships pm
-                  ON pm.workspace_id = p.workspace_id AND pm.project_id = p.id AND pm.user_id = :user_id';
+                  ON pm.workspace_id = p.workspace_id AND pm.project_id = p.id AND pm.user_id = :membership_user_id
+                LEFT JOIN project_pins pp
+                  ON pp.workspace_id = p.workspace_id AND pp.project_id = p.id AND pp.user_id = :pin_user_id';
         $statement = $this->pdo->prepare(
-            'SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.status, p.archived_from_status,
+            'SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.status, p.priority, p.archived_from_status,
                     p.github_installation_id, p.github_repository_id, p.github_repository_owner, p.github_repository_name,
                     p.github_repository_full_name, p.github_repository_url, p.github_repository_default_branch,
                     p.created_by, p.created_at, p.updated_at'
@@ -80,10 +83,16 @@ final class ProjectRepository
              ORDER BY p.name, p.id'
         );
         $parameters = ['workspace_id' => $workspaceId];
-        if ($membershipUserId !== null) $parameters['user_id'] = $membershipUserId;
+        if ($membershipUserId !== null) {
+            $parameters['membership_user_id'] = $membershipUserId;
+            $parameters['pin_user_id'] = $membershipUserId;
+        }
         $statement->execute($parameters);
         return array_map(static function (array $project) use ($membershipUserId): array {
-            if ($membershipUserId !== null) $project['is_member'] = (bool) $project['is_member'];
+            if ($membershipUserId !== null) {
+                $project['is_member'] = (bool) $project['is_member'];
+                $project['is_pinned'] = (bool) $project['is_pinned'];
+            }
             return self::normalize($project);
         }, $statement->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -91,7 +100,7 @@ final class ProjectRepository
     public function find(int $workspaceId, int $projectId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, workspace_id, name, slug, description, status, archived_from_status,
+            'SELECT id, workspace_id, name, slug, description, status, priority, archived_from_status,
                     github_installation_id, github_repository_id, github_repository_owner, github_repository_name,
                     github_repository_full_name, github_repository_url, github_repository_default_branch,
                     (SELECT project_notes.updated_at
@@ -335,7 +344,7 @@ final class ProjectRepository
     {
         $statement = $this->pdo->prepare(
             'UPDATE projects
-             SET name = :name, description = :description, status = :status,
+             SET name = :name, description = :description, status = :status, priority = :priority,
                  archived_from_status = :archived_from_status,
                  github_installation_id = :github_installation_id, github_repository_id = :github_repository_id,
                  github_repository_owner = :github_repository_owner, github_repository_name = :github_repository_name,
@@ -349,6 +358,7 @@ final class ProjectRepository
             'name' => $project['name'],
             'description' => $project['description'],
             'status' => $project['status'],
+            'priority' => $project['priority'],
             'archived_from_status' => $project['archived_from_status'],
             'github_installation_id' => $project['github_repository']['installation_id'] ?? null,
             'github_repository_id' => $project['github_repository']['id'] ?? null,
@@ -445,11 +455,38 @@ final class ProjectRepository
         return $statement->rowCount() > 0;
     }
 
+    public function pin(int $workspaceId, int $projectId, int $userId): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT IGNORE INTO project_pins (workspace_id, user_id, project_id)
+             VALUES (:workspace_id, :user_id, :project_id)'
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'user_id' => $userId,
+            'project_id' => $projectId,
+        ]);
+    }
+
+    public function unpin(int $workspaceId, int $projectId, int $userId): void
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM project_pins
+             WHERE workspace_id = :workspace_id AND user_id = :user_id AND project_id = :project_id'
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'user_id' => $userId,
+            'project_id' => $projectId,
+        ]);
+    }
+
     private static function normalize(array $project): array
     {
         foreach (['id', 'workspace_id', 'created_by'] as $field) {
             $project[$field] = (int) $project[$field];
         }
+        if (array_key_exists('is_pinned', $project)) $project['is_pinned'] = (bool) $project['is_pinned'];
         if ($project['github_repository_id'] === null) {
             $project['github_repository'] = null;
         } else {
