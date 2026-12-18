@@ -126,6 +126,12 @@ final class ProjectMoveTest extends ApiTestCase
         $targetId = $this->createDestination($admin);
         $path = '/api/v1/projects/' . $project['id'];
         $developerTargetId = $this->copyDeveloper($targetId);
+        $priority = $this->cookieRequest('PATCH', $path, $admin['cookie'], [
+            'priority' => 'high',
+        ], $admin['csrf']);
+        self::assertSame(200, $priority->status, json_encode($priority->body));
+        $pin = $this->cookieRequest('PUT', $path . '/pin', $admin['cookie'], [], $admin['csrf']);
+        self::assertSame(200, $pin->status, json_encode($pin->body));
         self::assertSame(200, $this->cookieRequest('PUT', $path . '/members/' . $this->developerId, $admin['cookie'], [], $admin['csrf'])->status);
         $guestEmail = 'source-guest@example.test';
         $guestId = $this->cookieRequest('POST', '/api/v1/users', $admin['cookie'], [
@@ -173,7 +179,11 @@ final class ProjectMoveTest extends ApiTestCase
         $cookies = ['tangent_session' => $match[1], 'tangent_workspace' => (string) $targetId];
         $detail = $this->request('GET', $path, cookies: $cookies);
         self::assertSame(200, $detail->status);
+        self::assertSame('high', $detail->body['project']['priority']);
         self::assertEqualsCanonicalizing([$session->body['user']['id'], $developerTargetId], array_column($detail->body['members'], 'id'));
+        $movedProjects = $this->request('GET', '/api/v1/projects', cookies: $cookies)->body['projects'];
+        self::assertSame('high', $movedProjects[0]['priority']);
+        self::assertTrue($movedProjects[0]['is_pinned']);
         $issues = $this->request('GET', $path . '/issues', cookies: $cookies)->body['issues'];
         self::assertSame([$issue['id']], array_column($issues, 'id'));
         self::assertSame($milestone['id'], $issues[0]['milestone_id']);
