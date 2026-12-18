@@ -719,6 +719,9 @@ final class IssuesService
         $ownsTransaction = !$this->pdo->inTransaction();
         if ($ownsTransaction) $this->pdo->beginTransaction();
         try {
+            $project = $this->projects->find($user->workspaceId, $issue['project_id'], true);
+            if ($project === null) throw new ApiException(404, 'not_found', 'The project was not found.');
+            ProjectLifecycle::requireWritable($project['status']);
             $this->issues->moveWithinMilestone(
                 $user->workspaceId,
                 $issue['project_id'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tangent\Tests\Integration;
 
+use PDO;
 use Tangent\Core\Request;
 use Tangent\Core\Response;
 use Tangent\Core\Database;
@@ -806,6 +807,59 @@ final class IssuesTest extends ApiTestCase
             'POST', "/api/v1/issues/{$issueIds[1]}/move", $admin['cookie'], ['direction' => 'sideways'], $admin['csrf'],
         );
         self::assertSame(422, $invalidDirection->status);
+    }
+
+    public function testReorderingDoesNotWaitForAnUnrelatedIssueRowLock(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Concurrent issue ordering');
+        $issueIds = [];
+        foreach (['First issue', 'Second issue', 'Third issue'] as $title) {
+            $created = $this->apiCookieRequest(
+                'POST',
+                "/api/v1/projects/{$projectId}/issues",
+                $admin['cookie'],
+                ['title' => $title],
+                $admin['csrf'],
+            );
+            self::assertSame(201, $created->status, json_encode($created->body));
+            $issueIds[] = (int) $created->body['issue']['id'];
+        }
+
+        $workspaceId = $this->workspaceId;
+        $this->pdo->commit();
+        $this->pdo->beginTransaction();
+        $this->pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
+        $otherPdo = $this->testDatabaseConnection();
+
+        try {
+            $otherPdo->beginTransaction();
+            $lock = $otherPdo->prepare(
+                'SELECT id FROM issues WHERE workspace_id = :workspace_id AND id = :id FOR UPDATE'
+            );
+            $lock->execute(['workspace_id' => $workspaceId, 'id' => $issueIds[2]]);
+
+            $moved = $this->apiCookieRequest(
+                'POST',
+                "/api/v1/issues/{$issueIds[1]}/move",
+                $admin['cookie'],
+                ['direction' => 'up'],
+                $admin['csrf'],
+            );
+            self::assertSame(200, $moved->status, json_encode($moved->body));
+            self::assertTrue($otherPdo->inTransaction());
+
+            $otherPdo->rollBack();
+            $this->pdo->commit();
+            $listed = $this->apiCookieRequest('GET', "/api/v1/projects/{$projectId}/issues", $admin['cookie']);
+            self::assertSame(200, $listed->status);
+            $sortOrders = array_column($listed->body['issues'], 'sort_order', 'id');
+            self::assertLessThan($sortOrders[$issueIds[0]], $sortOrders[$issueIds[1]]);
+        } finally {
+            if ($otherPdo->inTransaction()) $otherPdo->rollBack();
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            $this->cleanCommittedWorkspace($workspaceId);
+        }
     }
 
     public function testDeletingMilestoneAppendsItsIssuesInTheirExistingOrder(): void

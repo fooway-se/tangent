@@ -476,12 +476,13 @@ final class IssueRepository
         bool $isOngoing,
     ): void
     {
+        // IssuesService locks the project row to serialize reorders without locking every issue row.
         $statement = $this->pdo->prepare(
             "SELECT id, sort_order FROM issues
              WHERE workspace_id = :workspace_id AND project_id = :project_id AND milestone_id <=> :milestone_id
                AND is_ongoing = :is_ongoing
                AND status IN ('backlog', 'todo', 'doing', 'testing') AND deleted_at IS NULL
-             ORDER BY sort_order, id FOR UPDATE"
+             ORDER BY sort_order, id"
         );
         $statement->execute([
             'workspace_id' => $workspaceId,
