@@ -88,6 +88,61 @@ test('GitHub repository loading keeps the selected project link visible when acc
   assert.equal(elements.get('#connect-github-create-button').hidden, false);
 });
 
+test('a late GitHub repository load cannot replace a newer catalogue', async (t) => {
+  let resolveFirst;
+  let resolveSecond;
+  let requestCount = 0;
+  const { ui, elements, cleanup } = setup({
+    api: () => new Promise((resolve) => {
+      requestCount += 1;
+      if (requestCount === 1) resolveFirst = resolve;
+      else resolveSecond = resolve;
+    }),
+  });
+  t.after(cleanup);
+  const catalogue = (repository) => ({
+    repositories: [repository],
+    connected: true,
+    configured: true,
+    can_connect: true,
+  });
+
+  const firstLoad = ui.load();
+  const secondLoad = ui.load();
+  resolveSecond(catalogue({ id: 22, installation_id: 4, owner: 'team', name: 'current', full_name: 'team/current' }));
+  await secondLoad;
+  resolveFirst(catalogue({ id: 11, installation_id: 3, owner: 'team', name: 'stale', full_name: 'team/stale' }));
+  await firstLoad;
+
+  const createOptions = elements.get('#project-github-repository').children.map((option) => option.textContent);
+  assert.deepEqual(createOptions, ['No repository connected', 'team/current']);
+});
+
+test('reset invalidates an in-flight GitHub repository load', async (t) => {
+  let resolveLoad;
+  const { ui, elements, cleanup } = setup({
+    api: () => new Promise((resolve) => { resolveLoad = resolve; }),
+  });
+  t.after(cleanup);
+
+  const pendingLoad = ui.load();
+  ui.reset();
+  resolveLoad({
+    repositories: [
+      { id: 11, installation_id: 3, owner: 'team', name: 'stale', full_name: 'team/stale' },
+    ],
+    connected: true,
+    configured: true,
+    can_connect: true,
+  });
+  await pendingLoad;
+
+  assert.deepEqual(elements.get('#project-github-repository').children.map((option) => option.textContent), [
+    'No repository connected',
+  ]);
+  assert.equal(elements.get('#github-project-selection-status').textContent, '');
+});
+
 test('GitHub installation flow opens a safe popup and navigates it to the install URL', async (t) => {
   const { ui, popup, popupNavigations, calls, cleanup } = setup();
   t.after(cleanup);
