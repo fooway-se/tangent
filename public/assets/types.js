@@ -16,6 +16,16 @@ export const PROJECT_STATUS_ORDER = {
     completed: 2,
     archived: 3,
 };
+export const PROJECT_PRIORITY_LABELS = {
+    high: 'High',
+    normal: 'Normal',
+    low: 'Low',
+};
+export const PROJECT_PRIORITY_ORDER = {
+    high: 0,
+    normal: 1,
+    low: 2,
+};
 export const ISSUE_STATUS_OPTIONS = [
     { value: 'backlog', label: 'Backlog' },
     { value: 'todo', label: 'Todo' },

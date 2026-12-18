@@ -1,4 +1,6 @@
 import {
+  PROJECT_PRIORITY_LABELS,
+  PROJECT_PRIORITY_ORDER,
   PROJECT_STATUS_LABELS,
   PROJECT_STATUS_ORDER,
   type Project,
@@ -44,19 +46,23 @@ export function initProjectListUi(options: {
     return PROJECT_STATUS_LABELS[status];
   }
 
+  function projectPriorityLabel(priority: Project['priority']): string {
+    return PROJECT_PRIORITY_LABELS[priority];
+  }
+
   function updateEmptyStates(projects: readonly Project[]): void {
     const isEmpty = projects.length === 0;
-    const hasActiveProjects = projects.some((project) => project.status === 'active');
+    const hasPinnedProjects = projects.some((project) => project.is_pinned === true);
     const isAdmin = options.getRole() === 'admin';
     emptyProjects.hidden = !isEmpty;
-    projectSidebarEmpty.hidden = hasActiveProjects;
+    projectSidebarEmpty.hidden = hasPinnedProjects;
     if (isEmpty) {
       emptyProjects.textContent = isAdmin
         ? 'No projects yet.'
         : "You're not a member of any projects yet. Ask a workspace admin to add you.";
       projectSidebarEmpty.textContent = isAdmin ? 'No projects yet.' : 'No project access yet.';
-    } else if (!hasActiveProjects) {
-      projectSidebarEmpty.textContent = 'No active projects.';
+    } else if (!hasPinnedProjects) {
+      projectSidebarEmpty.textContent = 'Pin projects to add quick links here.';
     }
   }
 
@@ -92,6 +98,7 @@ export function initProjectListUi(options: {
     }
     const projects = [...result.projects].sort((left, right) => (
       PROJECT_STATUS_ORDER[left.status] - PROJECT_STATUS_ORDER[right.status]
+        || PROJECT_PRIORITY_ORDER[left.priority] - PROJECT_PRIORITY_ORDER[right.priority]
         || left.name.localeCompare(right.name)
     ));
     updateEmptyStates(projects);
@@ -118,16 +125,75 @@ export function initProjectListUi(options: {
       state.textContent = projectStatusLabel(project.status);
       state.classList.toggle('is-paused', project.status === 'paused');
       state.classList.toggle('is-read-only', project.status === 'completed' || project.status === 'archived');
+      const priority = project.priority ?? 'normal';
+      let priorityControl: HTMLElement;
+      if (options.getRole() === 'admin') {
+        const select = doc.createElement('select');
+        select.className = 'project-priority-select';
+        select.setAttribute('aria-label', `${project.name} priority`);
+        for (const value of ['high', 'normal', 'low'] as const) {
+          const option = doc.createElement('option');
+          option.value = value;
+          option.textContent = projectPriorityLabel(value);
+          select.append(option);
+        }
+        select.value = priority;
+        select.addEventListener('change', () => {
+          const previousPriority = priority;
+          void options.api(`/projects/${project.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ priority: select.value }),
+          }).then(async () => {
+            options.report(`${project.name} priority updated.`);
+            try {
+              await load();
+            } catch (error) {
+              options.report(error instanceof Error ? error.message : 'Project priority was updated, but the list could not be refreshed.', true);
+            }
+          }).catch((error: unknown) => {
+            select.value = previousPriority;
+            options.report(error instanceof Error ? error.message : 'Could not update project priority.', true);
+          });
+        });
+        priorityControl = select;
+      } else {
+        const label = doc.createElement('span');
+        label.className = 'project-priority';
+        label.textContent = `${projectPriorityLabel(priority)} priority`;
+        priorityControl = label;
+      }
+      const pin = doc.createElement('button');
+      pin.className = 'button button-quiet project-pin-button';
+      pin.type = 'button';
+      pin.textContent = project.is_pinned === true ? 'Unpin' : 'Pin';
+      pin.setAttribute('aria-label', `${project.is_pinned === true ? 'Unpin' : 'Pin'} ${project.name}`);
+      pin.addEventListener('click', () => {
+        const willPin = project.is_pinned !== true;
+        pin.disabled = true;
+        void options.api<void>(`/projects/${project.id}/pin`, {
+          method: willPin ? 'PUT' : 'DELETE',
+        }).then(async () => {
+          options.report(willPin ? `${project.name} pinned.` : `${project.name} unpinned.`);
+          try {
+            await load();
+          } catch (error) {
+            options.report(error instanceof Error ? error.message : 'Pin saved, but the project list could not be refreshed.', true);
+          }
+        }).catch((error: unknown) => {
+          pin.disabled = false;
+          options.report(error instanceof Error ? error.message : 'Could not update project pin.', true);
+        });
+      });
       const open = doc.createElement('button');
       open.className = 'button button-quiet';
       open.type = 'button';
       open.textContent = 'Open';
       open.addEventListener('click', () => options.openProject(project.id));
-      actions.append(state, open);
+      actions.append(state, priorityControl, pin, open);
       item.append(details, actions);
       projectList.append(item);
 
-      if (project.status === 'active') {
+      if (project.is_pinned === true) {
         const sidebarItem = doc.createElement('li');
         const sidebarButton = doc.createElement('button');
         sidebarButton.type = 'button';

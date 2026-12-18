@@ -1,4 +1,4 @@
-import { PROJECT_STATUS_HINTS, PROJECT_STATUS_LABELS, } from './types-679ae1beb269.js';
+import { PROJECT_STATUS_HINTS, PROJECT_STATUS_LABELS, } from './types-761e86772866.js';
 import { parseGitHubRepositorySelection } from './github-repository-selection-0e4af8a24b46.js';
 export function initProjectEditUi(options) {
     const doc = options.doc ?? document;

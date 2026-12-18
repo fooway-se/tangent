@@ -1,6 +1,6 @@
 import { api, apiBaseUrl, ApiFailure } from './api-c96a28d6bb6c.js';
 import { initRealtimeTransport } from './realtime-transport-cb190b49db06.js';
-import { ISSUE_STATUS_OPTIONS, ISSUE_TYPE_OPTIONS, PROJECT_STATUS_LABELS, } from './types-679ae1beb269.js';
+import { ISSUE_STATUS_OPTIONS, ISSUE_TYPE_OPTIONS, PROJECT_STATUS_LABELS, } from './types-761e86772866.js';
 import { initGuestUi } from './guest-ui-5c3fb73a8839.js';
 import { initInboxUi } from './inbox-ui-37af720a4dc0.js';
 import { createLogoutController } from './logout-4072b7f528ea.js';
@@ -50,8 +50,8 @@ import { initIssueStatusPickerUi } from './issue-status-picker-ui-aac304bce7d4.j
 import { initIssueDeleteUi } from './issue-delete-ui-ef8a589f4af8.js';
 import { initIssueDetailEditUi } from './issue-detail-edit-ui-159b77349fcc.js';
 import { initProjectMembersUi } from './project-members-ui-5490e385c1b1.js';
-import { initProjectEditUi } from './project-edit-ui-41636b66dc74.js';
-import { initProjectListUi } from './project-list-ui-b381e570c26e.js';
+import { initProjectEditUi } from './project-edit-ui-de7f80e1362a.js';
+import { initProjectListUi } from './project-list-ui-cb86ddde9bb5.js';
 import { initGithubProjectUi } from './github-project-ui-48af5ccd7b83.js';
 import { parseQuickIssueInput } from './quick-issue-99551ec7544c.js';
 import { initRoadmapUi } from './roadmap-ui-fb695e852d83.js';
