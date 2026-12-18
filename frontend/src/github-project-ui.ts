@@ -33,6 +33,7 @@ export function initGithubProjectUi(options: {
   const connectEditButton = required<HTMLButtonElement>('#connect-github-edit-button');
   const listeners = new AbortController();
   let repositories: GitHubRepository[] = [];
+  let loadGeneration = 0;
 
   function required<T extends Element>(selector: string): T {
     const element = doc.querySelector<T>(selector);
@@ -80,6 +81,7 @@ export function initGithubProjectUi(options: {
 
   async function load(): Promise<void> {
     if (options.getRole() !== 'admin') return;
+    const generation = ++loadGeneration;
     try {
       const result = await options.api<{
         repositories: GitHubRepository[];
@@ -87,6 +89,7 @@ export function initGithubProjectUi(options: {
         configured: boolean;
         can_connect: boolean;
       }>('/github/repositories');
+      if (generation !== loadGeneration || options.getRole() !== 'admin') return;
       repositories = result.repositories;
       const createSelected = parseGitHubRepositorySelection(createRepositorySelect.value);
       const activeRepository = options.getProject()?.github_repository ?? null;
@@ -107,6 +110,7 @@ export function initGithubProjectUi(options: {
       connectCreateButton.hidden = !result.can_connect;
       connectEditButton.hidden = !result.can_connect;
     } catch (error) {
+      if (generation !== loadGeneration || options.getRole() !== 'admin') return;
       const status = error instanceof Error ? error.message : 'Could not load GitHub repositories.';
       createStatus.textContent = status;
       editStatus.textContent = status;
@@ -133,6 +137,7 @@ export function initGithubProjectUi(options: {
   }
 
   function reset(): void {
+    loadGeneration += 1;
     repositories = [];
     populateRepositorySelect(createRepositorySelect);
     populateRepositorySelect(editRepositorySelect);
@@ -150,6 +155,9 @@ export function initGithubProjectUi(options: {
     connect,
     populateRepositorySelect,
     reset,
-    dispose: () => listeners.abort(),
+    dispose: () => {
+      loadGeneration += 1;
+      listeners.abort();
+    },
   };
 }

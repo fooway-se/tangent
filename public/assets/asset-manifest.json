@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-3fbd451fd922.js",
-      "sha256": "3fbd451fd92243a5436ab3211b7ffb94f33ab721d0ab7a97e25231b2916f5988"
+      "file": "app-fe2d923ca03e.js",
+      "sha256": "fe2d923ca03e4795ec61860ae4706542b1f188cd6159e1739e3d7c13069b69fa"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -61,8 +61,8 @@
       "sha256": "72413b315b73ae3ae12c2faf75e7a461f778353b98d25a9efd69672de23fa213"
     },
     "github-project-ui.js": {
-      "file": "github-project-ui-48af5ccd7b83.js",
-      "sha256": "48af5ccd7b83a1edba54356b7f74aef265aa3dcad418a05469a06c28a500e36a"
+      "file": "github-project-ui-0f08f28ecea7.js",
+      "sha256": "0f08f28ecea789a27b6cb729ae8369b3e9214033c035b726c8c05e5c1e22352d"
     },
     "github-repository-selection.js": {
       "file": "github-repository-selection-0e4af8a24b46.js",

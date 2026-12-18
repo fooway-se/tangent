@@ -9,6 +9,7 @@ export function initGithubProjectUi(options) {
     const connectEditButton = required('#connect-github-edit-button');
     const listeners = new AbortController();
     let repositories = [];
+    let loadGeneration = 0;
     function required(selector) {
         const element = doc.querySelector(selector);
         if (element === null)
@@ -46,8 +47,11 @@ export function initGithubProjectUi(options) {
     async function load() {
         if (options.getRole() !== 'admin')
             return;
+        const generation = ++loadGeneration;
         try {
             const result = await options.api('/github/repositories');
+            if (generation !== loadGeneration || options.getRole() !== 'admin')
+                return;
             repositories = result.repositories;
             const createSelected = parseGitHubRepositorySelection(createRepositorySelect.value);
             const activeRepository = options.getProject()?.github_repository ?? null;
@@ -69,6 +73,8 @@ export function initGithubProjectUi(options) {
             connectEditButton.hidden = !result.can_connect;
         }
         catch (error) {
+            if (generation !== loadGeneration || options.getRole() !== 'admin')
+                return;
             const status = error instanceof Error ? error.message : 'Could not load GitHub repositories.';
             createStatus.textContent = status;
             editStatus.textContent = status;
@@ -95,6 +101,7 @@ export function initGithubProjectUi(options) {
         }
     }
     function reset() {
+        loadGeneration += 1;
         repositories = [];
         populateRepositorySelect(createRepositorySelect);
         populateRepositorySelect(editRepositorySelect);
@@ -110,6 +117,9 @@ export function initGithubProjectUi(options) {
         connect,
         populateRepositorySelect,
         reset,
-        dispose: () => listeners.abort(),
+        dispose: () => {
+            loadGeneration += 1;
+            listeners.abort();
+        },
     };
 }

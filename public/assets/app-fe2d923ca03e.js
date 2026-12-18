@@ -52,7 +52,7 @@ import { initIssueDetailEditUi } from './issue-detail-edit-ui-159b77349fcc.js';
 import { initProjectMembersUi } from './project-members-ui-5490e385c1b1.js';
 import { initProjectEditUi } from './project-edit-ui-de7f80e1362a.js';
 import { initProjectListUi } from './project-list-ui-cb86ddde9bb5.js';
-import { initGithubProjectUi } from './github-project-ui-48af5ccd7b83.js';
+import { initGithubProjectUi } from './github-project-ui-0f08f28ecea7.js';
 import { parseQuickIssueInput } from './quick-issue-99551ec7544c.js';
 import { initRoadmapUi } from './roadmap-ui-fb695e852d83.js';
 import { shouldDeferIssueUpdates } from './issue-polling-8359ad88b708.js';
