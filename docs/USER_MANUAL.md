@@ -36,7 +36,7 @@ Tangent brings project conversation, issue tracking, planning, and client update
 - Open the invitation link Tangent emails to your invited address. If you are new to Tangent, choose a password; if you already have an account, enter its current password to join the workspace.
 - If your account belongs to more than one workspace, use the workspace picker at the top of the sidebar to switch.
 - If **New project** is available to your role, select it from **Projects**, enter a name and optional description, then create the project.
-- Choose a project from the **Projects** page or the project list in the sidebar. Your available projects depend on membership and access.
+- Open **Projects** to browse the projects available to you. Pin a project there to add a quick link to your sidebar; the sidebar lists only projects you have pinned.
 - Use the theme selector in the sidebar to change the appearance in this browser.
 - The selector offers a variety of retro themes and neutral styles.
 
@@ -48,7 +48,7 @@ The workspace sidebar is the main way to move between areas.
 
 | Area | What you will find |
 | --- | --- |
-| Projects | Project list, project issues, chat, members, and Notes. |
+| Projects | All accessible projects, project issues, chat, members, and Notes. The sidebar contains your pinned project quick links. |
 | Roadmap | Milestones across accessible projects with progress and deadline signals. Internal team only. |
 | My Work | Inbox updates and open issues assigned to you. |
 | Scratchpad | One private quick note that saves when closed. |
@@ -59,7 +59,7 @@ Open **Scratchpad** from workspace navigation, choose **Open Scratchpad** in the
 
 Within a project, use the **Issues**, **Members**, and **Notes** tabs. Project chat is shown with project work on wide screens; on smaller screens, use the project navigation controls to focus Chat.
 
-Project states include **Active**, **Paused**, **Completed**, and **Archived**. Completed and archived projects remain visible but are read-only; an admin can reopen or restore them.
+Project states include **Active**, **Paused**, **Completed**, and **Archived**. On the **Projects** page, each row shows its state and the **Pin/Unpin** and **Open** controls in aligned columns. Pin a project to add a personal quick link to the sidebar; unpin it to remove the link. The sidebar can include projects in any state. Completed and archived projects remain visible but are read-only; an admin can reopen or restore them.
 
 To delete a project, open **Edit project → Delete project** and type the project name exactly. Access ends immediately. Workspace admins can restore the project and its previous state from **Projects → Deleted projects** for seven days. A deleted project still blocks workspace deletion until permanent cleanup runs.
 
