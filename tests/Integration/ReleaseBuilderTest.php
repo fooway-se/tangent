@@ -65,6 +65,13 @@ final class ReleaseBuilderTest extends TestCase
             $zip->close();
 
             self::assertNotContains('tangent-release/public_html/local-backup.txt', $entries);
+            self::assertSame(
+                [],
+                array_values(array_filter(
+                    $entries,
+                    static fn (string $entry): bool => str_starts_with($entry, 'tangent-release/tangent-app/public/'),
+                )),
+            );
             self::assertContains('tangent-release/public_html/.htaccess', $entries);
             self::assertContains('tangent-release/public_html/index.php', $entries);
             self::assertContains('tangent-release/public_html/assets/app.js', $entries);

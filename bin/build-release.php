@@ -340,7 +340,6 @@ try {
     foreach ($manifest as $relative) {
         if (str_starts_with($relative, 'public/')) {
             $publicRelative = substr($relative, strlen('public/'));
-            $addFile($relative, $prefix . 'tangent-app/' . $relative);
             $addFile($relative, $prefix . 'public_html/' . $publicRelative);
         } elseif ($relative === 'bootstrap.php' || str_starts_with($relative, 'bin/')) {
             $addFile($relative, $prefix . 'tangent-app/' . $relative);
@@ -366,7 +365,6 @@ try {
         $prefix . 'tangent-app/bin/email-notification-summaries.php',
         $prefix . 'tangent-app/bin/purge-deleted-workspaces.php',
         $prefix . 'tangent-app/migrations/001_core.sql',
-        $prefix . 'tangent-app/public/.htaccess',
         $prefix . 'public_html/.htaccess',
         $prefix . 'public_html/index.php',
         $prefix . 'public_html/assets/app.js',
