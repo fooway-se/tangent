@@ -47,3 +47,7 @@ test('keeps the desktop project list clipped until the final scroll stage', () =
   assert.match(css, /\.workspace-sidebar\.is-project-sidebar-controls-compact \.workspace-nav-button,\s*\.workspace-sidebar\.is-project-sidebar-controls-compact \.project-sidebar-link\s*\{[^}]*font-size:\s*12px;/);
   assert.match(app, /projectSidebar\.classList\.add\('is-project-sidebar-space-constrained'\)[\s\S]*?projectSidebar\.classList\.add\('is-project-sidebar-controls-compact'\)[\s\S]*?getProjectSidebarLayoutStage/);
 });
+
+test('project state labels share a fixed column across cards', () => {
+  assert.match(css, /\.project-card-actions\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*92px 52px 44px;/);
+});
