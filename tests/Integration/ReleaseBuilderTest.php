@@ -54,6 +54,10 @@ final class ReleaseBuilderTest extends TestCase
             self::assertSame(0, $build['status'], trim($build['stdout'] . "\n" . $build['stderr']));
             $archives = glob($temporaryRoot . '/dist/*.zip') ?: [];
             self::assertCount(1, $archives);
+            self::assertMatchesRegularExpression(
+                '/^tangent-1\.0\.0-\d{8}-\d{6}-[a-f0-9]{4}\.zip$/',
+                basename($archives[0]),
+            );
 
             $zip = new ZipArchive();
             self::assertTrue($zip->open($archives[0], ZipArchive::RDONLY));

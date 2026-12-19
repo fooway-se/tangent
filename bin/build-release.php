@@ -316,7 +316,7 @@ if (!is_dir($dist) && !mkdir($dist, 0700, true) && !is_dir($dist)) {
 }
 
 $buildId = date('Ymd-His') . '-' . bin2hex(random_bytes(2));
-$archivePath = $dist . '/tangent-alpha-' . $buildId . '.zip';
+$archivePath = $dist . '/tangent-1.0.0-' . $buildId . '.zip';
 $temporaryArchive = $archivePath . '.tmp';
 $zip = new ZipArchive();
 $opened = $zip->open($temporaryArchive, ZipArchive::CREATE | ZipArchive::EXCL);

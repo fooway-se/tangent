@@ -5,7 +5,7 @@ A keyboard-first, self-hosted workspace for small dev teams and freelancers: pro
 ![Project issues grouped by milestone with project chat](assets/screenshots/project-issues.webp)
 
 > [!NOTE]
-> **Tangent is in beta and is an actively developed, usable workspace for small teams.** Core project, issue, collaboration, client portal, and installation workflows are implemented. Installation and upgrades have been verified on one shared server; additional hosting environments are still being checked. There is no supported stable release yet. Back up the database and uploaded files before applying updates.
+> **Tangent 1.0.0 is the first stable release and remains actively developed.** Core project, issue, collaboration, client portal, and installation workflows are implemented. Installation and upgrades have been verified on one shared server; initial installation has also been tested on a second server. Back up the database and uploaded files before applying updates.
 
 ## Why Tangent
 
@@ -45,7 +45,7 @@ Steps in short:
 2. Upload it to your host and run the one-time installer.
 3. Update later with the update page.
 
-The full layout, setup-key steps and update procedure are in [INSTALL.md](INSTALL.md). The installer and update flow have been used successfully, including several upgrades, on one shared server. Other hosting providers and layouts have not yet been verified.
+The full layout, setup-key steps and update procedure are in [INSTALL.md](INSTALL.md). The installer and update flow have been used successfully, including several upgrades, on one shared server. Initial installation has also been tested on a second server; other hosting providers and layouts still need verification.
 
 ## Run locally (Docker)
 

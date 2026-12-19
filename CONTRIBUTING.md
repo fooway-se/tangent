@@ -1,6 +1,6 @@
 # Contributing
 
-Tangent is in beta and **pull requests are not being accepted yet**. The architecture and scope are still moving, and unsolicited changes are hard to merge.
+Tangent 1.0.0 is the first stable release. **Pull requests are not currently being accepted.** The architecture and scope are still evolving, and unsolicited changes are hard to merge.
 
 What is welcome right now:
 
