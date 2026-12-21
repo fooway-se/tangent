@@ -91,8 +91,9 @@ final class WorkspaceDeletion
             $moves = $this->workspaces->deletionProjectMoves($workspace['id']);
             if ($moves === null) continue;
             $destination = $this->workspaces->findForAccount($moves['destination_id'], $user->accountId);
+            if ($destination === null) continue;
             if (!Permissions::can($user, 'projects.move', [
-                'source_role' => $destination['role'] ?? '',
+                'source_role' => $destination['role'],
                 'role' => $workspace['role'],
             ])) continue;
 

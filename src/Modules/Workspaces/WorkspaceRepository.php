@@ -158,7 +158,11 @@ final class WorkspaceRepository
              WHERE id = :workspace_id'
         );
         $statement->execute(['workspace_id' => $workspaceId]);
-        return self::isoTimestamp($this->stateForUpdate($workspaceId)['purge_after']);
+        $workspace = $this->stateForUpdate($workspaceId);
+        if ($workspace === null) {
+            throw new \RuntimeException('Unable to set a deletion deadline for a missing workspace.');
+        }
+        return self::isoTimestamp($workspace['purge_after']);
     }
 
     public function recordDeletionProjectMoves(int $workspaceId, int $destinationId, array $projectIds): void
