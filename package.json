@@ -1,9 +1,10 @@
 {
   "name": "tangent-frontend",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json && node tools/version-frontend-assets.mjs",
-    "test": "npm run build && node --experimental-default-type=module --test"
+    "test": "npm run build && node --test"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

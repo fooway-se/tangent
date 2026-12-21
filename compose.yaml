@@ -69,10 +69,14 @@ services:
       - ./tests/Fixtures/create-installer-test-db.sql:/docker-entrypoint-initdb.d/20-installer-test-db.sql:ro
 
   frontend:
-    image: node:22-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
     profiles: [frontend]
     working_dir: /workspace
     entrypoint: ["npm"]
+    environment:
+      NPM_CONFIG_LOGLEVEL: warn
     volumes:
       - .:/workspace
       - frontend_node_modules:/workspace/node_modules

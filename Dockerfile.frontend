@@ -1,0 +1,7 @@
+FROM node:24.15.0-alpine
+
+RUN npm install --global npm@12.2.3
+
+WORKDIR /workspace
+
+ENTRYPOINT ["npm"]
