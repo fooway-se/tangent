@@ -8,6 +8,8 @@ function element() {
     hidden: false,
     max: 0,
     value: 0,
+    children: [],
+    replaceChildren(...children) { this.children = children; },
     classList: { toggle() {} },
   };
 }
@@ -54,7 +56,9 @@ function createHarness({
     clearBulkMoveCalls: 0,
   };
   const issueProgress = element();
+  const issueProgressHeading = element();
   const issueProgressLabel = element();
+  const historyMilestoneProgress = element();
   const issueCountSummary = element();
   const emptyIssues = element();
   const ui = initIssueBoardView({
@@ -68,7 +72,9 @@ function createHarness({
     isLoading: () => loading,
     issueAssigneeLabel: (id) => id === null ? 'Unassigned' : `Member ${id}`,
     issueProgress,
+    issueProgressHeading,
     issueProgressLabel,
+    historyMilestoneProgress,
     issueCountSummary,
     emptyIssues,
     getSelectedBulkMoveIssueIds: () => selectedBulkMoveIssueIds,
@@ -81,7 +87,9 @@ function createHarness({
   });
   output.ui = ui;
   output.issueProgress = issueProgress;
+  output.issueProgressHeading = issueProgressHeading;
   output.issueProgressLabel = issueProgressLabel;
+  output.historyMilestoneProgress = historyMilestoneProgress;
   output.issueCountSummary = issueCountSummary;
   output.emptyIssues = emptyIssues;
   output.selectedBulkMoveIssueIds = selectedBulkMoveIssueIds;
@@ -110,6 +118,9 @@ test('issue board view renders progress, counts, filtered visibility, and status
   assert.equal(harness.issueProgress.max, 2);
   assert.equal(harness.issueProgress.value, 1);
   assert.equal(harness.issueProgressLabel.textContent, '1 of 2 planned issues done · 1 ongoing');
+  assert.equal(harness.issueProgressHeading.textContent, 'Project status');
+  assert.equal(harness.issueProgress.hidden, false);
+  assert.equal(harness.historyMilestoneProgress.hidden, true);
 });
 
 test('current work progress excludes archived milestone issues', () => {
@@ -139,7 +150,7 @@ test('current work progress excludes archived milestone issues', () => {
   assert.equal(harness.issueProgressLabel.textContent, '0 of 2 planned issues done · 1 ongoing');
 });
 
-test('History progress reflects archived milestone issues only', () => {
+test('History shows each archived milestone completion and archive date separately', () => {
   const issues = [
     ...Array.from({ length: 53 }, (_, index) => makeIssue({
       id: index + 1,
@@ -147,24 +158,33 @@ test('History progress reflects archived milestone issues only', () => {
       status: 'done',
       milestone_id: 3,
     })),
-    makeIssue({ id: 54, title: 'Current issue one', status: 'todo', milestone_id: 4 }),
-    makeIssue({ id: 55, title: 'Current issue two', status: 'todo', milestone_id: 4 }),
-    makeIssue({ id: 56, title: 'Ongoing support', status: 'doing', milestone_id: null, is_ongoing: true }),
+    makeIssue({ id: 54, title: 'Earlier done one', status: 'done', milestone_id: 2 }),
+    makeIssue({ id: 55, title: 'Earlier done two', status: 'done', milestone_id: 2 }),
+    makeIssue({ id: 56, title: 'Current issue one', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 57, title: 'Current issue two', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 58, title: 'Ongoing support', status: 'doing', milestone_id: null, is_ongoing: true }),
   ];
+  globalThis.document ??= { createElement: () => element() };
   const harness = createHarness({
     scope: 'history',
     issues,
     milestones: [
       { id: 3, name: 'Previous milestone', due_date: null, archived_at: '2026-11-01T00:00:00Z' },
+      { id: 2, name: 'Earlier milestone', due_date: null, archived_at: '2026-10-01T00:00:00Z' },
       { id: 4, name: 'Current milestone', due_date: null, archived_at: null },
     ],
   });
 
   harness.ui.render();
 
-  assert.equal(harness.issueProgress.max, 53);
-  assert.equal(harness.issueProgress.value, 53);
-  assert.equal(harness.issueProgressLabel.textContent, '53 of 53 archived issues done');
+  assert.equal(harness.issueProgressHeading.textContent, 'History status');
+  assert.equal(harness.issueProgress.hidden, true);
+  assert.equal(harness.issueProgressLabel.hidden, true);
+  assert.equal(harness.historyMilestoneProgress.hidden, false);
+  assert.deepEqual(harness.historyMilestoneProgress.children.map((item) => item.textContent), [
+    'Previous milestone · Archived 2026-11-01 · 53 of 53 issues done',
+    'Earlier milestone · Archived 2026-10-01 · 2 of 2 issues done',
+  ]);
 });
 
 const issuesByStatus = ['backlog', 'todo', 'doing', 'testing', 'done', 'cancelled']

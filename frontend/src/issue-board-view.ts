@@ -3,6 +3,7 @@ import {
   filterIssuesByMilestoneArchive,
   groupIssues,
   groupIssuesByMilestone,
+  milestoneProgress,
   projectProgress,
   sortIssues,
   type IssueBoardScope,
@@ -23,7 +24,9 @@ export interface IssueBoardViewOptions {
   hasLoadError?: () => boolean;
   issueAssigneeLabel: (assigneeId: number | null) => string;
   issueProgress: HTMLProgressElement;
+  issueProgressHeading: HTMLElement;
   issueProgressLabel: HTMLElement;
+  historyMilestoneProgress: HTMLElement;
   issueCountSummary: HTMLElement;
   emptyIssues: HTMLElement;
   getSelectedBulkMoveIssueIds: () => Set<number>;
@@ -36,6 +39,24 @@ export interface IssueBoardViewOptions {
 }
 
 export function initIssueBoardView(options: IssueBoardViewOptions): { render: () => void } {
+  function renderHistoryMilestoneProgress(milestones: Milestone[], issues: Issue[]): void {
+    const items = milestones
+      .filter((milestone) => milestone.archived_at !== null)
+      .flatMap((milestone) => {
+        const milestoneIssues = issues.filter((issue) => issue.milestone_id === milestone.id && !issue.is_ongoing);
+        if (milestoneIssues.length === 0) return [];
+        const progress = milestoneProgress(milestoneIssues);
+        const completion = progress.active > 0
+          ? `${progress.done} of ${progress.active} issues done`
+          : `${progress.cancelled} cancelled`;
+        const item = document.createElement('li');
+        item.className = 'issue-progress-history-item';
+        item.textContent = `${milestone.name} · Archived ${milestone.archived_at!.slice(0, 10)} · ${completion}`;
+        return [item];
+      });
+    options.historyMilestoneProgress.replaceChildren(...items);
+  }
+
   function renderMilestoneIssueBoard(visibleIssues: Issue[]): void {
     const milestones = options.milestones();
     const hasActiveMilestones = milestones.some((milestone) => milestone.archived_at === null);
@@ -90,11 +111,21 @@ export function initIssueBoardView(options: IssueBoardViewOptions): { render: ()
     const milestones = options.milestones();
     const scope = options.scope();
     const order = options.order();
-    const projectIssueProgress = projectProgress(projectIssues);
+    const boardIssues = filterIssuesByMilestoneArchive(projectIssues, milestones, scope);
+    const projectIssueProgress = projectProgress(boardIssues);
+    const showingHistory = scope === 'history';
+    options.setTextContentIfChanged(options.issueProgressHeading, showingHistory ? 'History status' : 'Project status');
+    options.issueProgress.hidden = showingHistory;
+    options.issueProgressLabel.hidden = showingHistory;
+    options.historyMilestoneProgress.hidden = !showingHistory;
+    if (showingHistory) renderHistoryMilestoneProgress(milestones, boardIssues);
+    else options.historyMilestoneProgress.replaceChildren();
     options.issueProgress.max = Math.max(projectIssueProgress.total, 1);
     options.issueProgress.value = projectIssueProgress.done;
     options.issueProgress.classList.toggle('is-complete', projectIssueProgress.complete);
-    const progressUnit = projectIssueProgress.ongoing > 0
+    const progressUnit = scope === 'history'
+      ? 'archived issues'
+      : projectIssueProgress.ongoing > 0
       ? 'planned issues'
       : projectIssueProgress.cancelled > 0 ? 'non-cancelled issues' : 'issues';
     const progressExtras = [
@@ -104,7 +135,6 @@ export function initIssueBoardView(options: IssueBoardViewOptions): { render: ()
     options.setTextContentIfChanged(options.issueProgressLabel,
       `${projectIssueProgress.done} of ${projectIssueProgress.total} ${progressUnit} done${progressExtras.length > 0 ? ` · ${progressExtras.join(' · ')}` : ''}`);
 
-    const boardIssues = filterIssuesByMilestoneArchive(projectIssues, milestones, scope);
     const total = boardIssues.length;
     const completed = boardIssues.filter((issue) => issue.status === 'done').length;
     const cancelled = boardIssues.filter((issue) => issue.status === 'cancelled').length;

@@ -108,7 +108,8 @@ test('issue selection toolbar groups selection, assignment, and guest-access con
 test('ongoing issues are marked separately, grouped apart from unplanned work, and excluded from project progress', () => {
   assert.match(html, /name="is_ongoing"/);
   assert.match(app, /if \(issueQuickAddOngoing\.checked\) \{\s*issueInput\.is_ongoing = true/);
-  assert.match(issueBoardView, /projectProgress\(projectIssues\)/);
+  assert.match(issueBoardView, /filterIssuesByMilestoneArchive\(projectIssues, milestones, scope\)/);
+  assert.match(issueBoardView, /projectProgress\(boardIssues\)/);
   assert.match(issueBoardView, /group\.isOngoing \? 'milestone:ongoing'/);
   assert.match(app, /issue\.is_ongoing/);
   assert.match(css, /\.issue-ongoing-tag\s*\{/);

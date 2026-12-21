@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-3bc9b7b066e8.js",
-      "sha256": "3bc9b7b066e8e69d4d7eae0896598072af94d43d258b7d16e4966e9190d0eec1"
+      "file": "app-dabe2eda9680.js",
+      "sha256": "dabe2eda968073a5b3e712ad2706f5cbe759a636cac4692557a93ae34d738982"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -53,8 +53,8 @@
       "sha256": "661f78fcb26324f4e659766425e1d6b893fd7c103396281a9d771c720cf699f1"
     },
     "dom.js": {
-      "file": "dom-a9928825d9e0.js",
-      "sha256": "a9928825d9e0688184b4ec6055cb9fa7f0eb89169d5bdbfe6d79c1813946e870"
+      "file": "dom-5719fb1a288c.js",
+      "sha256": "5719fb1a288c38a0e16900548719ad74fd61efe55a0fee9621a0a5d4da0152e4"
     },
     "email-notification-links.js": {
       "file": "email-notification-links-72413b315b73.js",
@@ -105,8 +105,8 @@
       "sha256": "68ce583d29d7b17c39f194b8283cf5d9f351087b7f61ef835bd40d5c55500384"
     },
     "issue-board-view.js": {
-      "file": "issue-board-view-67b22168f050.js",
-      "sha256": "67b22168f050bd874308deee9475671ad658d159e3e7b17253ed14f97943e3da"
+      "file": "issue-board-view-946c288a0e81.js",
+      "sha256": "946c288a0e8139379457ee8f94f4ec6e9923adc37ac3b7a3c71a27329253daac"
     },
     "issue-board.js": {
       "file": "issue-board-a1810f6000a9.js",
@@ -331,8 +331,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-33d90b6e3102.css",
-      "sha256": "33d90b6e310202bf46a53f45f30eb9a7ab53d261ba853af094c1066c1c143e63"
+      "file": "app-ced41f9b09d0.css",
+      "sha256": "ced41f9b09d0c3b8ac32fb2f55ff1f95f9dd1cd174ee4c4227b749c30fd8d6ef"
     },
     "tokens.css": {
       "file": "tokens-ed026ff3d58f.css",

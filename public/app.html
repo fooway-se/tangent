@@ -14,8 +14,8 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
-    <link rel="stylesheet" href="./assets/app-33d90b6e3102.css">
-    <script type="module" src="./assets/app-3bc9b7b066e8.js"></script>
+    <link rel="stylesheet" href="./assets/app-ced41f9b09d0.css">
+    <script type="module" src="./assets/app-dabe2eda9680.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -325,7 +325,7 @@
               <p id="project-description" class="project-intro tab-panel-offset"></p>
               <section class="issue-progress-strip" aria-label="Project issue progress">
                 <div class="issue-progress-status">
-                  <span class="eyebrow">Project status</span>
+                  <span id="issue-progress-heading" class="eyebrow">Project status</span>
                   <div class="issue-progress-status-actions">
                     <span id="project-state" class="project-status"></span>
                     <button id="manage-milestones-button" class="button button-quiet milestone-manage-trigger" type="button" aria-haspopup="dialog" aria-controls="milestone-manager-dialog">Milestones</button>
@@ -334,6 +334,7 @@
                 <div class="issue-progress-content">
                   <strong id="issue-progress-label">0 of 0 issues done</strong>
                   <progress id="issue-progress" max="1" value="0" aria-label="Completed project issues"></progress>
+                  <ul id="history-milestone-progress" class="issue-progress-history" aria-label="Archived milestone status" hidden></ul>
                 </div>
               </section>
               <section id="issues-view" class="project-tab-view" role="tabpanel" aria-labelledby="issues-tab">
