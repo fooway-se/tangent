@@ -195,6 +195,9 @@ final class AuthService
         $this->tokens->revoke($user->workspaceId, $user->tokenId, $user->id);
     }
 
+    /**
+     * @return list<array{id: int|string, workspace_id: int|string, name: string, email: string, role: string, is_active: bool|int|string, created_at: string}>
+     */
     public function listUsers(AuthenticatedUser $actor): array
     {
         if (!Permissions::can($actor, 'users.list')) {
@@ -203,6 +206,9 @@ final class AuthService
         return $this->users->list($actor->workspaceId);
     }
 
+    /**
+     * @return array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: bool, created_at: string}
+     */
     public function setWorkspaceMemberActive(AuthenticatedUser $actor, int $memberId, array $body): array
     {
         if (!Permissions::can($actor, 'users.manage_members')) {
@@ -258,6 +264,9 @@ final class AuthService
         }
     }
 
+    /**
+     * @return array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: bool, created_at: string}
+     */
     public function setWorkspaceMemberRole(AuthenticatedUser $actor, int $memberId, array $body): array
     {
         if (!Permissions::can($actor, 'users.manage_members')) {
@@ -317,6 +326,9 @@ final class AuthService
         }
     }
 
+    /**
+     * @return array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, role: string, is_active: bool|int|string, created_at: string}
+     */
     public function createDeveloper(AuthenticatedUser $actor, array $body): array
     {
         if (!Permissions::can($actor, 'users.create')) {

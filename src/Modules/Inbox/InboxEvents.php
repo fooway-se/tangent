@@ -19,12 +19,18 @@ final class InboxEvents
     ) {
     }
 
+    /**
+     * @return list<non-empty-array<string, bool|int|string|null>>
+     */
     public function list(AuthenticatedUser $user): array
     {
         $this->requireRead($user);
         return $this->events->listForUser($user->workspaceId, $user->id, $this->visibleProjectIds($user));
     }
 
+    /**
+     * @return array{events: list<non-empty-array<string, bool|int|string|null>>, has_more: bool, next_cursor: int|null, counts: array{unread: int, mentions: int}}
+     */
     public function page(AuthenticatedUser $user, mixed $tab, mixed $beforeId): array
     {
         $this->requireRead($user);
@@ -50,6 +56,9 @@ final class InboxEvents
         );
     }
 
+    /**
+     * @return non-empty-array<string, bool|int|string|null>
+     */
     public function update(AuthenticatedUser $user, int $eventId, array $changes): array
     {
         $this->requireRead($user);

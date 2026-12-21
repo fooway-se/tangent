@@ -32,6 +32,9 @@ final class IssuesService
     ) {
     }
 
+    /**
+     * @return list<non-empty-array<string, bool|int|string|null>>
+     */
     public function list(AuthenticatedUser $user, int $projectId): array
     {
         $this->requireProjectAccess($user, $projectId, 'issues.read');
@@ -44,6 +47,9 @@ final class IssuesService
         return $this->issues->projectListRevision($user->workspaceId, $projectId);
     }
 
+    /**
+     * @return array{summary: array{total: int, open: int, done: int, blocked: int, overdue: int}, workload: list<array{assignee_id: int|null, assignee_name: string, backlog: int, todo: int, doing: int, testing: int, total: int, blocked: int, overdue: int}>, completed_by_week: non-empty-list<array{week_start: non-falsy-string, completed_count: int}>}
+     */
     public function statistics(AuthenticatedUser $user, int $projectId): array
     {
         $this->requireProjectAccess($user, $projectId, 'issues.stats');
@@ -76,6 +82,9 @@ final class IssuesService
         ];
     }
 
+    /**
+     * @return list<array{id: int, project_id: int, project_name: string, title: string, blocked_at: string, blocking_reason: string|null}>
+     */
     public function blockedIssuesForNotifications(int $workspaceId, \DateTimeImmutable $cutoff): array
     {
         return $this->issues->blockedForNotifications(
@@ -95,6 +104,9 @@ final class IssuesService
         $this->issues->bumpTaskCollectionRevision($workspaceId, $projectId);
     }
 
+    /**
+     * @return list<array{id: int, from_status: string|null, to_status: string, actor_name: string, created_at: string}>
+     */
     public function statusHistory(AuthenticatedUser $user, int $issueId): array
     {
         $issue = $this->issues->find($user->workspaceId, $issueId);
@@ -229,6 +241,9 @@ final class IssuesService
         }
     }
 
+    /**
+     * @return non-empty-array<string, bool|int|string|null>
+     */
     public function create(AuthenticatedUser $user, int $projectId, array $input): array
     {
         $this->requireProjectAccess($user, $projectId, 'issues.create');
@@ -320,6 +335,9 @@ final class IssuesService
         }
     }
 
+    /**
+     * @return non-empty-array<string, bool|int|string|null>
+     */
     public function createFromMessage(AuthenticatedUser $user, int $messageId): array
     {
         $context = $this->chat->issueContext($user, $messageId);
@@ -340,6 +358,9 @@ final class IssuesService
         );
     }
 
+    /**
+     * @return array<string, bool|int|string|null>
+     */
     public function update(AuthenticatedUser $user, int $issueId, array $input): array
     {
         $ownsTransaction = !$this->pdo->inTransaction();
@@ -745,6 +766,9 @@ final class IssuesService
         }
     }
 
+    /**
+     * @return array<string, bool|int|string|null>
+     */
     public function move(AuthenticatedUser $user, int $issueId, array $input): array
     {
         $issue = $this->issues->find($user->workspaceId, $issueId);

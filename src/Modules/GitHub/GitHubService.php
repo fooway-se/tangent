@@ -75,6 +75,9 @@ final class GitHubService
         ];
     }
 
+    /**
+     * @return array{url: non-falsy-string}
+     */
     public function startInstallation(AuthenticatedUser $user): array
     {
         $this->requireAdmin($user);
@@ -255,6 +258,9 @@ final class GitHubService
         return $pullRequests;
     }
 
+    /**
+     * @return list<array{id: int, repository_full_name: string, sha: string, message: string, html_url: string, author_login: string, committed_at: string}>
+     */
     public function listCommits(AuthenticatedUser $user, int $issueId): array
     {
         $this->requireInternalUser($user);
@@ -311,6 +317,9 @@ final class GitHubService
         }
     }
 
+    /**
+     * @return array{accepted: bool, duplicate: bool}
+     */
     public function handleWebhook(Request $request): array
     {
         $secret = $this->config->githubWebhookSecret;
@@ -350,7 +359,8 @@ final class GitHubService
         return ['accepted' => true, 'duplicate' => false];
     }
 
-    /** @param WebhookPayload $payload */
+    /** @param WebhookPayload $payload
+     *  @return array{}|array{int} */
     private function processPushWebhook(array $payload): array
     {
         $issueId = IssueBranchName::issueIdFromRef($payload['ref'] ?? null);
@@ -399,7 +409,8 @@ final class GitHubService
         return [];
     }
 
-    /** @param WebhookPayload $payload */
+    /** @param WebhookPayload $payload
+     *  @return list<int> */
     private function processCheckRunWebhook(array $payload): array
     {
         $checkRunPayload = $payload['check_run'] ?? null;
@@ -432,7 +443,8 @@ final class GitHubService
         return array_values(array_unique($changedWorkspaceIds));
     }
 
-    /** @param WebhookPayload $payload */
+    /** @param WebhookPayload $payload
+     *  @return list<int> */
     private function processPullRequestWebhook(array $payload): array
     {
         $action = $payload['action'] ?? null;

@@ -73,6 +73,9 @@ final class ChatRepository
         $snapshot->replaceRows('messages', $messages);
     }
 
+    /**
+     * @return list<array{project_id: int, project_name: string, root_message_id: int, waiting_since: string}>
+     */
     public function unansweredCustomerConversations(int $workspaceId, string $cutoff): array
     {
         $statement = $this->pdo->prepare(
@@ -760,6 +763,9 @@ final class ChatRepository
         ];
     }
 
+    /**
+     * @return array<int>
+     */
     public function threadParticipantIds(int $workspaceId, int $channelId, int $rootMessageId): array
     {
         $statement = $this->pdo->prepare(

@@ -85,6 +85,9 @@ final class WorkspaceDeletion
         });
     }
 
+    /**
+     * @return list<array{id: int, name: string, slug: string, role: string, purge_after: string, project_recovery?: array{workspace_id: int, workspace_name: string, project_count: int<1, max>}}>
+     */
     public function list(AuthenticatedUser $user): array
     {
         $this->requireRecoverySession($user);

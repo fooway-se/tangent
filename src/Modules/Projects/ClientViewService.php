@@ -22,6 +22,9 @@ final class ClientViewService
     ) {
     }
 
+    /**
+     * @return array{total_count: int, updates: list<array{id: int, text: non-falsy-string, created_at: string}>}
+     */
     public function summaryUpdates(AuthenticatedUser $user, int $projectId, string $from, string $to): array
     {
         if ($user->role !== 'admin') {

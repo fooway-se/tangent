@@ -172,7 +172,8 @@ final class InboxEventRepository
         return ['events' => $events, 'has_more' => $hasMore, 'next_cursor' => $nextCursor, 'counts' => $counts];
     }
 
-    /** @param list<int> $projectIds @return array{unread: int, mentions: int} */
+    /** @param list<int> $projectIds @return array{unread: int, mentions: int}
+     *  @return array{unread: int, mentions: int} */
     private function countsForUser(int $workspaceId, int $userId, array $projectIds): array
     {
         [$filter, $parameters] = self::idFilter($projectIds, 'count_project');
@@ -190,7 +191,8 @@ final class InboxEventRepository
     }
 
     /** @param list<int> $projectIds @return InboxEvent|null */
-    /** @param list<int> $projectIds @return InboxEvent|null */
+    /** @param list<int> $projectIds @return InboxEvent|null
+     *  @return non-empty-array<string, bool|int|string|null>|null */
     public function updateForUser(int $workspaceId, int $userId, int $eventId, array $changes, array $projectIds): ?array
     {
         if ($projectIds === []) return null;
@@ -224,7 +226,8 @@ final class InboxEventRepository
     }
 
     /** @param list<int> $projectIds @return InboxEvent|null */
-    /** @param list<int> $projectIds @return InboxEvent|null */
+    /** @param list<int> $projectIds @return InboxEvent|null
+     *  @return non-empty-array<string, bool|int|string|null>|null */
     private function findForUser(int $workspaceId, int $userId, int $eventId, array $projectIds): ?array
     {
         [$filter, $parameters] = self::idFilter($projectIds, 'project');

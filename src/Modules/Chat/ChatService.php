@@ -223,6 +223,9 @@ final class ChatService
         return $message;
     }
 
+    /**
+     * @return list<array{project_id: int, project_name: string, root_message_id: int, waiting_since: string}>
+     */
     public function unansweredCustomerConversations(int $workspaceId, \DateTimeImmutable $cutoff): array
     {
         return $this->chat->unansweredCustomerConversations(
@@ -231,6 +234,9 @@ final class ChatService
         );
     }
 
+    /**
+     * @return array{someone_else_viewing: bool}
+     */
     public function heartbeatProjectPresence(AuthenticatedUser $user, int $projectId): array
     {
         $this->visibleProjectChannel($user, $projectId);
@@ -317,6 +323,9 @@ final class ChatService
         ];
     }
 
+    /**
+     * @return array{id: int, body: string}
+     */
     public function sendMessage(AuthenticatedUser $user, int $projectId, array $input): array
     {
         $channelId = $this->visibleProjectChannel($user, $projectId, 'chat.send');
@@ -361,6 +370,9 @@ final class ChatService
         }
     }
 
+    /**
+     * @return array{id: int}
+     */
     public function sendClientComment(AuthenticatedUser $user, int $projectId, array $input): array
     {
         $channelId = $this->visibleProjectChannel($user, $projectId, 'client_comments.create');

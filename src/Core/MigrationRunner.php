@@ -172,6 +172,9 @@ final class MigrationRunner
         }
     }
 
+    /**
+     * @return list<non-empty-string>
+     */
     private function statements(string $sql): array
     {
         $statements = [];

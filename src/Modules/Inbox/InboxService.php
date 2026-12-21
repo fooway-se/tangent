@@ -18,6 +18,9 @@ final class InboxService
     ) {
     }
 
+    /**
+     * @return array<non-empty-array<string, bool|int|string|null>>
+     */
     public function list(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'inbox.read')) {

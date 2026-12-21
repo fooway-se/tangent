@@ -31,6 +31,9 @@ final class WorkspaceService
     ) {
     }
 
+    /**
+     * @return list<array{id: int, name: string, slug: string, role: string}>
+     */
     public function list(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'workspaces.list')) {
@@ -39,6 +42,9 @@ final class WorkspaceService
         return $this->workspaces->listForAccount($user->accountId);
     }
 
+    /**
+     * @return list<int>
+     */
     public function ids(): array
     {
         return $this->workspaces->ids();
@@ -49,11 +55,17 @@ final class WorkspaceService
         return $this->workspaces->name($workspaceId);
     }
 
+    /**
+     * @return list<array{id: int, email: string}>
+     */
     public function activeAdmins(int $workspaceId): array
     {
         return $this->workspaces->activeAdmins($workspaceId);
     }
 
+    /**
+     * @return array{id: int, name: string, slug: string, role: string}
+     */
     public function create(AuthenticatedUser $user, array $body): array
     {
         if (!Permissions::can($user, 'workspaces.create')) {
@@ -85,6 +97,9 @@ final class WorkspaceService
         }
     }
 
+    /**
+     * @return array{id: int, name: string, slug: string, role: string}
+     */
     public function rename(AuthenticatedUser $user, int $workspaceId, array $body): array
     {
         if (!Permissions::can($user, 'workspaces.rename', ['workspace_id' => $workspaceId])) {

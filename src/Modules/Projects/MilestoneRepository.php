@@ -56,6 +56,9 @@ final class MilestoneRepository
         return $row === false ? null : self::normalize($row);
     }
 
+    /**
+     * @return array{}|array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}
+     */
     public function create(int $workspaceId, int $projectId, string $name, ?string $dueDate): array
     {
         $statement = $this->pdo->prepare(

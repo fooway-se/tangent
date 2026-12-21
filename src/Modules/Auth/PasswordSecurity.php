@@ -81,6 +81,9 @@ final class PasswordSecurity
         return is_string($normalized) ? $normalized : null;
     }
 
+    /**
+     * @return non-empty-array<lowercase-string, bool>
+     */
     private function loadCommonPasswords(): array
     {
         $path = dirname(__DIR__, 3) . '/resources/common-passwords.txt';

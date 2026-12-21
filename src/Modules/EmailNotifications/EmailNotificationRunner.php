@@ -128,6 +128,9 @@ final class EmailNotificationRunner
         );
     }
 
+    /**
+     * @return array<int, array{project_name: string, items: non-empty-list<array{type: string, project_id: int, id: int, title: string, blocking_reason: string|null, waiting_since: string}|array{type: string, project_id: int, id: int, title: string, notification_status: string, due_date: string, remaining_tasks: int, committed_remaining_tasks: int, committed_assigned_team_members: int, committed_tasks_without_team_assignee: int}|array{type: string, project_id: int, id: int, waiting_since: string}>}>
+     */
     private function combineItems(array $conversations, array $blockedIssues, array $milestones): array
     {
         $items = [];

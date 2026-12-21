@@ -29,6 +29,9 @@ final class AuthenticatedUser
         return $this->agentId !== null;
     }
 
+    /**
+     * @return array{id: int, workspace_id: int, name: string, email: string, role: string, workspace_pending_deletion?: bool}|array{id: int, workspace_id: int, name: string, role: string, principal_type: string}
+     */
     public function publicData(): array
     {
         if ($this->agentId !== null) {

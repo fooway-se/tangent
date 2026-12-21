@@ -33,12 +33,18 @@ final class AgentsService
     ) {
     }
 
+    /**
+     * @return array{agents: list<non-empty-array<string, bool|int|list<int>|list<string>|string|null>>}
+     */
     public function list(AuthenticatedUser $actor): array
     {
         $this->requireManagement($actor);
         return ['agents' => $this->agents->listForWorkspace($actor->workspaceId)];
     }
 
+    /**
+     * @return array{agent: non-empty-array<string, bool|int|list<int>|list<string>|string|null>|null, token: non-empty-string, expires_at: string}
+     */
     public function create(AuthenticatedUser $actor, array $input, string $remoteAddress): array
     {
         $this->requireManagement($actor);
@@ -75,6 +81,9 @@ final class AgentsService
         }
     }
 
+    /**
+     * @return array{agent_id: int, token: non-empty-string, expires_at: string}
+     */
     public function rotateToken(AuthenticatedUser $actor, int $agentId, array $input, string $remoteAddress): array
     {
         $this->requireManagement($actor);
@@ -114,6 +123,9 @@ final class AgentsService
         }
     }
 
+    /**
+     * @return array{projects: list<array{id: int, name: string, status: string}>}
+     */
     public function listProjects(AuthenticatedUser $agent): array
     {
         if (!$agent->isAgent()) throw new ApiException(403, 'forbidden', 'This endpoint requires an agent token.');
@@ -143,12 +155,18 @@ final class AgentsService
         return ['projects' => $projects];
     }
 
+    /**
+     * @return array{issues: list<non-empty-array<string, bool|int|string|null>>}
+     */
     public function listIssues(AuthenticatedUser $agent, int $projectId): array
     {
         $this->requireProjectAccess($agent, $projectId, 'issues.read');
         return ['issues' => $this->issues->listForAgent($agent->workspaceId, $projectId)];
     }
 
+    /**
+     * @return array{issue: non-empty-array<string, bool|int|string|null>}
+     */
     public function issue(AuthenticatedUser $agent, int $issueId): array
     {
         $issue = $this->issues->findForAgent($agent->workspaceId, $issueId);
@@ -191,6 +209,9 @@ final class AgentsService
         }
     }
 
+    /**
+     * @return array{issue: array<string, bool|int|string|null>}
+     */
     public function updateStatus(AuthenticatedUser $agent, int $issueId, array $input): array
     {
         $issue = $this->issues->find($agent->workspaceId, $issueId);
@@ -277,6 +298,9 @@ final class AgentsService
         ProjectLifecycle::requireWritable($project['status']);
     }
 
+    /**
+     * @return array{token: non-empty-string, expires_at: string}
+     */
     private function createAgentToken(
         AuthenticatedUser $owner,
         int $agentId,
@@ -310,6 +334,9 @@ final class AgentsService
         }
     }
 
+    /**
+     * @return non-empty-list<int<1, max>>
+     */
     private static function projectIds(mixed $value): array
     {
         if (!is_array($value) || $value === [] || count($value) > 100) {
@@ -325,6 +352,9 @@ final class AgentsService
         return array_values($ids);
     }
 
+    /**
+     * @return list{0: string, 1?: string, 2?: string}
+     */
     private static function capabilities(mixed $value): array
     {
         if (!is_array($value) || $value === [] || count($value) > count(self::CAPABILITIES)) {

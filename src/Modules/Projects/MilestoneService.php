@@ -23,12 +23,18 @@ final class MilestoneService
     ) {
     }
 
+    /**
+     * @return list<array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}>
+     */
     public function list(AuthenticatedUser $user, int $projectId): array
     {
         $this->requireManage($user, $projectId);
         return $this->milestones->list($user->workspaceId, $projectId);
     }
 
+    /**
+     * @return array{}|array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}
+     */
     public function create(AuthenticatedUser $user, int $projectId, array $input): array
     {
         $project = $this->requireManage($user, $projectId);
@@ -37,6 +43,9 @@ final class MilestoneService
         return $this->milestones->create($user->workspaceId, $projectId, $name, $dueDate);
     }
 
+    /**
+     * @return array{}|array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}
+     */
     public function update(AuthenticatedUser $user, int $projectId, int $milestoneId, array $input): array
     {
         $project = $this->requireManage($user, $projectId);

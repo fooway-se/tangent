@@ -41,6 +41,9 @@ final class ProjectDeletion
         });
     }
 
+    /**
+     * @return list<array{id: int, name: string, purge_after: string}>
+     */
     public function list(AuthenticatedUser $user): array
     {
         $this->requirePermission($user, 'projects.restore');

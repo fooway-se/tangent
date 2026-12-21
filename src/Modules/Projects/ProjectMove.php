@@ -36,6 +36,9 @@ final class ProjectMove
     ) {
     }
 
+    /**
+     * @return list<array{id: int, name: string, slug: string, role: string}>
+     */
     public function destinations(AuthenticatedUser $user, int $projectId): array
     {
         $this->requireProjectAdmin($user);
@@ -43,6 +46,9 @@ final class ProjectMove
         return $this->eligibleDestinations($user);
     }
 
+    /**
+     * @return array{workspaces: list<array{id: int, name: string, slug: string, role: string}>, project_count: int<0, max>, pending_deletion_count: int}
+     */
     public function bulkPreview(AuthenticatedUser $user): array
     {
         $this->requireProjectAdmin($user);
@@ -204,6 +210,9 @@ final class ProjectMove
         return $project;
     }
 
+    /**
+     * @return list<array{id: int, name: string, slug: string, role: string}>
+     */
     private function eligibleDestinations(AuthenticatedUser $user): array
     {
         return array_values(array_filter(

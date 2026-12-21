@@ -81,6 +81,9 @@ final class ProjectService
         ];
     }
 
+    /**
+     * @return array{pinned: bool}
+     */
     public function pin(AuthenticatedUser $user, int $projectId): array
     {
         $this->findVisible($user, $projectId);
@@ -94,12 +97,18 @@ final class ProjectService
         $this->projects->unpin($user->workspaceId, $projectId, $user->id);
     }
 
+    /**
+     * @return array{notes: string, updated_at: string|null}
+     */
     public function notes(AuthenticatedUser $user, int $projectId): array
     {
         $this->findVisible($user, $projectId);
         return $this->projects->notes($user->workspaceId, $projectId);
     }
 
+    /**
+     * @return array{notes: string, updated_at: string|null}
+     */
     public function saveNotes(AuthenticatedUser $user, int $projectId, array $body): array
     {
         $project = $this->findVisible($user, $projectId);
@@ -256,12 +265,18 @@ final class ProjectService
 
     }
 
+    /**
+     * @return list<array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: bool|int|string, joined_at: string}>
+     */
     public function members(AuthenticatedUser $user, int $projectId): array
     {
         $this->findVisible($user, $projectId);
         return $this->projects->members($user->workspaceId, $projectId);
     }
 
+    /**
+     * @return array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, role: string, is_active: bool|int<min, -1>|int<1, max>|non-falsy-string, created_at: string}
+     */
     public function addMember(AuthenticatedUser $user, int $projectId, int $userId): array
     {
         $this->requireMemberManagement($user, $projectId);
@@ -304,6 +319,9 @@ final class ProjectService
         }
     }
 
+    /**
+     * @return array{project_ids: list<int>, projects: list<array{id: int, name: string, status: string}>}
+     */
     public function guestProjectAccess(AuthenticatedUser $actor, int $memberId): array
     {
         $this->requireWorkspaceAdmin($actor);
@@ -336,6 +354,9 @@ final class ProjectService
         ];
     }
 
+    /**
+     * @return array{project_ids: list<int>}
+     */
     public function updateGuestProjectAccess(AuthenticatedUser $actor, int $memberId, array $body): array
     {
         $this->requireWorkspaceAdmin($actor);

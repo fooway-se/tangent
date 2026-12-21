@@ -19,6 +19,9 @@ final class RoadmapService
     {
     }
 
+    /**
+     * @return list<non-empty-array<string, int|string|null>>
+     */
     public function list(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'roadmap.read')) {
@@ -31,6 +34,9 @@ final class RoadmapService
         );
     }
 
+    /**
+     * @return list<non-empty-array<string, int|string|null>>
+     */
     public function milestonesForNotifications(
         int $workspaceId,
         string $timeZone,

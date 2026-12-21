@@ -14,6 +14,9 @@ final class ScratchpadService
     {
     }
 
+    /**
+     * @return array{body: string, updated_at: string|null}
+     */
     public function read(AuthenticatedUser $user): array
     {
         $this->requirePermission($user, 'scratchpad.read');
@@ -21,6 +24,9 @@ final class ScratchpadService
             ?? ['body' => '', 'updated_at' => null];
     }
 
+    /**
+     * @return array{body: string, updated_at: string|null}
+     */
     public function save(AuthenticatedUser $user, array $input): array
     {
         $this->requirePermission($user, 'scratchpad.update');

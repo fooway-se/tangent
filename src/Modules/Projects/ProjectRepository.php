@@ -175,6 +175,9 @@ final class ProjectRepository
         return $statement->fetchColumn() !== false;
     }
 
+    /**
+     * @return array<int>
+     */
     public function assignableProjectIdsForMember(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
@@ -189,6 +192,9 @@ final class ProjectRepository
         return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /**
+     * @return array<int>
+     */
     public function assignableProjectIdsForWorkspaceForUpdate(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -200,6 +206,9 @@ final class ProjectRepository
         return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /**
+     * @return array<int>
+     */
     public function eligibleProjectIdsForUpdate(int $workspaceId, array $projectIds): array
     {
         $projectIds = array_values(array_unique(array_map('intval', $projectIds)));
@@ -450,6 +459,9 @@ final class ProjectRepository
         ];
     }
 
+    /**
+     * @return array{notes: string, updated_at: string|null}
+     */
     public function saveNotes(int $workspaceId, int $projectId, int $userId, string $content): array
     {
         $statement = $this->pdo->prepare(

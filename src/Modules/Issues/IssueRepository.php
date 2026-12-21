@@ -201,7 +201,10 @@ final class IssueRepository
         return $changed;
     }
 
-    /** @param array<array-key, int> $projectIds */
+    /**
+     * @param array<array-key, int> $projectIds
+     * @return list<Issue>
+     */
     public function listOpenAssignedToUser(int $workspaceId, int $userId, array $projectIds): array
     {
         if ($projectIds === []) {
@@ -232,7 +235,9 @@ final class IssueRepository
              ORDER BY issues.updated_at DESC, issues.id DESC"
         );
         $statement->execute($parameters);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<IssueRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalize(...), $rows);
     }
 
     public function projectListRevision(int $workspaceId, int $projectId): int
@@ -609,6 +614,9 @@ final class IssueRepository
         ]);
     }
 
+    /**
+     * @return list<array{id: int, from_status: string|null, to_status: string, actor_name: string, created_at: string}>
+     */
     public function statusHistory(int $workspaceId, int $issueId): array
     {
         $statement = $this->pdo->prepare(
@@ -631,6 +639,9 @@ final class IssueRepository
         ], $rows);
     }
 
+    /**
+     * @return array{total: int, open: int, done: int, blocked: int, overdue: int}
+     */
     public function projectStatistics(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -655,6 +666,9 @@ final class IssueRepository
         ];
     }
 
+    /**
+     * @return list<array{assignee_id: int|null, assignee_name: string, backlog: int, todo: int, doing: int, testing: int, total: int, blocked: int, overdue: int}>
+     */
     public function projectWorkload(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -718,6 +732,9 @@ final class IssueRepository
         return array_values($workload);
     }
 
+    /**
+     * @return list<array{week_start: string, completed_count: int}>
+     */
     public function completedByWeek(int $workspaceId, int $projectId, string $from, string $to): array
     {
         $statement = $this->pdo->prepare(
@@ -864,6 +881,9 @@ final class IssueRepository
         return (int) $statement->fetchColumn();
     }
 
+    /**
+     * @return list<array{id: int, text: non-falsy-string, created_at: string}>
+     */
     public function sharedStatusUpdates(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -889,6 +909,9 @@ final class IssueRepository
         }, $rows);
     }
 
+    /**
+     * @return array{total_count: int, updates: list<array{id: int, text: non-falsy-string, created_at: string}>}
+     */
     public function sharedStatusUpdatesBetween(int $workspaceId, int $projectId, string $from, string $to): array
     {
         $until = (new DateTimeImmutable($to, new DateTimeZone('UTC')))->modify('+1 day')->format('Y-m-d 00:00:00');
