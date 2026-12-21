@@ -1,5 +1,5 @@
 parameters:
-    level: 5
+    level: 6
     treatPhpDocTypesAsCertain: false
     paths:
         - src
@@ -7,6 +7,7 @@ parameters:
     # PHPStan's stub treats this variable as defined even when the HTTP stream
     # fails before receiving headers; the null-coalescing fallback is intentional.
     ignoreErrors:
+        - identifier: missingType.iterableValue
         -
             identifier: nullCoalesce.variable
             path: src/Modules/GitHub/GitHubAppClient.php
