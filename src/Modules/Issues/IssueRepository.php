@@ -599,6 +599,18 @@ final class IssueRepository
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
 
+        /** @var array<string, array{
+         *     assignee_id: int|null,
+         *     assignee_name: string,
+         *     backlog: int,
+         *     todo: int,
+         *     doing: int,
+         *     testing: int,
+         *     total: int,
+         *     blocked: int,
+         *     overdue: int
+         * }> $workload
+         */
         $workload = [];
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $result) {
             $assigneeId = $result['assignee_id'] === null ? null : (int) $result['assignee_id'];
@@ -617,7 +629,14 @@ final class IssueRepository
                 ];
             }
             $issueCount = (int) $result['issue_count'];
-            $workload[$key][$result['status']] = $issueCount;
+            $status = match ((string) $result['status']) {
+                'backlog' => 'backlog',
+                'todo' => 'todo',
+                'doing' => 'doing',
+                'testing' => 'testing',
+                default => throw new \LogicException('Unexpected issue status in project workload.'),
+            };
+            $workload[$key][$status] = $issueCount;
             $workload[$key]['total'] += $issueCount;
             $workload[$key]['blocked'] += (int) $result['blocked_count'];
             $workload[$key]['overdue'] += (int) $result['overdue_count'];
