@@ -97,6 +97,7 @@ final class ProjectRepository
         }, $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    /** @phpstan-impure */
     public function find(int $workspaceId, int $projectId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(

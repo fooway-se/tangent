@@ -127,6 +127,7 @@ final class InboxEventRepository
             'all' => 'e.done_at IS NULL',
             'mentions' => 'e.event_type = \'mention\' AND e.done_at IS NULL',
             'done' => 'e.done_at IS NOT NULL',
+            default => throw new \InvalidArgumentException('Unsupported inbox tab.'),
         };
         $cursorFilter = $beforeId === null ? '' : ' AND e.id < :before_id';
         if ($beforeId !== null) $parameters['before_id'] = $beforeId;

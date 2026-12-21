@@ -6,6 +6,7 @@ namespace Tangent\Modules\Installer;
 
 final class InstallerKey
 {
+    /** @phpstan-impure */
     public static function matches(string $path, string $provided): bool
     {
         $stored = @file_get_contents($path);

@@ -273,7 +273,7 @@ final class AuthService
                 if ((int) $member['id'] === $actor->id) {
                     throw new ApiException(409, 'self_role_change', 'Ask another workspace admin to change your role.');
                 }
-                if ((bool) $member['is_active'] && $member['role'] === 'admin' && $role !== 'admin'
+                if ((bool) $member['is_active'] && $member['role'] === 'admin'
                     && $this->users->countActiveAdmins($actor->workspaceId) <= 1) {
                     throw new ApiException(409, 'last_active_admin', 'At least one active workspace admin must remain.');
                 }

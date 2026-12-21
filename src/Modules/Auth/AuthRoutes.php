@@ -16,7 +16,6 @@ final class AuthRoutes
         private readonly AuthService $service,
         private readonly CredentialService $credentials,
         private readonly bool $cookieSecure,
-        private readonly int $defaultWorkspaceId,
         private readonly int $sessionLifetimeSeconds,
         private readonly string $apiCookiePath = '/api/v1',
         private readonly string $csrfCookiePath = '/',

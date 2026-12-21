@@ -165,7 +165,6 @@ final class Application
             $auth,
             $credentials,
             $config->cookieSecure,
-            $config->workspaceId,
             $config->sessionLifetimeSeconds,
             $apiCookiePath,
             $csrfCookiePath,
