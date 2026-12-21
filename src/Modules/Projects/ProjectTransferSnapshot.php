@@ -89,7 +89,10 @@ final class ProjectTransferSnapshot
     {
         foreach ($this->tables as $table => $rows) {
             if ($rows === []) continue;
-            $columns = array_map(static fn (string $column): string => '`' . str_replace('`', '``', $column) . '`', array_keys($rows[0]));
+            $columns = array_map(
+                static fn (int|string $column): string => '`' . str_replace('`', '``', (string) $column) . '`',
+                array_keys($rows[0]),
+            );
             $parameters = implode(', ', array_fill(0, count($columns), '?'));
             // Table names come from repository code. Column names come from the captured schema.
             $statement = $this->pdo->prepare("INSERT INTO `{$table}` (" . implode(', ', $columns) . ") VALUES ({$parameters})");

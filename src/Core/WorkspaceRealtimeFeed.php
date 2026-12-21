@@ -63,6 +63,9 @@ final class WorkspaceRealtimeFeed
             $lock = $this->pdo->query(
                 'SELECT id FROM workspace_realtime_stream_mutex WHERE id = 1 FOR UPDATE'
             );
+            if ($lock === false) {
+                throw new \RuntimeException('Unable to acquire the realtime stream mutex.');
+            }
             $lock->fetchColumn();
 
             $this->pdo->exec(
@@ -76,9 +79,13 @@ final class WorkspaceRealtimeFeed
             $existing->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
             $hasUserLease = $existing->fetchColumn() !== false;
 
-            $count = (int) $this->pdo->query(
+            $countStatement = $this->pdo->query(
                 'SELECT COUNT(*) FROM workspace_realtime_stream_leases WHERE expires_at > CURRENT_TIMESTAMP'
-            )->fetchColumn();
+            );
+            if ($countStatement === false) {
+                throw new \RuntimeException('Unable to count active realtime stream leases.');
+            }
+            $count = (int) $countStatement->fetchColumn();
             $leaseId = null;
             if (!$hasUserLease && $count < $maxConnections) {
                 $leaseId = bin2hex(random_bytes(16));

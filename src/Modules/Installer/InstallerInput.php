@@ -82,7 +82,7 @@ final class InstallerInput
             throw new InvalidArgumentException('Enter the public site URL without credentials, query, or fragment.');
         }
 
-        $scheme = strtolower((string) $parts['scheme']);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $hostname = strtolower(trim((string) $parts['host'], '[]'));
         $isLocalhost = in_array($hostname, ['localhost', '127.0.0.1', '::1'], true);
         if ($scheme !== 'https' && !$isLocalhost) {

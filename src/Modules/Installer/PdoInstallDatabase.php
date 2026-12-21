@@ -75,7 +75,11 @@ final class PdoInstallDatabase implements InstallDatabase
             return $workspaceId;
         }
 
-        $workspaceCount = (int) $pdo->query('SELECT COUNT(*) FROM workspaces')->fetchColumn();
+        $workspaceCountStatement = $pdo->query('SELECT COUNT(*) FROM workspaces');
+        if ($workspaceCountStatement === false) {
+            throw new RuntimeException('Unable to check whether the database contains workspaces.');
+        }
+        $workspaceCount = (int) $workspaceCountStatement->fetchColumn();
         if ($workspaceCount !== 0) {
             throw new RuntimeException('This database already contains Tangent workspaces. Use a new empty database or restore the existing config.php.');
         }
@@ -101,9 +105,13 @@ final class PdoInstallDatabase implements InstallDatabase
 
     private function assertDedicatedDatabase(PDO $pdo, string $workspaceSlug): void
     {
-        $tables = $pdo->query(
+        $tablesStatement = $pdo->query(
             'SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE()'
-        )->fetchAll(PDO::FETCH_COLUMN);
+        );
+        if ($tablesStatement === false) {
+            throw new RuntimeException('Unable to inspect database tables.');
+        }
+        $tables = $tablesStatement->fetchAll(PDO::FETCH_COLUMN);
         if ($tables === []) {
             return;
         }
@@ -112,7 +120,11 @@ final class PdoInstallDatabase implements InstallDatabase
         }
 
         if (in_array('workspaces', $tables, true)) {
-            $workspaceCount = (int) $pdo->query('SELECT COUNT(*) FROM workspaces')->fetchColumn();
+            $workspaceCountStatement = $pdo->query('SELECT COUNT(*) FROM workspaces');
+            if ($workspaceCountStatement === false) {
+                throw new RuntimeException('Unable to count existing workspaces.');
+            }
+            $workspaceCount = (int) $workspaceCountStatement->fetchColumn();
             if ($workspaceCount > 0) {
                 $workspace = $pdo->prepare('SELECT id FROM workspaces WHERE slug = :slug LIMIT 1');
                 $workspace->execute(['slug' => $workspaceSlug]);

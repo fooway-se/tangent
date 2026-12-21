@@ -171,7 +171,7 @@ final class ProjectMove
         if (!$keepGitHub) {
             [$row] = $snapshot->rows('projects');
             foreach (array_keys($row) as $column) {
-                if (str_starts_with($column, 'github_')) $row[$column] = null;
+                if (str_starts_with((string) $column, 'github_')) $row[$column] = null;
             }
             $snapshot->replaceRows('projects', [$row]);
         }

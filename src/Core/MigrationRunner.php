@@ -35,7 +35,11 @@ final class MigrationRunner
             $files = glob(rtrim($this->directory, '/') . '/[0-9][0-9][0-9]_*.sql') ?: [];
             sort($files, SORT_STRING);
 
-            $applied = $this->pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+            $appliedStatement = $this->pdo->query('SELECT version FROM schema_migrations');
+            if ($appliedStatement === false) {
+                throw new RuntimeException('Unable to read applied migrations.');
+            }
+            $applied = $appliedStatement->fetchAll(PDO::FETCH_COLUMN);
             $appliedVersions = array_fill_keys($applied, true);
 
             foreach ($files as $file) {
@@ -59,10 +63,16 @@ final class MigrationRunner
                 }
 
                 $record = $this->pdo->prepare('INSERT INTO schema_migrations (version) VALUES (:version)');
+                if ($record === false) {
+                    throw new RuntimeException('Unable to prepare the migration record.');
+                }
                 $record->execute(['version' => $version]);
             }
         } finally {
             $release = $this->pdo->prepare('SELECT RELEASE_LOCK(:lock_name)');
+            if ($release === false) {
+                throw new RuntimeException('Unable to prepare migration lock release.');
+            }
             $release->execute(['lock_name' => $lockName]);
             $release->fetchColumn();
         }
@@ -70,7 +80,11 @@ final class MigrationRunner
 
     private function lockName(): string
     {
-        $database = (string) $this->pdo->query('SELECT DATABASE()')->fetchColumn();
+        $statement = $this->pdo->query('SELECT DATABASE()');
+        if ($statement === false) {
+            throw new RuntimeException('Unable to read the current database name.');
+        }
+        $database = (string) $statement->fetchColumn();
 
         return 'tangent:migrate:' . substr(hash('sha256', $database), 0, 48);
     }
@@ -126,6 +140,9 @@ final class MigrationRunner
             'SELECT 1 FROM information_schema.' . $metadataTable
                 . ' WHERE TABLE_SCHEMA = DATABASE() AND ' . $condition . ' LIMIT 1',
         );
+        if ($statement === false) {
+            throw new RuntimeException('Unable to prepare the migration schema check.');
+        }
         $statement->execute(['table_name' => $tableName, 'object_name' => $objectName]);
 
         return $statement->fetchColumn() !== false;
@@ -144,6 +161,9 @@ final class MigrationRunner
              HAVING COUNT(DISTINCT account_id) > 1
              LIMIT 1'
         );
+        if ($statement === false) {
+            throw new RuntimeException('Unable to check migration 011 preconditions.');
+        }
         if ($statement->fetchColumn() !== false) {
             throw new RuntimeException(
                 'Migration 011 stopped: multiple workspace accounts share an email address. '
