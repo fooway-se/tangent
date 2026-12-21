@@ -112,6 +112,61 @@ test('issue board view renders progress, counts, filtered visibility, and status
   assert.equal(harness.issueProgressLabel.textContent, '1 of 2 planned issues done · 1 ongoing');
 });
 
+test('current work progress excludes archived milestone issues', () => {
+  const issues = [
+    ...Array.from({ length: 53 }, (_, index) => makeIssue({
+      id: index + 1,
+      title: `Archived issue ${index + 1}`,
+      status: 'done',
+      milestone_id: 3,
+    })),
+    makeIssue({ id: 54, title: 'Current issue one', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 55, title: 'Current issue two', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 56, title: 'Ongoing support', status: 'doing', milestone_id: null, is_ongoing: true }),
+  ];
+  const harness = createHarness({
+    issues,
+    milestones: [
+      { id: 3, name: 'Previous milestone', due_date: null, archived_at: '2026-11-01T00:00:00Z' },
+      { id: 4, name: 'Current milestone', due_date: null, archived_at: null },
+    ],
+  });
+
+  harness.ui.render();
+
+  assert.equal(harness.issueProgress.max, 2);
+  assert.equal(harness.issueProgress.value, 0);
+  assert.equal(harness.issueProgressLabel.textContent, '0 of 2 planned issues done · 1 ongoing');
+});
+
+test('History progress reflects archived milestone issues only', () => {
+  const issues = [
+    ...Array.from({ length: 53 }, (_, index) => makeIssue({
+      id: index + 1,
+      title: `Archived issue ${index + 1}`,
+      status: 'done',
+      milestone_id: 3,
+    })),
+    makeIssue({ id: 54, title: 'Current issue one', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 55, title: 'Current issue two', status: 'todo', milestone_id: 4 }),
+    makeIssue({ id: 56, title: 'Ongoing support', status: 'doing', milestone_id: null, is_ongoing: true }),
+  ];
+  const harness = createHarness({
+    scope: 'history',
+    issues,
+    milestones: [
+      { id: 3, name: 'Previous milestone', due_date: null, archived_at: '2026-11-01T00:00:00Z' },
+      { id: 4, name: 'Current milestone', due_date: null, archived_at: null },
+    ],
+  });
+
+  harness.ui.render();
+
+  assert.equal(harness.issueProgress.max, 53);
+  assert.equal(harness.issueProgress.value, 53);
+  assert.equal(harness.issueProgressLabel.textContent, '53 of 53 archived issues done');
+});
+
 const issuesByStatus = ['backlog', 'todo', 'doing', 'testing', 'done', 'cancelled']
   .map((status, index) => makeIssue({ id: index + 1, status }));
 
