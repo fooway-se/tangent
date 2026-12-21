@@ -8,11 +8,14 @@ test('workspace history records only actual location changes and returns locatio
   const inbox = { view: 'inbox' };
   const issueList = { view: 'project', projectId: 5, tab: 'issues' };
   const members = { view: 'project', projectId: 5, tab: 'members' };
+  const stats = { view: 'project', projectId: 5, tab: 'stats' };
 
   assert.equal(history.record(projects, projects), false);
   assert.equal(history.record(projects, inbox), true);
   assert.equal(history.record(inbox, issueList), true);
   assert.equal(history.record(issueList, members), true);
+  assert.equal(history.record(members, stats), true);
+  assert.deepEqual(history.pop(), members);
   assert.deepEqual(history.pop(), issueList);
   assert.deepEqual(history.pop(), inbox);
   assert.deepEqual(history.pop(), projects);

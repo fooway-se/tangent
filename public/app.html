@@ -14,8 +14,8 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
-    <link rel="stylesheet" href="./assets/app-dd76135d1ff3.css">
-    <script type="module" src="./assets/app-ef6befeacc95.js"></script>
+    <link rel="stylesheet" href="./assets/app-68478fa86a5a.css">
+    <script type="module" src="./assets/app-1bc45e64893c.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -302,7 +302,7 @@
           </section>
 
           <section id="project-view" class="workspace-view project-view" hidden aria-live="polite">
-            <section class="project-main" aria-label="Project issues, members, and notes">
+            <section class="project-main" aria-label="Project issues, members, notes, and statistics">
               <header class="page-heading project-page-heading">
                 <div>
                   <p class="eyebrow">Project</p>
@@ -317,6 +317,7 @@
                 <button id="issues-tab" class="project-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="issues-view issue-detail-view" tabindex="0">Issues</button>
                 <button id="members-tab" class="project-tab" type="button" role="tab" aria-selected="false" aria-controls="members-view" tabindex="-1">Members</button>
                 <button id="notes-tab" class="project-tab" type="button" role="tab" aria-selected="false" aria-controls="project-notes-view" tabindex="-1">Notes <span id="project-notes-new" class="project-tab-badge" hidden>New</span></button>
+                <button id="stats-tab" class="project-tab" type="button" role="tab" aria-selected="false" aria-controls="project-stats-view" tabindex="-1">Stats</button>
               </nav>
               <p id="project-description" class="project-intro tab-panel-offset"></p>
               <section class="issue-progress-strip" aria-label="Project issue progress">
@@ -503,6 +504,33 @@
                     <button id="project-notes-save" class="button button-primary" type="submit" disabled>Save notes</button>
                   </footer>
                 </form>
+              </section>
+              <section id="project-stats-view" class="project-tab-view project-stats-view" role="tabpanel" tabindex="-1" hidden aria-labelledby="stats-tab" aria-busy="false">
+                <header class="project-stats-heading">
+                  <div>
+                    <p class="eyebrow">Project statistics</p>
+                    <h2>Workload and delivery</h2>
+                    <p class="panel-description">Open tasks by assignee and weekly completed tasks over the last eight weeks.</p>
+                  </div>
+                </header>
+                <p id="project-stats-status" class="project-stats-status" role="status" aria-live="polite"></p>
+                <ul id="project-stats-summary" class="project-stats-summary" aria-label="Project task summary"></ul>
+                <div class="project-stats-grid">
+                  <section class="panel project-stats-card" aria-labelledby="project-stats-workload-heading">
+                    <header class="project-stats-card-heading">
+                      <h3 id="project-stats-workload-heading">Workload by assignee</h3>
+                      <p>Task counts by status, including unassigned work. Tangent does not currently record effort estimates.</p>
+                    </header>
+                    <ul id="project-stats-workload" class="project-stats-workload" aria-label="Open tasks by assignee"></ul>
+                  </section>
+                  <section class="panel project-stats-card" aria-labelledby="project-stats-completed-heading">
+                    <header class="project-stats-card-heading">
+                      <h3 id="project-stats-completed-heading">Completed tasks</h3>
+                      <p>Tasks moved to Done each week. The current week is still in progress.</p>
+                    </header>
+                    <ol id="project-stats-completed" class="project-stats-completed" aria-label="Tasks completed by week"></ol>
+                  </section>
+                </div>
               </section>
               <section id="issue-detail-view" class="project-tab-view issue-detail-view" role="tabpanel" hidden aria-labelledby="issues-tab issue-detail-title">
                 <header class="issue-detail-toolbar">
@@ -921,7 +949,7 @@
           <div id="project-keyboard-hints" class="keyboard-hint-group" role="group" aria-labelledby="keyboard-hints-project-label" hidden>
             <strong id="keyboard-hints-project-label" class="keyboard-hint-group-label">Project</strong>
             <div class="keyboard-hint-group-items">
-              <span><em class="keyboard-hint-sublabel">Tabs</em><kbd>g</kbd> then: <kbd>i</kbd> Issues · <kbd>m</kbd> Members · <kbd>o</kbd> Notes · <kbd>c</kbd> Chat</span>
+              <span><em class="keyboard-hint-sublabel">Tabs</em><kbd>g</kbd> then: <kbd>i</kbd> Issues · <kbd>m</kbd> Members · <kbd>o</kbd> Notes · <kbd>s</kbd> Stats · <kbd>c</kbd> Chat</span>
               <span><em class="keyboard-hint-sublabel">Issues</em><kbd>c</kbd> Create · <kbd>e</kbd> Edit · <kbd>s</kbd> Status</span>
               <span><em class="keyboard-hint-sublabel">Chat</em><kbd>b</kbd> Show/hide chat</span>
               <span><em class="keyboard-hint-sublabel">Messages</em><kbd>j</kbd>/<kbd>k</kbd> Move · <kbd>r</kbd> Reply · <kbd>i</kbd> Create issue</span>
@@ -1282,7 +1310,7 @@
           <div><dt><kbd>b</kbd></dt><dd>Show or hide project chat</dd></div>
           <div><dt><kbd>↑</kbd>/<kbd>↓</kbd> or <kbd>j</kbd>/<kbd>k</kbd></dt><dd>Move through project and issue lists; when a chat or discussion message is focused, move between messages. In the issue filter, Down/Up jumps to the first/last match</dd></div>
           <div><dt><kbd>Home</kbd>/<kbd>End</kbd></dt><dd>In My Work, a project, or Workspace Administration, jump to the first or last tab; in lists, jump to the first or last project or issue; from a focused chat or discussion message, jump to the oldest or newest loaded message</dd></div>
-          <div><dt><kbd>←</kbd>/<kbd>→</kbd></dt><dd>Switch between My Work tabs and Inbox filters, Issues and Members in a project, or sections in Workspace Administration, when a tab is focused</dd></div>
+          <div><dt><kbd>←</kbd>/<kbd>→</kbd></dt><dd>Switch between My Work tabs and Inbox filters, project tabs, or sections in Workspace Administration, when a tab is focused</dd></div>
           <div><dt><kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd></dt><dd>Enter the selected tab's section and move through its controls</dd></div>
           <div><dt><kbd>Page Up</kbd>/<kbd>Page Down</kbd></dt><dd>Move one screen in project and issue lists; from a focused chat or discussion message, move one screen through messages</dd></div>
           <div><dt><kbd>/</kbd></dt><dd>Focus the issue filter</dd></div>
@@ -1296,6 +1324,7 @@
           <div><dt><kbd>g</kbd>, <kbd>i</kbd></dt><dd>Focus project issues</dd></div>
           <div><dt><kbd>g</kbd>, <kbd>m</kbd></dt><dd>Focus project members</dd></div>
           <div><dt><kbd>g</kbd>, <kbd>o</kbd></dt><dd>Focus project notes</dd></div>
+          <div><dt><kbd>g</kbd>, <kbd>s</kbd></dt><dd>Open project statistics</dd></div>
           <div><dt><kbd>g</kbd>, <kbd>c</kbd></dt><dd>Focus project chat</dd></div>
           <div><dt><kbd>g</kbd>, <kbd>a</kbd></dt><dd>Open workspace administration (admins)</dd></div>
           <div><dt><kbd>c</kbd></dt><dd>Create issue in the open project</dd></div>

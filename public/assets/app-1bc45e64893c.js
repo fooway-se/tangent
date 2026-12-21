@@ -10,10 +10,11 @@ import { createWorkspaceHistory } from './workspace-history-2cf0c9525b05.js';
 import { switchWorkspaceMembership } from './workspace-switch-a3833053ddd9.js';
 import { initAuthUi } from './auth-ui-35a933e6bcd0.js';
 import { initClientSummaryUi } from './client-summary-ui-66b5dd62c65d.js';
-import { resolveShortcut, shouldSubmitOnEnter } from './shortcuts-96ace9c0d72d.js';
+import { resolveShortcut, shouldSubmitOnEnter } from './shortcuts-3e54fca26b9c.js';
 import { nextTheme, themeLabel } from './theme-0371057887ce.js';
 import { initThemeUi } from './theme-ui-2b8378eee4a0.js';
 import { initProjectNotesUi } from './project-notes-ui-9624f4fe8409.js';
+import { initProjectStatsUi } from './project-stats-ui-54c2ebefd408.js';
 import { initScratchpadUi } from './scratchpad-ui-2decead809cc.js';
 import { initMilestoneUi } from './milestone-ui-e57eec3c5764.js';
 import { initLoungePresence } from './lounge-presence-d038552d25b4.js';
@@ -28,7 +29,7 @@ import { parseEmailNotificationLink } from './email-notification-links-72413b315
 import { applyPresenceState } from './presence-indicator-5e1c76e720b6.js';
 import { initProjectChatUi } from './project-chat-ui-75b2bd010328.js';
 import { initCommandPaletteUi } from './command-palette-ui-5440f11b3881.js';
-import { buildPaletteCommands } from './command-palette-commands-b8f5811fbaa7.js';
+import { buildPaletteCommands } from './command-palette-commands-cb679ce93176.js';
 import { initWorkspacePickerUi } from './workspace-picker-ui-263faa637db8.js';
 import { initIssueBoardUi } from './issue-board-ui-68ce583d29d7.js';
 import { initIssueBoardView } from './issue-board-view-67b22168f050.js';
@@ -44,7 +45,7 @@ import { initIssueActions } from './issue-actions-5f43575ee640.js';
 import { initIssueDetailView } from './issue-detail-view-232a3a28dbad.js';
 import { createIssueRowUi } from './issue-row-ui-99874f84a67c.js';
 import { initIssueAiPromptUi } from './issue-ai-prompt-ui-e571e2003f3e.js';
-import { initIssueDiscussionUi } from './issue-discussion-ui-835ee16f0fa5.js';
+import { initIssueDiscussionUi } from './issue-discussion-ui-ce957f368641.js';
 import { initIssueRelatedUi } from './issue-related-ui-90b97bdbad55.js';
 import { initIssueStatusPickerUi } from './issue-status-picker-ui-aac304bce7d4.js';
 import { initIssueDeleteUi } from './issue-delete-ui-ef8a589f4af8.js';
@@ -56,8 +57,8 @@ import { initGithubProjectUi } from './github-project-ui-0f08f28ecea7.js';
 import { parseQuickIssueInput } from './quick-issue-99551ec7544c.js';
 import { initRoadmapUi } from './roadmap-ui-fb695e852d83.js';
 import { shouldDeferIssueUpdates } from './issue-polling-8359ad88b708.js';
-import { dom } from './dom-c42c384f6de3.js';
-const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog, loungeDmMemberFilter, loungeDmMemberList, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, }, guest: { guestLogoutButton, }, } = dom;
+import { dom } from './dom-a9928825d9e0.js';
+const { project: { projectHeading, projectEditDialog, projectReadOnlyNotice, editProjectButton, projectsNavButton, projectsView, projectView, projectForm, projectList, projectFormPanel, projectDescription, projectState, projectChatColumn, projectSidebarList, projectMain, projectTabs, projectKeyboardHints, topbarPresence, }, auth: { loginPanel, loginShell, accountBar, currentUserLabel, loginStatusMessage, logoutButton, }, workspace: { workspacePanel, workspaceNav, adminNavButton, adminView, adminHeading, membersView, membersTabButton, }, shell: { createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent, notesTabButton, statsTabButton, emptyIssues, statusMessage, }, roadmap: { roadmapNavButton, roadmapView, roadmapHeading, roadmapSummary, roadmapMilestoneList, roadmapEmptyState, }, inbox: { inboxNavButton, inboxView, inboxHeading, }, lounge: { loungeNavButton, loungeView, loungeHeading, loungeMessageList, loungeChannelLinks, loungeGeneralChannelLink, loungeGeneralChannelPanel, loungeProjectChannelPanel, loungeDmLinks, loungeDmEmptyState, loungeNewDmButton, loungeDmPreviewToggle, loungeDmPanel, loungeNewDmDialog, loungeDmMemberFilter, loungeDmMemberList, }, shortcuts: { toggleProjectFormButton, keyboardHints, }, chat: { chatView, }, issues: { issuesView, issueDetailView, issueDetailDisplay, issueDetailTitle, issueDetailPriority, issueDetailDueDate, issueDetailDescription, issueDetailBrief, issueDetailContextSection, issueDetailContext, issueDetailExpectedOutcomeSection, issueDetailExpectedOutcome, issueDetailAcceptanceCriteriaSection, issueDetailAcceptanceCriteria, issueDetailStatus, issueDetailStatusLabel, issueSourceLink, issueDetailEditForm, issueDetailEditButton, issueDetailDeleteButton, issuesTabButton, issueBackButton, issueForm, issueQuickAddTitle, issueQuickAddPriority, issueQuickAddDueDate, issueQuickAddAssignee, issueQuickAddMilestone, issueQuickAddOngoing, issueQuickAddShared, issueQuickAddApproval, issueQuickAddCancelButton, issueDetailType, issueDetailAssignee, issueDetailMilestone, issueDetailOngoingRow, issueDetailSharing, issueDetailApproval, issueDescriptionDetails, issueProgress, issueProgressLabel, issueFilter, issueGrouping, issueOrder, issueScope, issueCountSummary, issueBulkAssignToggle, issueBulkAssignToolbar, issueList, }, guest: { guestLogoutButton, }, } = dom;
 function issueStatusLabel(status) {
     return ISSUE_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 }
@@ -177,13 +178,26 @@ const projectNotesUi = initProjectNotesUi({
     getUser: () => activeUser,
     onUnauthorized: () => showSignedOut(),
 });
+const projectStatsUi = initProjectStatsUi({
+    view: document.querySelector('#project-stats-view'),
+    getProject: () => activeProject,
+    loadStats: async (projectId) => {
+        const result = await api(`/projects/${projectId}/stats`);
+        return result.stats;
+    },
+    onUnauthorized: () => showSignedOut(),
+});
 realtimeTransport.onUpdate(() => {
     if (activeProject !== null && !projectView.hidden)
         void projectNotesUi.checkForUpdates(activeProject.id);
+    if (activeProject !== null && !projectStatsUi.view.hidden)
+        void projectStatsUi.load(activeProject.id);
 });
 window.setInterval(() => {
     if (activeProject !== null && !projectView.hidden && !document.hidden && !realtimeTransport.isConnected()) {
         void projectNotesUi.checkForUpdates(activeProject.id);
+        if (!projectStatsUi.view.hidden)
+            void projectStatsUi.load(activeProject.id);
     }
 }, 30_000);
 const scratchpadUi = initScratchpadUi({
@@ -1107,7 +1121,7 @@ function currentWorkspaceLocation() {
         return {
             view: 'project',
             projectId: activeProject.id,
-            tab: !projectNotesUi.view.hidden ? 'notes' : membersView.hidden ? 'issues' : 'members',
+            tab: !projectStatsUi.view.hidden ? 'stats' : !projectNotesUi.view.hidden ? 'notes' : membersView.hidden ? 'issues' : 'members',
         };
     }
     if (!inboxView.hidden)
@@ -1402,6 +1416,12 @@ function goToProjectNotes() {
     switchProjectTab('notes');
     notesTabButton.focus();
 }
+function goToProjectStats() {
+    if (activeProject === null)
+        return;
+    switchProjectTab('stats');
+    statsTabButton.focus();
+}
 function isEditableTarget(target) {
     if (!(target instanceof HTMLElement))
         return false;
@@ -1678,6 +1698,7 @@ function getPaletteCommands() {
             focusProjectChat,
             goToProjectMembers,
             goToProjectNotes,
+            goToProjectStats,
             beginCreateIssue,
             editSelectedIssue,
             focusSelectedIssueStatus,
@@ -2062,6 +2083,9 @@ function executeShortcut(action) {
         case 'project-notes':
             goToProjectNotes();
             break;
+        case 'project-stats':
+            goToProjectStats();
+            break;
         case 'chat':
             focusProjectChat();
             break;
@@ -2242,8 +2266,9 @@ breadcrumbProjectsButton.addEventListener('click', goToProjects);
 issuesTabButton.addEventListener('click', () => switchProjectTab('issues'));
 membersTabButton.addEventListener('click', () => switchProjectTab('members'));
 notesTabButton.addEventListener('click', () => switchProjectTab('notes'));
+statsTabButton.addEventListener('click', () => switchProjectTab('stats'));
 projectTabs.addEventListener('keydown', (event) => {
-    const tabs = [issuesTabButton, membersTabButton, notesTabButton];
+    const tabs = [issuesTabButton, membersTabButton, notesTabButton, statsTabButton];
     const currentIndex = tabs.indexOf(event.target);
     if (currentIndex < 0 || event.altKey || event.ctrlKey || event.metaKey)
         return;
@@ -2553,6 +2578,7 @@ async function loadProjectDetail(projectId, tab = 'issues', recordHistory = true
     }
     selectedIssue = null;
     projectNotesUi.reset();
+    projectStatsUi.reset();
     issueDetailEditForm.hidden = true;
     issueDetailDisplay.hidden = false;
     await runOwnedRequest(projectNavigation, navigationTicket, async (signal) => {
@@ -2594,7 +2620,7 @@ async function loadProjectDetail(projectId, tab = 'issues', recordHistory = true
         chatView.replaceChildren(projectChatUi.create(projectId));
         syncTopbarPresence();
         switchProjectTab(tab);
-        (tab === 'issues' ? issuesTabButton : tab === 'members' ? membersTabButton : notesTabButton).focus();
+        ({ issues: issuesTabButton, members: membersTabButton, notes: notesTabButton, stats: statsTabButton })[tab].focus();
     }, (error) => {
         workspaceHistory.clear();
         report(error instanceof Error ? error.message : 'Could not load the project.', true);
@@ -2662,15 +2688,19 @@ function switchProjectTab(tab, returnFocusIssueId, loadIssues = true) {
     issueDetailView.hidden = !showingIssueDetail;
     membersView.hidden = tab !== 'members';
     projectNotesUi.view.hidden = tab !== 'notes';
+    projectStatsUi.view.hidden = tab !== 'stats';
     issuesTabButton.classList.toggle('is-active', tab === 'issues');
     membersTabButton.classList.toggle('is-active', tab === 'members');
     notesTabButton.classList.toggle('is-active', tab === 'notes');
+    statsTabButton.classList.toggle('is-active', tab === 'stats');
     issuesTabButton.setAttribute('aria-selected', String(tab === 'issues'));
     membersTabButton.setAttribute('aria-selected', String(tab === 'members'));
     notesTabButton.setAttribute('aria-selected', String(tab === 'notes'));
+    statsTabButton.setAttribute('aria-selected', String(tab === 'stats'));
     issuesTabButton.tabIndex = tab === 'issues' ? 0 : -1;
     membersTabButton.tabIndex = tab === 'members' ? 0 : -1;
     notesTabButton.tabIndex = tab === 'notes' ? 0 : -1;
+    statsTabButton.tabIndex = tab === 'stats' ? 0 : -1;
     if (tab !== 'issues')
         pauseIssuePolling();
     if (tab === 'issues') {
@@ -2693,6 +2723,10 @@ function switchProjectTab(tab, returnFocusIssueId, loadIssues = true) {
     }
     if (tab === 'notes') {
         void projectNotesUi.load(activeProject.id);
+        return;
+    }
+    if (tab === 'stats') {
+        void projectStatsUi.load(activeProject.id);
         return;
     }
     void projectNotesUi.checkForUpdates(activeProject.id);

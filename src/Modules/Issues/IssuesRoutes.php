@@ -51,6 +51,21 @@ final class IssuesRoutes
             );
         });
 
+        $router->add('GET', '/api/v1/projects/{id}/stats', function (
+            Request $request,
+            array $params,
+            AuthenticatedUser $user,
+        ): Response {
+            $projectId = PositiveId::parse($params['id']);
+            $revision = $this->service->statisticsRevision($user, $projectId);
+            return IssueListResponse::conditional(
+                $request,
+                IssueListResponse::etagForRevision($user->workspaceId . ':' . $projectId . ':stats:' . $revision),
+                fn (): array => $this->service->statistics($user, $projectId),
+                'stats',
+            );
+        });
+
         $router->add('POST', '/api/v1/projects/{id}/issues/move-to-milestone', function (
             Request $request,
             array $params,

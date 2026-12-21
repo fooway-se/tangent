@@ -1,6 +1,6 @@
 import { ApiFailure, api } from './api-c96a28d6bb6c.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling-9539ddcb4474.js';
-import { shouldSubmitOnEnter } from './shortcuts-96ace9c0d72d.js';
+import { shouldSubmitOnEnter } from './shortcuts-3e54fca26b9c.js';
 export function initIssueDiscussionUi(options) {
     const doc = options.doc ?? document;
     const request = options.request ?? api;

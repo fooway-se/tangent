@@ -7,7 +7,7 @@ const actions = Object.fromEntries([
   'goToRoadmap', 'switchWorkspace', 'openWorkspaceAdmin', 'newProject', 'createWorkspace',
   'generateSummary', 'previewGuestView', 'goToProjectIssues', 'focusProjectChat',
   'toggleProjectChat',
-  'goToProjectMembers', 'goToProjectNotes', 'beginCreateIssue', 'editSelectedIssue',
+  'goToProjectMembers', 'goToProjectNotes', 'goToProjectStats', 'beginCreateIssue', 'editSelectedIssue',
   'focusSelectedIssueStatus', 'deleteIssue', 'createIssueFromSelectedChatMessage',
   'switchTheme', 'signOut',
 ].map((name) => [name, (...args) => calls.push([name, ...args])]));
@@ -64,6 +64,7 @@ test('palette command builder applies role, workspace, and project context', () 
   assert.ok(labels.includes('Generate summary'));
   assert.ok(labels.includes('Preview guest view'));
   assert.ok(labels.includes('New issue'));
+  assert.ok(labels.includes('Project stats'));
   assert.ok(labels.includes('Edit selected issue'));
   assert.ok(labels.includes('Delete issue'));
   assert.ok(labels.includes('Create issue from selected chat message'));

@@ -190,17 +190,20 @@ test('g sequences switch between available project features', () => {
   assert.match(app, /canRoadmap:[\s\S]*activeUser !== null && activeUser\.role !== 'guest'/);
   assert.equal(resolve('i', { ...project, goPrefixPending: true }), 'issues');
   assert.equal(resolve('o', { ...project, goPrefixPending: true }), 'project-notes');
+  assert.equal(resolve('s', { ...project, goPrefixPending: true }), 'project-stats');
   assert.equal(resolve('o', { goPrefixPending: true }), null);
   assert.equal(resolve('c', { ...project, goPrefixPending: true }), 'chat');
   assert.equal(resolve('m', { ...project, goPrefixPending: true }), 'members');
   assert.equal(resolve('a', { goPrefixPending: true, canAdmin: true }), 'workspace-admin');
   assert.equal(resolve('a', { goPrefixPending: true, canAdmin: false }), null);
   assert.match(app, /case 'project-notes': goToProjectNotes\(\); break;/);
+  assert.match(app, /case 'project-stats': goToProjectStats\(\); break;/);
 });
 
-test('project tab hints include Notes in the requested tab order', () => {
-  assert.match(html, /<em class="keyboard-hint-sublabel">Tabs<\/em><kbd>g<\/kbd> then: <kbd>i<\/kbd> Issues · <kbd>m<\/kbd> Members · <kbd>o<\/kbd> Notes · <kbd>c<\/kbd> Chat/);
+test('project tab hints include Stats beside Notes', () => {
+  assert.match(html, /<em class="keyboard-hint-sublabel">Tabs<\/em><kbd>g<\/kbd> then: <kbd>i<\/kbd> Issues · <kbd>m<\/kbd> Members · <kbd>o<\/kbd> Notes · <kbd>s<\/kbd> Stats · <kbd>c<\/kbd> Chat/);
   assert.match(html, /<dt><kbd>g<\/kbd>, <kbd>o<\/kbd><\/dt><dd>Focus project notes<\/dd>/);
+  assert.match(html, /<dt><kbd>g<\/kbd>, <kbd>s<\/kbd><\/dt><dd>Open project statistics<\/dd>/);
 });
 
 test('g then w focuses the workspace switcher', () => {
@@ -255,7 +258,7 @@ test('Escape from a Workspace Admin field returns to its tab bar for section swi
   assert.match(workspaceAdminUi, /tabs\.addEventListener\('keydown'/);
   assert.match(workspaceAdminUi, /function updatePanelTabIndex\(/);
   assert.match(workspaceAdminUi, /panel\.tabIndex = hasFocusableContent \? -1 : 0/);
-  assert.match(html, /Switch between My Work tabs and Inbox filters, Issues and Members in a project, or sections in Workspace Administration/);
+  assert.match(html, /Switch between My Work tabs and Inbox filters, project tabs, or sections in Workspace Administration/);
   assert.match(html, /<kbd>Tab<\/kbd><\/dt><dd>Enter the selected tab's section/);
 });
 

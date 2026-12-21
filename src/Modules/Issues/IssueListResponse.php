@@ -14,7 +14,12 @@ final class IssueListResponse
         return '"' . hash('sha256', $revision) . '"';
     }
 
-    public static function conditional(Request $request, string $etag, callable $loadIssues): Response
+    public static function conditional(
+        Request $request,
+        string $etag,
+        callable $loadIssues,
+        string $resourceKey = 'issues',
+    ): Response
     {
         $headers = ['ETag' => $etag, 'Cache-Control' => 'no-cache'];
         $ifNoneMatch = $request->header('If-None-Match');
@@ -22,7 +27,7 @@ final class IssueListResponse
             return Response::notModified($headers);
         }
 
-        return Response::json(200, ['issues' => $loadIssues()], $headers);
+        return Response::json(200, [$resourceKey => $loadIssues()], $headers);
     }
 
     private static function matchesEtag(string $header, string $etag): bool

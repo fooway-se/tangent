@@ -15,6 +15,7 @@ export type ShortcutAction =
   | 'chat'
   | 'members'
   | 'project-notes'
+  | 'project-stats'
   | 'workspace-admin'
   | 'next-project'
   | 'previous-project'
@@ -128,6 +129,7 @@ export function resolveShortcut(event: ShortcutEvent, context: ShortcutContext):
     if (key === 'i' && context.hasProject) return 'issues';
     if (key === 'm' && context.hasProject) return 'members';
     if (key === 'o' && context.hasProject) return 'project-notes';
+    if (key === 's' && context.hasProject) return 'project-stats';
     if (key === 'c' && context.hasProject) return 'chat';
     if (key === 'a' && context.canAdmin) return 'workspace-admin';
     return null;

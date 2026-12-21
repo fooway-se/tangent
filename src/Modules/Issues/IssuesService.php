@@ -37,6 +37,44 @@ final class IssuesService
         return $this->issues->listForProject($user->workspaceId, $projectId);
     }
 
+    public function statisticsRevision(AuthenticatedUser $user, int $projectId): int
+    {
+        $this->requireProjectAccess($user, $projectId, 'issues.stats');
+        return $this->issues->projectListRevision($user->workspaceId, $projectId);
+    }
+
+    public function statistics(AuthenticatedUser $user, int $projectId): array
+    {
+        $this->requireProjectAccess($user, $projectId, 'issues.stats');
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $currentWeekStart = $now->modify('monday this week')->setTime(0, 0);
+        $firstWeekStart = $currentWeekStart->modify('-7 weeks');
+        $weeklyCompletions = [];
+        foreach ($this->issues->completedByWeek(
+            $user->workspaceId,
+            $projectId,
+            $firstWeekStart->format('Y-m-d H:i:s'),
+            $now->format('Y-m-d H:i:s'),
+        ) as $week) {
+            $weeklyCompletions[$week['week_start']] = $week['completed_count'];
+        }
+
+        $completedByWeek = [];
+        for ($index = 0; $index < 8; $index++) {
+            $weekStart = $firstWeekStart->modify('+' . $index . ' weeks')->format('Y-m-d');
+            $completedByWeek[] = [
+                'week_start' => $weekStart,
+                'completed_count' => $weeklyCompletions[$weekStart] ?? 0,
+            ];
+        }
+
+        return [
+            'summary' => $this->issues->projectStatistics($user->workspaceId, $projectId),
+            'workload' => $this->issues->projectWorkload($user->workspaceId, $projectId),
+            'completed_by_week' => $completedByWeek,
+        ];
+    }
+
     public function blockedIssuesForNotifications(int $workspaceId, \DateTimeImmutable $cutoff): array
     {
         return $this->issues->blockedForNotifications(

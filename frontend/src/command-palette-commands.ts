@@ -20,6 +20,7 @@ export interface PaletteCommandActions {
   focusProjectChat: () => void;
   goToProjectMembers: () => void;
   goToProjectNotes: () => void;
+  goToProjectStats: () => void;
   beginCreateIssue: () => void;
   editSelectedIssue: () => void;
   focusSelectedIssueStatus: () => void;
@@ -186,6 +187,12 @@ export function buildPaletteCommands(context: PaletteCommandContext): PaletteCom
         detail: `Open notes for ${context.activeProject.name}`,
         shortcut: '',
         run: actions.goToProjectNotes,
+      },
+      {
+        label: 'Project stats',
+        detail: `Review workload and delivery for ${context.activeProject.name}`,
+        shortcut: 'g s',
+        run: actions.goToProjectStats,
       },
     );
     commands.splice(1, 0, {

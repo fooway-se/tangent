@@ -24,7 +24,7 @@ export type WorkspaceLocation =
   | { view: 'inbox' }
   | { view: 'lounge' }
   | { view: 'admin' }
-  | { view: 'project'; projectId: number; tab: 'issues' | 'members' | 'notes' };
+  | { view: 'project'; projectId: number; tab: 'issues' | 'members' | 'notes' | 'stats' };
 
 export interface User {
   id: number;

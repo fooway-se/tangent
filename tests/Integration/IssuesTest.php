@@ -382,6 +382,92 @@ final class IssuesTest extends ApiTestCase
         self::assertNotEmpty($history->body['transitions'][0]['created_at']);
     }
 
+    public function testProjectStatisticsSummarizeScopedWorkloadAndRecentCompletions(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $developer = $this->login($this->developerEmail);
+        $projectId = $this->createProject($admin, 'Project statistics');
+
+        self::assertSame(404, $this->apiCookieRequest(
+            'GET', "/api/v1/projects/{$projectId}/stats", $developer['cookie'],
+        )->status);
+        $membership = $this->apiCookieRequest(
+            'PUT',
+            "/api/v1/projects/{$projectId}/members/{$this->developerId}",
+            $admin['cookie'],
+            [],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $membership->status, json_encode($membership->body));
+
+        $toDoId = $this->createIssue($admin, $projectId, 'Review design');
+        $doingId = $this->createIssue($admin, $projectId, 'Implement feature');
+        $doneId = $this->createIssue($admin, $projectId, 'Prepare release');
+        $cancelledId = $this->createIssue($admin, $projectId, 'Drop obsolete task');
+        $this->createIssue($admin, $projectId, 'Unassigned backlog task');
+        $updateIssue = function (int $issueId, array $fields) use ($admin): void {
+            $updated = $this->apiCookieRequest(
+                'PATCH',
+                "/api/v1/issues/{$issueId}",
+                $admin['cookie'],
+                $fields,
+                $admin['csrf'],
+            );
+            self::assertSame(200, $updated->status, json_encode($updated->body));
+        };
+        $updateIssue($toDoId, ['status' => 'todo', 'assignee_id' => $this->developerId]);
+        $updateIssue($doingId, [
+            'status' => 'doing',
+            'assignee_id' => $this->developerId,
+            'is_blocked' => true,
+            'due_date' => '2020-01-01',
+        ]);
+        $updateIssue($doneId, ['status' => 'todo']);
+        $updateIssue($doneId, ['status' => 'done']);
+        $updateIssue($cancelledId, ['status' => 'cancelled']);
+
+        $stats = $this->apiCookieRequest('GET', "/api/v1/projects/{$projectId}/stats", $developer['cookie']);
+        self::assertSame(200, $stats->status, json_encode($stats->body));
+        self::assertSame([
+            'total' => 4,
+            'open' => 3,
+            'done' => 1,
+            'blocked' => 1,
+            'overdue' => 1,
+        ], $stats->body['stats']['summary']);
+        self::assertCount(8, $stats->body['stats']['completed_by_week']);
+        self::assertSame(
+            1,
+            array_sum(array_column($stats->body['stats']['completed_by_week'], 'completed_count')),
+            json_encode($stats->body['stats']['completed_by_week']),
+        );
+
+        $workloadByName = [];
+        foreach ($stats->body['stats']['workload'] as $row) $workloadByName[$row['assignee_name']] = $row;
+        self::assertSame(2, $workloadByName['Developer']['total']);
+        self::assertSame(1, $workloadByName['Developer']['todo']);
+        self::assertSame(1, $workloadByName['Developer']['doing']);
+        self::assertSame(1, $workloadByName['Developer']['blocked']);
+        self::assertSame(1, $workloadByName['Developer']['overdue']);
+        self::assertSame(1, $workloadByName['Unassigned']['total']);
+
+        $etag = $stats->headers['etag'] ?? null;
+        self::assertNotEmpty($etag);
+        $unchanged = $this->application->handle(Request::json(
+            'GET',
+            "/api/v1/projects/{$projectId}/stats",
+            [],
+            ['If-None-Match' => $etag],
+            ['tangent_session' => $developer['cookie']],
+        ));
+        self::assertSame(304, $unchanged->status);
+
+        $otherProjectId = $this->createProject($admin, 'Private project statistics');
+        self::assertSame(404, $this->apiCookieRequest(
+            'GET', "/api/v1/projects/{$otherProjectId}/stats", $developer['cookie'],
+        )->status);
+    }
+
     public function testIssueListSupportsConditionalPollingAndPermanentDeletion(): void
     {
         $admin = $this->login($this->adminEmail);

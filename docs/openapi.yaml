@@ -1455,6 +1455,71 @@ paths:
             ETag: { schema: { type: string } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /projects/{id}/stats:
+    get:
+      summary: Read project workload and completion statistics
+      description: Available to admins and project members with issue read access. Guests and agents cannot access internal project statistics. Counts exclude cancelled issues; completion history covers the current and previous seven UTC weeks.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Current project counts, workload by assignee and weekly completed issue counts.
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stats]
+                properties:
+                  stats:
+                    type: object
+                    required: [summary, workload, completed_by_week]
+                    properties:
+                      summary:
+                        type: object
+                        required: [total, open, done, blocked, overdue]
+                        properties:
+                          total: { type: integer, minimum: 0 }
+                          open: { type: integer, minimum: 0 }
+                          done: { type: integer, minimum: 0 }
+                          blocked: { type: integer, minimum: 0 }
+                          overdue: { type: integer, minimum: 0 }
+                      workload:
+                        type: array
+                        items:
+                          type: object
+                          required: [assignee_id, assignee_name, backlog, todo, doing, testing, total, blocked, overdue]
+                          properties:
+                            assignee_id: { type: [integer, 'null'], minimum: 1 }
+                            assignee_name: { type: string }
+                            backlog: { type: integer, minimum: 0 }
+                            todo: { type: integer, minimum: 0 }
+                            doing: { type: integer, minimum: 0 }
+                            testing: { type: integer, minimum: 0 }
+                            total: { type: integer, minimum: 0 }
+                            blocked: { type: integer, minimum: 0 }
+                            overdue: { type: integer, minimum: 0 }
+                      completed_by_week:
+                        type: array
+                        minItems: 8
+                        maxItems: 8
+                        items:
+                          type: object
+                          required: [week_start, completed_count]
+                          properties:
+                            week_start: { type: string, format: date }
+                            completed_count: { type: integer, minimum: 0 }
+        '304':
+          description: The project statistics have not changed since the supplied ETag.
+          headers:
+            ETag: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       summary: Create an issue in a project
       parameters:

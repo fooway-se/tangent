@@ -557,6 +557,98 @@ final class IssueRepository
         ], $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    public function projectStatistics(int $workspaceId, int $projectId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT COUNT(*) AS total,
+                    SUM(status IN ('backlog', 'todo', 'doing', 'testing')) AS open,
+                    SUM(status = 'done') AS done,
+                    SUM(is_blocked = 1 AND status IN ('backlog', 'todo', 'doing', 'testing')) AS blocked,
+                    SUM(due_date IS NOT NULL AND due_date < CURRENT_DATE
+                        AND status IN ('backlog', 'todo', 'doing', 'testing')) AS overdue
+             FROM issues
+             WHERE workspace_id = :workspace_id AND project_id = :project_id
+               AND deleted_at IS NULL AND status <> 'cancelled'"
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        $summary = $statement->fetch(PDO::FETCH_ASSOC) ?: [];
+        return [
+            'total' => (int) ($summary['total'] ?? 0),
+            'open' => (int) ($summary['open'] ?? 0),
+            'done' => (int) ($summary['done'] ?? 0),
+            'blocked' => (int) ($summary['blocked'] ?? 0),
+            'overdue' => (int) ($summary['overdue'] ?? 0),
+        ];
+    }
+
+    public function projectWorkload(int $workspaceId, int $projectId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT issues.assignee_id, COALESCE(users.name, 'Unassigned') AS assignee_name,
+                    issues.status, COUNT(*) AS issue_count,
+                    SUM(issues.is_blocked = 1) AS blocked_count,
+                    SUM(issues.due_date IS NOT NULL AND issues.due_date < CURRENT_DATE) AS overdue_count
+             FROM issues
+             LEFT JOIN users ON users.workspace_id = issues.workspace_id AND users.id = issues.assignee_id
+             WHERE issues.workspace_id = :workspace_id AND issues.project_id = :project_id
+               AND issues.deleted_at IS NULL
+               AND issues.status IN ('backlog', 'todo', 'doing', 'testing')
+             GROUP BY issues.assignee_id, users.name, issues.status
+             ORDER BY COALESCE(users.name, 'Unassigned'), issues.assignee_id,
+                      FIELD(issues.status, 'backlog', 'todo', 'doing', 'testing')"
+        );
+        $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+
+        $workload = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $result) {
+            $assigneeId = $result['assignee_id'] === null ? null : (int) $result['assignee_id'];
+            $key = $assigneeId === null ? 'unassigned' : (string) $assigneeId;
+            if (!isset($workload[$key])) {
+                $workload[$key] = [
+                    'assignee_id' => $assigneeId,
+                    'assignee_name' => (string) $result['assignee_name'],
+                    'backlog' => 0,
+                    'todo' => 0,
+                    'doing' => 0,
+                    'testing' => 0,
+                    'total' => 0,
+                    'blocked' => 0,
+                    'overdue' => 0,
+                ];
+            }
+            $issueCount = (int) $result['issue_count'];
+            $workload[$key][$result['status']] = $issueCount;
+            $workload[$key]['total'] += $issueCount;
+            $workload[$key]['blocked'] += (int) $result['blocked_count'];
+            $workload[$key]['overdue'] += (int) $result['overdue_count'];
+        }
+        return array_values($workload);
+    }
+
+    public function completedByWeek(int $workspaceId, int $projectId, string $from, string $to): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT DATE_FORMAT(DATE_SUB(DATE(history.created_at), INTERVAL WEEKDAY(history.created_at) DAY), '%Y-%m-%d') AS week_start,
+                    COUNT(DISTINCT history.issue_id) AS completed_count
+             FROM issue_status_history history
+             INNER JOIN issues ON issues.workspace_id = history.workspace_id AND issues.id = history.issue_id
+             WHERE history.workspace_id = :workspace_id AND issues.project_id = :project_id
+               AND issues.deleted_at IS NULL AND issues.is_ongoing = 0 AND issues.status <> 'cancelled'
+               AND history.to_status = 'done' AND history.created_at >= :from AND history.created_at <= :to
+             GROUP BY week_start ORDER BY week_start"
+        );
+        $statement->execute([
+            'workspace_id' => $workspaceId,
+            'project_id' => $projectId,
+            'from' => $from,
+            'to' => $to,
+        ]);
+        return array_map(static fn (array $row): array => [
+            'week_start' => (string) $row['week_start'],
+            'completed_count' => (int) $row['completed_count'],
+        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
     public function unlinkMilestone(int $workspaceId, int $projectId, int $milestoneId): void
     {
         $statement = $this->pdo->prepare(

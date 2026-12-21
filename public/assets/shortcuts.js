@@ -53,6 +53,8 @@ export function resolveShortcut(event, context) {
             return 'members';
         if (key === 'o' && context.hasProject)
             return 'project-notes';
+        if (key === 's' && context.hasProject)
+            return 'project-stats';
         if (key === 'c' && context.hasProject)
             return 'chat';
         if (key === 'a' && context.canAdmin)

@@ -42,6 +42,7 @@ export const dom = {
         breadcrumbDivider: document.querySelector('#breadcrumb-divider'),
         breadcrumbCurrent: document.querySelector('#breadcrumb-current'),
         notesTabButton: document.querySelector('#notes-tab'),
+        statsTabButton: document.querySelector('#stats-tab'),
         emptyIssues: document.querySelector('#empty-issues'),
         statusMessage: document.querySelector('#status-message'),
     },

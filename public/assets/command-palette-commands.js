@@ -130,6 +130,11 @@ export function buildPaletteCommands(context) {
             detail: `Open notes for ${context.activeProject.name}`,
             shortcut: '',
             run: actions.goToProjectNotes,
+        }, {
+            label: 'Project stats',
+            detail: `Review workload and delivery for ${context.activeProject.name}`,
+            shortcut: 'g s',
+            run: actions.goToProjectStats,
         });
         commands.splice(1, 0, {
             label: 'New issue',

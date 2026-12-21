@@ -143,6 +143,7 @@ final class AgentsServiceProjectListTest extends TestCase
             'created_at' => '2026-01-01 00:00:00',
             'updated_at' => '2026-01-01 00:00:00',
             'is_member' => $isMember,
+            'is_pinned' => false,
         ];
     }
 }

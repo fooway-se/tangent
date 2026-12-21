@@ -428,6 +428,46 @@ select { padding-right: 28px; background: var(--screen-inset) var(--chevron-ligh
 #members-view .section-title { margin-top: 18px; }
 .project-intro { max-width: 760px; margin: 0; color: var(--screen-muted); font-size: 12px; white-space: pre-wrap; }
 .project-notes-view { max-width: 900px; padding: 18px 0 28px; }
+.project-stats-view { padding: 18px 0 28px; }
+.project-stats-heading { margin-bottom: 14px; }
+.project-stats-heading h2 { margin: 0 0 5px; font-size: 19px; }
+.project-stats-heading .panel-description { margin: 0; }
+.project-stats-status { margin: 0 0 10px; color: var(--screen-muted); font-size: 12px; }
+.project-stats-status:empty { display: none; }
+.project-stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.project-stats-summary-item { display: grid; gap: 4px; border: 1px solid var(--screen-border); border-radius: var(--radius-panel); padding: 9px 11px; color: var(--screen-muted); background: var(--screen-panel); }
+.project-stats-summary-label { font: 700 11px var(--font-display); letter-spacing: 1px; text-transform: uppercase; }
+.project-stats-summary-count { color: var(--screen-ink); font: 800 21px/1 var(--font-display); }
+.project-stats-summary-item.is-blocked .project-stats-summary-count { color: var(--accent); }
+.project-stats-summary-item.is-overdue .project-stats-summary-count { color: var(--danger); }
+.project-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; gap: 10px; }
+.project-stats-card { min-width: 0; }
+.project-stats-card-heading { margin-bottom: 12px; }
+.project-stats-card-heading h3 { margin: 0 0 4px; color: var(--screen-ink); font: 800 14px var(--font-display); }
+.project-stats-card-heading p { margin: 0; color: var(--screen-muted); font-size: 11px; line-height: 1.5; }
+.project-stats-workload { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.project-stats-person { display: grid; gap: 7px; border-top: 1px solid var(--screen-border); padding-top: 9px; }
+.project-stats-person:first-child { border-top: 0; padding-top: 0; }
+.project-stats-person-heading { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 10px; }
+.project-stats-person-name { min-width: 0; overflow-wrap: anywhere; color: var(--screen-ink); font-size: 12px; }
+.project-stats-person-total { flex: 0 0 auto; color: var(--screen-muted); font: 700 11px var(--font-mono); }
+.project-stats-stack { display: flex; height: 10px; overflow: hidden; gap: 2px; border-radius: var(--radius-cap); background: var(--screen-inset); }
+.project-stats-segment { min-width: 2px; height: 100%; }
+.project-stats-segment.is-backlog { background: var(--screen-muted); }
+.project-stats-segment.is-todo { background: var(--accent-edge); }
+.project-stats-segment.is-doing { background: var(--accent); }
+.project-stats-segment.is-testing { background: var(--success); }
+.project-stats-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 0; padding: 0; list-style: none; }
+.project-stats-count { display: grid; gap: 2px; min-width: 0; color: var(--screen-muted); font-size: 11px; }
+.project-stats-count-value { color: var(--screen-ink); font: 700 11px var(--font-mono); }
+.project-stats-attention { margin: 0; color: var(--screen-muted); font-size: 11px; }
+.project-stats-empty { color: var(--screen-muted); font-size: 12px; }
+.project-stats-completed { display: grid; height: 184px; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.project-stats-week { display: grid; height: 100%; min-width: 0; grid-template-rows: auto minmax(0, 1fr) auto; align-items: end; gap: 5px; text-align: center; }
+.project-stats-week-count { color: var(--screen-ink); font: 700 11px var(--font-mono); }
+.project-stats-week-track { display: flex; height: 100%; align-items: end; justify-content: center; border-bottom: 1px solid var(--screen-border); }
+.project-stats-week-bar { width: min(100%, 24px); border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--success); }
+.project-stats-week-label { overflow: hidden; color: var(--screen-muted); font: 11px var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .project-notes-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .project-notes-heading h2 { margin: 0 0 5px; font-size: 19px; }
 .project-notes-heading .panel-description { margin: 0; }

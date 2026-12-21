@@ -26,6 +26,7 @@ import { resolveShortcut, shouldSubmitOnEnter, type ShortcutAction } from './sho
 import { nextTheme, themeLabel } from './theme.js';
 import { initThemeUi } from './theme-ui.js';
 import { initProjectNotesUi } from './project-notes-ui.js';
+import { initProjectStatsUi, type ProjectStats } from './project-stats-ui.js';
 import { initScratchpadUi } from './scratchpad-ui.js';
 import { initMilestoneUi } from './milestone-ui.js';
 import { initLoungePresence } from './lounge-presence.js';
@@ -94,7 +95,7 @@ const {
   },
   shell: {
     createWorkspaceForm, breadcrumbProjectsButton, breadcrumbDivider, breadcrumbCurrent,
-    notesTabButton, emptyIssues,
+    notesTabButton, statsTabButton, emptyIssues,
     statusMessage,
   },
   roadmap: {
@@ -263,12 +264,23 @@ const projectNotesUi = initProjectNotesUi({
   getUser: () => activeUser,
   onUnauthorized: () => showSignedOut(),
 });
+const projectStatsUi = initProjectStatsUi({
+  view: document.querySelector<HTMLElement>('#project-stats-view')!,
+  getProject: () => activeProject,
+  loadStats: async (projectId) => {
+    const result = await api<{ stats: ProjectStats }>(`/projects/${projectId}/stats`);
+    return result.stats;
+  },
+  onUnauthorized: () => showSignedOut(),
+});
 realtimeTransport.onUpdate(() => {
   if (activeProject !== null && !projectView.hidden) void projectNotesUi.checkForUpdates(activeProject.id);
+  if (activeProject !== null && !projectStatsUi.view.hidden) void projectStatsUi.load(activeProject.id);
 });
 window.setInterval(() => {
   if (activeProject !== null && !projectView.hidden && !document.hidden && !realtimeTransport.isConnected()) {
     void projectNotesUi.checkForUpdates(activeProject.id);
+    if (!projectStatsUi.view.hidden) void projectStatsUi.load(activeProject.id);
   }
 }, 30_000);
 const scratchpadUi = initScratchpadUi({
@@ -1192,7 +1204,7 @@ function currentWorkspaceLocation(): WorkspaceLocation {
     return {
       view: 'project',
       projectId: activeProject.id,
-      tab: !projectNotesUi.view.hidden ? 'notes' : membersView.hidden ? 'issues' : 'members',
+      tab: !projectStatsUi.view.hidden ? 'stats' : !projectNotesUi.view.hidden ? 'notes' : membersView.hidden ? 'issues' : 'members',
     };
   }
   if (!inboxView.hidden) return { view: 'inbox' };
@@ -1494,6 +1506,12 @@ function goToProjectNotes(): void {
   notesTabButton.focus();
 }
 
+function goToProjectStats(): void {
+  if (activeProject === null) return;
+  switchProjectTab('stats');
+  statsTabButton.focus();
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target.closest('summary') !== null
@@ -1787,6 +1805,7 @@ function getPaletteCommands() {
       focusProjectChat,
       goToProjectMembers,
       goToProjectNotes,
+      goToProjectStats,
       beginCreateIssue,
       editSelectedIssue,
       focusSelectedIssueStatus,
@@ -2090,6 +2109,7 @@ function executeShortcut(action: ShortcutAction): void {
     case 'workspace-switcher': workspacePickerUi.open(); break;
     case 'issues': goToProjectIssues(); break;
     case 'project-notes': goToProjectNotes(); break;
+    case 'project-stats': goToProjectStats(); break;
     case 'chat': focusProjectChat(); break;
     case 'members': goToProjectMembers(); break;
     case 'workspace-admin': openWorkspaceAdmin(); break;
@@ -2192,8 +2212,9 @@ breadcrumbProjectsButton.addEventListener('click', goToProjects);
 issuesTabButton.addEventListener('click', () => switchProjectTab('issues'));
 membersTabButton.addEventListener('click', () => switchProjectTab('members'));
 notesTabButton.addEventListener('click', () => switchProjectTab('notes'));
+statsTabButton.addEventListener('click', () => switchProjectTab('stats'));
 projectTabs.addEventListener('keydown', (event) => {
-  const tabs = [issuesTabButton, membersTabButton, notesTabButton];
+  const tabs = [issuesTabButton, membersTabButton, notesTabButton, statsTabButton];
   const currentIndex = tabs.indexOf(event.target as HTMLButtonElement);
   if (currentIndex < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
 
@@ -2490,7 +2511,7 @@ async function openInboxIssue(issue: InboxIssue): Promise<void> {
 
 async function loadProjectDetail(
   projectId: number,
-  tab: 'issues' | 'members' | 'notes' = 'issues',
+  tab: 'issues' | 'members' | 'notes' | 'stats' = 'issues',
   recordHistory = true,
 ): Promise<void> {
   const navigationTicket = projectNavigation.begin();
@@ -2513,6 +2534,7 @@ async function loadProjectDetail(
   }
   selectedIssue = null;
   projectNotesUi.reset();
+  projectStatsUi.reset();
   issueDetailEditForm.hidden = true;
   issueDetailDisplay.hidden = false;
   await runOwnedRequest(
@@ -2557,7 +2579,7 @@ async function loadProjectDetail(
         chatView.replaceChildren(projectChatUi.create(projectId));
         syncTopbarPresence();
         switchProjectTab(tab);
-        (tab === 'issues' ? issuesTabButton : tab === 'members' ? membersTabButton : notesTabButton).focus();
+        ({ issues: issuesTabButton, members: membersTabButton, notes: notesTabButton, stats: statsTabButton })[tab].focus();
       },
       (error) => {
         workspaceHistory.clear();
@@ -2622,22 +2644,26 @@ async function openEmailNotificationLink(url: URL): Promise<void> {
   }
 }
 
-function switchProjectTab(tab: 'issues' | 'members' | 'notes', returnFocusIssueId?: number, loadIssues = true): void {
+function switchProjectTab(tab: 'issues' | 'members' | 'notes' | 'stats', returnFocusIssueId?: number, loadIssues = true): void {
   if (activeProject === null) return;
   const showingIssueDetail = tab === 'issues' && selectedIssue !== null;
   issuesView.hidden = tab !== 'issues' || showingIssueDetail;
   issueDetailView.hidden = !showingIssueDetail;
   membersView.hidden = tab !== 'members';
   projectNotesUi.view.hidden = tab !== 'notes';
+  projectStatsUi.view.hidden = tab !== 'stats';
   issuesTabButton.classList.toggle('is-active', tab === 'issues');
   membersTabButton.classList.toggle('is-active', tab === 'members');
   notesTabButton.classList.toggle('is-active', tab === 'notes');
+  statsTabButton.classList.toggle('is-active', tab === 'stats');
   issuesTabButton.setAttribute('aria-selected', String(tab === 'issues'));
   membersTabButton.setAttribute('aria-selected', String(tab === 'members'));
   notesTabButton.setAttribute('aria-selected', String(tab === 'notes'));
+  statsTabButton.setAttribute('aria-selected', String(tab === 'stats'));
   issuesTabButton.tabIndex = tab === 'issues' ? 0 : -1;
   membersTabButton.tabIndex = tab === 'members' ? 0 : -1;
   notesTabButton.tabIndex = tab === 'notes' ? 0 : -1;
+  statsTabButton.tabIndex = tab === 'stats' ? 0 : -1;
   if (tab !== 'issues') pauseIssuePolling();
   if (tab === 'issues') {
     if (showingIssueDetail && selectedIssue !== null) issueDiscussionUi.schedulePoll(selectedIssue.id);
@@ -2657,6 +2683,10 @@ function switchProjectTab(tab: 'issues' | 'members' | 'notes', returnFocusIssueI
 
   if (tab === 'notes') {
     void projectNotesUi.load(activeProject.id);
+    return;
+  }
+  if (tab === 'stats') {
+    void projectStatsUi.load(activeProject.id);
     return;
   }
   void projectNotesUi.checkForUpdates(activeProject.id);

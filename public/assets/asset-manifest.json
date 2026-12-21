@@ -5,8 +5,8 @@
       "sha256": "c96a28d6bb6cda30b57b7c5aa1030a7453cec11b91a2d199c247e9ba5986ec60"
     },
     "app.js": {
-      "file": "app-ef6befeacc95.js",
-      "sha256": "ef6befeacc957854cbba59fac1abf7e0e2b6bb6b5db023aaa361799040cd8af4"
+      "file": "app-1bc45e64893c.js",
+      "sha256": "1bc45e64893c58e0f17edd608f5b54e2386e2a4ef1a8bd60c40f217676950165"
     },
     "auth-ui.js": {
       "file": "auth-ui-35a933e6bcd0.js",
@@ -41,8 +41,8 @@
       "sha256": "f05c99b5844229f55a95e7e83a211fa6df504322494ca8abf92334aceb42365d"
     },
     "command-palette-commands.js": {
-      "file": "command-palette-commands-b8f5811fbaa7.js",
-      "sha256": "b8f5811fbaa71e8ebd891d9a5dcf33c481e69d2625e45aadbcef87ffd72a56cc"
+      "file": "command-palette-commands-cb679ce93176.js",
+      "sha256": "cb679ce93176eb408c61150ca358644f71bbf3bdbddd2646d65c1385479635b5"
     },
     "command-palette-ui.js": {
       "file": "command-palette-ui-5440f11b3881.js",
@@ -53,8 +53,8 @@
       "sha256": "661f78fcb26324f4e659766425e1d6b893fd7c103396281a9d771c720cf699f1"
     },
     "dom.js": {
-      "file": "dom-c42c384f6de3.js",
-      "sha256": "c42c384f6de3f65a462246af7f228bc92963a19764d7a55276d8fa28546c9965"
+      "file": "dom-a9928825d9e0.js",
+      "sha256": "a9928825d9e0688184b4ec6055cb9fa7f0eb89169d5bdbfe6d79c1813946e870"
     },
     "email-notification-links.js": {
       "file": "email-notification-links-72413b315b73.js",
@@ -137,8 +137,8 @@
       "sha256": "232a3a28dbad1e7b0cb725c18121ff0951c515b655506ade430933a7ee55774a"
     },
     "issue-discussion-ui.js": {
-      "file": "issue-discussion-ui-835ee16f0fa5.js",
-      "sha256": "835ee16f0fa53f54fc7be8152bca47d471f45e10d0caac5f674953048f37d5b5"
+      "file": "issue-discussion-ui-ce957f368641.js",
+      "sha256": "ce957f3686417a22f7fe5e5c6b9e2bb305cdb31c27e3bc87efccd9b213b72005"
     },
     "issue-export.js": {
       "file": "issue-export-a772ea268388.js",
@@ -252,6 +252,10 @@
       "file": "project-sidebar-layout-2f64958edb35.js",
       "sha256": "2f64958edb359333fe8d2debc6bb9df8668e7bdfe8cbb50d84b51258b7f6ca23"
     },
+    "project-stats-ui.js": {
+      "file": "project-stats-ui-54c2ebefd408.js",
+      "sha256": "54c2ebefd408ee851c2a2344c7d0f1d0095f0f3185cf7a5213c421e55867dabb"
+    },
     "quick-issue.js": {
       "file": "quick-issue-99551ec7544c.js",
       "sha256": "99551ec7544ce26d59d09040f5b246f9c1bd29097d66ae7a093cf3df3b7579f1"
@@ -277,8 +281,8 @@
       "sha256": "2decead809ccaa38d45600808c2861326667f81d8f8358bdf3a7821fe0c29551"
     },
     "shortcuts.js": {
-      "file": "shortcuts-96ace9c0d72d.js",
-      "sha256": "96ace9c0d72d80793d0b4268f41c4959acdc4613504ee300a3e99c43a937421a"
+      "file": "shortcuts-3e54fca26b9c.js",
+      "sha256": "3e54fca26b9c64bd5e4affb0db558977875de0b2805487161eff9753490b786e"
     },
     "status-message-ui.js": {
       "file": "status-message-ui-973e24af9d55.js",
@@ -327,8 +331,8 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-dd76135d1ff3.css",
-      "sha256": "dd76135d1ff37c131129f657ea6ce81871ce5bd706a50ec21b36452aa861a559"
+      "file": "app-68478fa86a5a.css",
+      "sha256": "68478fa86a5a9241315faa7fa75ab6a9c3f466e3dfb7ae76a4ddad919af93fd9"
     },
     "tokens.css": {
       "file": "tokens-ed026ff3d58f.css",
