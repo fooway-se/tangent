@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
     <link rel="stylesheet" href="./assets/app-68478fa86a5a.css">
-    <script type="module" src="./assets/app-1bc45e64893c.js"></script>
+    <script type="module" src="./assets/app-c88d0720835b.js"></script>
   </head>
   <body>
     <section id="login-shell" class="login-shell">
@@ -179,6 +179,7 @@
                     <option value="">No repository connected</option>
                   </select>
                 </label>
+                <button id="refresh-github-create-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
                 <p id="github-project-selection-status" class="github-project-selection-status" role="status" aria-live="polite"></p>
                 <button id="connect-github-create-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
                 <div class="form-actions">
@@ -1070,6 +1071,7 @@
               <option value="">No repository connected</option>
             </select>
           </label>
+          <button id="refresh-github-edit-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
           <p id="github-project-edit-status" class="github-project-selection-status" role="status" aria-live="polite"></p>
           <button id="connect-github-edit-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
           <label>Status

@@ -396,6 +396,7 @@ PHP;
 
         $visibleA = $this->cookieRequest('GET', '/api/v1/github/repositories', $admin['cookie']);
         self::assertSame(['fooway-se/myfi'], array_column($visibleA->body['repositories'], 'full_name'));
+        self::assertSame('no-store', $visibleA->headers['cache-control'] ?? null);
         $hiddenA = $this->cookieRequest('POST', '/api/v1/projects', $admin['cookie'], [
             'name' => 'Hidden repository project',
             'github_installation_id' => 445566,

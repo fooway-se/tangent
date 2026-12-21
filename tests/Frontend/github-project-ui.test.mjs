@@ -19,6 +19,7 @@ function setup({ api } = {}) {
   const ids = [
     'project-github-repository', 'project-edit-github-repository', 'github-project-selection-status',
     'github-project-edit-status', 'connect-github-create-button', 'connect-github-edit-button',
+    'refresh-github-create-button', 'refresh-github-edit-button',
   ];
   const elements = new Map(ids.map((id) => [`#${id}`, new FakeElement()]));
   const doc = {
@@ -116,6 +117,30 @@ test('a late GitHub repository load cannot replace a newer catalogue', async (t)
 
   const createOptions = elements.get('#project-github-repository').children.map((option) => option.textContent);
   assert.deepEqual(createOptions, ['No repository connected', 'team/current']);
+});
+
+test('refreshing GitHub repositories updates the project selection', async (t) => {
+  let requestCount = 0;
+  const { ui, elements, cleanup } = setup({
+    api: async () => {
+      requestCount += 1;
+      const repository = requestCount === 1
+        ? { id: 11, installation_id: 3, owner: 'team', name: 'old', full_name: 'team/old' }
+        : { id: 12, installation_id: 3, owner: 'team', name: 'new', full_name: 'team/new' };
+      return { repositories: [repository], connected: true, configured: true, can_connect: true };
+    },
+  });
+  t.after(cleanup);
+
+  await ui.load();
+  elements.get('#refresh-github-create-button').dispatchEvent(new Event('click'));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(requestCount, 2);
+  assert.deepEqual(elements.get('#project-github-repository').children.map((option) => option.textContent), [
+    'No repository connected',
+    'team/new',
+  ]);
 });
 
 test('reset invalidates an in-flight GitHub repository load', async (t) => {

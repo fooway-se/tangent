@@ -7,6 +7,8 @@ export function initGithubProjectUi(options) {
     const editStatus = required('#github-project-edit-status');
     const connectCreateButton = required('#connect-github-create-button');
     const connectEditButton = required('#connect-github-edit-button');
+    const refreshCreateButton = required('#refresh-github-create-button');
+    const refreshEditButton = required('#refresh-github-edit-button');
     const listeners = new AbortController();
     let repositories = [];
     let loadGeneration = 0;
@@ -65,12 +67,14 @@ export function initGithubProjectUi(options) {
                     : !result.connected
                         ? 'Connect a GitHub App installation to choose a repository.'
                         : result.repositories.length === 0
-                            ? 'No repositories are available. Check which repositories the GitHub App can access.'
+                            ? 'No repositories are available. Grant the GitHub App access to a repository, then refresh.'
                             : 'Choose a repository available to this workspace.';
             createStatus.textContent = status;
             editStatus.textContent = status;
             connectCreateButton.hidden = !result.can_connect;
             connectEditButton.hidden = !result.can_connect;
+            connectCreateButton.textContent = result.connected ? 'Manage GitHub access' : 'Connect GitHub';
+            connectEditButton.textContent = result.connected ? 'Manage GitHub access' : 'Connect GitHub';
         }
         catch (error) {
             if (generation !== loadGeneration || options.getRole() !== 'admin')
@@ -112,6 +116,8 @@ export function initGithubProjectUi(options) {
     }
     connectCreateButton.addEventListener('click', () => void connect(), { signal: listeners.signal });
     connectEditButton.addEventListener('click', () => void connect(), { signal: listeners.signal });
+    refreshCreateButton.addEventListener('click', () => void load(), { signal: listeners.signal });
+    refreshEditButton.addEventListener('click', () => void load(), { signal: listeners.signal });
     return {
         load,
         connect,

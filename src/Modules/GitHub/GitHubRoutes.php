@@ -23,7 +23,7 @@ final class GitHubRoutes
     public function register(Router $router): void
     {
         $router->add('GET', '/api/v1/github/repositories', function (Request $request, array $params, AuthenticatedUser $user): Response {
-            return Response::json(200, $this->service->repositories($user));
+            return Response::json(200, $this->service->repositories($user), ['cache-control' => 'no-store']);
         });
 
         $router->add('POST', '/api/v1/github/install', function (Request $request, array $params, AuthenticatedUser $user): Response {
