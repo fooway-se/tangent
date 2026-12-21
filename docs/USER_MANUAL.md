@@ -129,6 +129,17 @@ Cancelled issues remain on the board and can be reopened by choosing another sta
 - A share icon below an issue's status marker means it is shared with guests. To share or unshare several issues, choose **Select issues**, select up to 500 issues, and choose **Share** or **Unshare** in **Guest access**.
 - For unassigned issues, use **Select issues** in **No milestone**, select several issues, choose an active milestone, and select **Move selected**. Up to 500 issues can be moved together.
 
+### Project statistics
+
+Open the project's **Stats** tab beside **Notes** for an internal view of workload and delivery.
+
+- The summary shows open, done, blocked, and overdue task counts.
+- **Workload by assignee** shows open tasks by Backlog, Todo, Doing, and Testing. Unassigned tasks have their own row. These are task counts; Tangent does not currently record effort estimates.
+- **Completed tasks** shows issues moved to Done each week for the current and previous seven weeks. The current week is still in progress.
+- Cancelled issues are excluded from the project counts.
+
+Stats are available to workspace admins and project members with issue access. Guests and coding agents cannot access these internal statistics.
+
 > **Ongoing work:** Use Ongoing work for recurring or continuous tasks that do not finish with a milestone. These issues have a separate group, do not count toward planned progress, cannot be assigned to a milestone, and cannot be marked Done. Clear the Ongoing work setting before completing the issue. Ongoing issues remain internal and do not appear in the guest portal.
 
 ### Issue details and discussion

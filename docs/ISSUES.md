@@ -4,6 +4,8 @@ Issues can be created from the project issue list or from a chat message. An iss
 
 Issue statuses are **Backlog**, **Todo**, **Doing**, **Testing**, **Done**, and **Cancelled**. Move an issue to **Testing** when implementation is ready for verification; move it to **Done** after it passes.
 
+The internal project **Stats** tab summarizes open, done, blocked, and overdue work, breaks open task counts down by assignee and status (including unassigned work), and charts issues moved to Done over the current and previous seven weeks. Cancelled issues are excluded. Workload is based on task counts; Tangent does not record effort estimates. Workspace admins and project members with issue access can view Stats; guests and coding agents cannot.
+
 Cancelled issues remain on the board and can be reopened by choosing another status. To permanently remove an issue, open its details, choose **Delete issue**, and confirm. This also removes the issue's discussion, status history, linked GitHub issue references, and inbox notifications. Deleted issues cannot be restored.
 
 Share an issue when quick-adding it or from **Details**. A share icon below the status marker identifies issues shared with guests. To update several issues at once, choose **Select issues**, select up to 500 issues, then choose **Share** or **Unshare** under **Guest access**.
