@@ -26,7 +26,7 @@
   },
   "scripts": {
     "analyse": "phpstan analyse --configuration=phpstan.neon --no-progress --memory-limit=512M",
-    "test": "phpunit --configuration phpunit.xml"
+    "test": "phpunit --configuration phpunit.xml && phpstan analyse --configuration=phpstan.neon --no-progress --memory-limit=512M"
   },
   "config": {
     "sort-packages": true
