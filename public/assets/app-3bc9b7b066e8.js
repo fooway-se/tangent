@@ -14,7 +14,7 @@ import { resolveShortcut, shouldSubmitOnEnter } from './shortcuts-3e54fca26b9c.j
 import { nextTheme, themeLabel } from './theme-0371057887ce.js';
 import { initThemeUi } from './theme-ui-2b8378eee4a0.js';
 import { initProjectNotesUi } from './project-notes-ui-9624f4fe8409.js';
-import { initProjectStatsUi } from './project-stats-ui-328769570813.js';
+import { initProjectStatsUi } from './project-stats-ui-a8ee774e87e9.js';
 import { initScratchpadUi } from './scratchpad-ui-2decead809cc.js';
 import { initMilestoneUi } from './milestone-ui-e57eec3c5764.js';
 import { initLoungePresence } from './lounge-presence-d038552d25b4.js';

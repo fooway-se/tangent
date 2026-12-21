@@ -135,7 +135,7 @@ test('project stats refresh keeps the current view until changed stats arrive', 
 
   assert.deepEqual(calls, [[7, null], [7, 'stats-v1']]);
   assert.equal(elements.get('#project-stats-summary').children[0], previousSummary);
-  assert.equal(elements.get('#project-stats-status').textContent, 'Updating project statistics…');
+  assert.equal(elements.get('#project-stats-status').textContent, '');
   assert.equal(view.attributes.get('aria-busy'), 'true');
 
   resolveRefresh({ stats: refreshedStats, etag: 'stats-v2' });

@@ -177,9 +177,7 @@ export function initProjectStatsUi(options: {
   async function load(projectId: number): Promise<void> {
     const currentRequest = ++requestVersion;
     const hasCurrentStats = loadedProjectId === projectId;
-    projectStatsStatus.textContent = hasCurrentStats
-      ? 'Updating project statistics…'
-      : 'Loading project statistics…';
+    projectStatsStatus.textContent = hasCurrentStats ? '' : 'Loading project statistics…';
     if (!hasCurrentStats) {
       projectStatsSummary.replaceChildren();
       projectStatsWorkload.replaceChildren();
