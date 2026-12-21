@@ -11,7 +11,7 @@ docker compose exec php php bin/migrate.php
 docker compose exec -it php php bin/seed-admin.php
 ```
 
-Composer installs PHPUnit from the `require-dev` section of `composer.json`. It does not add a runtime dependency to the release.
+Composer installs PHPUnit and PHPStan from the `require-dev` section of `composer.json`. PHPStan checks `src/` at level 3; run it with `docker compose exec php composer analyse`. These tools do not add runtime dependencies to the release.
 The seed command is enabled only when `TANGENT_ENV=development`; enter an admin name, email, and password when prompted. Then open [http://localhost:8081](http://localhost:8081) to sign in. The seed command is for local development; production setup creates the workspace and first admin through the installer, which also saves the public site URL and sender email address in the private config.
 If port 8081 is already in use, start the stack with `TANGENT_HTTP_PORT=8082 docker compose up -d --build` and open [http://localhost:8082](http://localhost:8082).
 
@@ -150,6 +150,8 @@ Write a failing test before implementing behavior, then make the smallest change
 
 ```sh
 docker compose exec php composer test
+docker compose exec php composer analyse
+docker compose --profile frontend run --rm frontend test
 ```
 
 Tests use the MySQL or MariaDB service configured by Compose. The test database connection is provided through `TANGENT_TEST_DB_HOST`, `TANGENT_TEST_DB_PORT`, `TANGENT_TEST_DB_NAME`, `TANGENT_TEST_DB_USER`, and `TANGENT_TEST_DB_PASSWORD`. Tests must not mock database access; migrations run in setup and each test rolls back its transaction.
