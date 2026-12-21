@@ -1237,6 +1237,8 @@ dialog::backdrop { background: var(--backdrop); }
 .project-edit-message { margin: 0; color: var(--screen-muted); font-size: 12px; }
 .project-edit-message:empty { display: none; }
 .project-edit-message.is-error { color: var(--danger); }
+.github-project-actions { display: flex; align-items: center; gap: 8px; }
+.github-project-actions .github-connect-button { flex: 1 1 0; min-width: 0; justify-self: auto; padding: 5px 7px; font-size: 11px; }
 .github-connect-button { justify-self: start; }
 .github-project-selection-status { margin: 0; color: var(--screen-muted); font-size: 11px; line-height: 1.5; }
 .github-project-selection-status:empty { display: none; }

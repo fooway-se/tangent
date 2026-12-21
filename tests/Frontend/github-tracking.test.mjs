@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const html = await readFile(new URL('../../public/app.html', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../../public/assets/app.css', import.meta.url), 'utf8');
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
 const projectListUi = await readFile(new URL('../../frontend/src/project-list-ui.ts', import.meta.url), 'utf8');
 const githubProjectUi = await readFile(new URL('../../frontend/src/github-project-ui.ts', import.meta.url), 'utf8');
@@ -17,6 +18,9 @@ test('project creation and editing can connect an available GitHub repository', 
   assert.match(html, /id="project-edit-github-repository" name="github_repository_id"/);
   assert.match(html, /id="connect-github-create-button"[^>]*>Connect GitHub/);
   assert.match(html, /id="connect-github-edit-button"[^>]*>Connect GitHub/);
+  assert.match(html, /<div class="github-project-actions">[\s\S]*?id="refresh-github-create-button"[\s\S]*?id="connect-github-create-button"[\s\S]*?<\/div>/);
+  assert.match(html, /<div class="github-project-actions">[\s\S]*?id="refresh-github-edit-button"[\s\S]*?id="connect-github-edit-button"[\s\S]*?<\/div>/);
+  assert.match(styles, /\.github-project-actions\s*\{[^}]*display:\s*flex;[^}]*\}/);
   assert.match(githubProjectUi, /async function load\(\)/);
   assert.match(githubProjectUi, /api<\{[\s\S]*repositories: GitHubRepository\[\];[\s\S]*can_connect: boolean;[\s\S]*\}>\('\/github\/repositories'\)/);
   assert.match(projectListUi, /github_installation_id: githubRepositorySelection\?\.installation_id \?\? null/);

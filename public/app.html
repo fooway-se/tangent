@@ -14,7 +14,7 @@
     <link rel="icon" href="./assets/icons/tangent-icon.svg" type="image/svg+xml">
     <link rel="icon" href="./assets/icons/tangent-32.png" sizes="32x32" type="image/png">
     <link rel="stylesheet" href="./assets/tokens-ed026ff3d58f.css">
-    <link rel="stylesheet" href="./assets/app-68478fa86a5a.css">
+    <link rel="stylesheet" href="./assets/app-33d90b6e3102.css">
     <script type="module" src="./assets/app-c88d0720835b.js"></script>
   </head>
   <body>
@@ -179,9 +179,11 @@
                     <option value="">No repository connected</option>
                   </select>
                 </label>
-                <button id="refresh-github-create-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
+                <div class="github-project-actions">
+                  <button id="refresh-github-create-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
+                  <button id="connect-github-create-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
+                </div>
                 <p id="github-project-selection-status" class="github-project-selection-status" role="status" aria-live="polite"></p>
-                <button id="connect-github-create-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
                 <div class="form-actions">
                   <button id="cancel-project-form" class="button button-quiet" type="button">Cancel</button>
                   <button class="button button-primary" type="submit">Create project</button>
@@ -1071,9 +1073,11 @@
               <option value="">No repository connected</option>
             </select>
           </label>
-          <button id="refresh-github-edit-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
+          <div class="github-project-actions">
+            <button id="refresh-github-edit-button" class="button button-secondary github-connect-button" type="button">Refresh repositories</button>
+            <button id="connect-github-edit-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
+          </div>
           <p id="github-project-edit-status" class="github-project-selection-status" role="status" aria-live="polite"></p>
-          <button id="connect-github-edit-button" class="button button-secondary github-connect-button" type="button">Connect GitHub</button>
           <label>Status
             <select id="project-edit-status" name="status" aria-describedby="project-edit-status-help">
               <option value="active">Active</option>
