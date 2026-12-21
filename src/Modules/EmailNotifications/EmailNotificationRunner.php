@@ -13,6 +13,7 @@ use Tangent\Modules\Issues\IssuesService;
 use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Workspaces\WorkspaceService;
 
+/** @phpstan-import-type EmailSettings from EmailNotificationRepository */
 final class EmailNotificationRunner
 {
     private const LOCK_NAME = 'tangent_email_notification_summary_runner';
@@ -110,6 +111,7 @@ final class EmailNotificationRunner
         }
     }
 
+    /** @param EmailSettings $settings */
     private function advance(int $workspaceId, int $userId, array $settings, string $currentSlot, DateTimeImmutable $now): void
     {
         $nextSlot = EmailNotificationSchedule::nextSlot(

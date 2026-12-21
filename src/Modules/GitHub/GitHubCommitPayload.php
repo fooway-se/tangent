@@ -9,6 +9,10 @@ use DateTimeZone;
 
 final class GitHubCommitPayload
 {
+    /**
+     * @param array<string, mixed> $commit
+     * @return array{sha: string, message: string, html_url: string, author_login: string, committed_at: string}|null
+     */
     public static function normalize(array $commit, string $repositoryFullName): ?array
     {
         $sha = $commit['id'] ?? null;

@@ -15,6 +15,11 @@ use Tangent\Modules\Issues\IssuesService;
 use Tangent\Modules\GitHub\GitHubService;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 
+/**
+ * @phpstan-import-type Project from ProjectRepository
+ * @phpstan-import-type ProjectUpdate from ProjectRepository
+ * @phpstan-import-type GithubRepository from ProjectRepository
+ */
 final class ProjectService
 {
     public function __construct(
@@ -28,6 +33,7 @@ final class ProjectService
     ) {
     }
 
+    /** @return list<array{id: int, name: string, slug: string, ...}> */
     public function list(AuthenticatedUser $user): array
     {
         $projects = $this->projects->listForWorkspace($user->workspaceId, $user->id);
@@ -48,6 +54,8 @@ final class ProjectService
             $isMember = $project['is_member'];
             unset($project['is_member']);
             if (Permissions::can($user, 'projects.view', ['is_member' => $isMember])) {
+                // Project repository results always contain this key; keep the defensive fallback.
+                // @phpstan-ignore nullCoalesce.unnecessary
                 if (!$this->github->canWorkspaceViewRepository($user->workspaceId, $project['github_repository'] ?? null)) {
                     $project['github_repository'] = null;
                 }
@@ -57,10 +65,13 @@ final class ProjectService
         return $visibleProjects;
     }
 
+    /** @return array{project: Project, members: list<array<string, mixed>>} */
     public function get(AuthenticatedUser $user, int $projectId): array
     {
         $project = $this->findVisible($user, $projectId);
+        // Project results always include github_repository; preserve the defensive fallback.
         if ($user->role === 'guest'
+            // @phpstan-ignore nullCoalesce.unnecessary
             || !$this->github->canWorkspaceViewRepository($user->workspaceId, $project['github_repository'] ?? null)) {
             $project['github_repository'] = null;
         }
@@ -180,6 +191,7 @@ final class ProjectService
                 'archived_from_status' => $project['archived_from_status'],
                 'github_repository' => $project['github_repository'],
             ];
+            /** @var ProjectUpdate $updated */
             if (array_key_exists('name', $body)) {
                 if (!is_string($body['name'])) {
                     throw new ApiException(422, 'validation_failed', 'Project name must be text.');
@@ -404,6 +416,7 @@ final class ProjectService
         }
     }
 
+    /** @return Project */
     private function findVisible(AuthenticatedUser $user, int $projectId): array
     {
         $project = $this->projects->find($user->workspaceId, $projectId);
@@ -415,6 +428,7 @@ final class ProjectService
         return $project;
     }
 
+    /** @return GithubRepository|null */
     private function githubRepositoryFromInput(AuthenticatedUser $user, array $body): ?array
     {
         $repositoryId = $body['github_repository_id'] ?? null;

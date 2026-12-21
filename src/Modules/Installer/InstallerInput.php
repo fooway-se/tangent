@@ -8,8 +8,16 @@ use InvalidArgumentException;
 use Tangent\Modules\Auth\PasswordSecurity;
 use Tangent\Modules\Auth\UserRepository;
 
+/**
+ * @phpstan-type InstallInput array{
+ *   database: array{host: string, port: int, name: string, user: string, password: string},
+ *   workspace_name: string, workspace_slug: string, admin_name: string, admin_email: string,
+ *   admin_password: string, app_url: string, mail_from: string, cookie_secure: bool
+ * }
+ */
 final class InstallerInput
 {
+    /** @return InstallInput */
     public static function validate(array $input): array
     {
         $host = self::text($input, 'db_host', 'Database host', 255);

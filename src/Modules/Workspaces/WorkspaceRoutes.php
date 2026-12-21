@@ -39,11 +39,13 @@ final class WorkspaceRoutes
         });
 
         $router->add('PATCH', '/api/v1/workspaces/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $workspaceId = PositiveId::parse($params['id'], 'The requested workspace was not found.');
             return Response::json(200, ['workspace' => $this->service->rename($user, $workspaceId, $request->body)]);
         });
 
         $router->add('DELETE', '/api/v1/workspaces/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $workspaceId = PositiveId::parse($params['id']);
             return Response::json(200, [
                 'workspace' => $this->deletion->schedule(
@@ -57,6 +59,7 @@ final class WorkspaceRoutes
         });
 
         $router->add('POST', '/api/v1/workspaces/{id}/restore', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->deletion->restore(
                 $user,
                 PositiveId::parse($params['id']),
@@ -66,6 +69,7 @@ final class WorkspaceRoutes
         }, allowWorkspaceRecovery: true);
 
         $router->add('POST', '/api/v1/workspaces/{id}/switch', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $switched = $this->service->switch(
                 $user,
                 PositiveId::parse($params['id'], 'The requested workspace was not found.'),

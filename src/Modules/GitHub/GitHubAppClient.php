@@ -66,6 +66,7 @@ final class GitHubAppClient implements GitHubApiClient
         return $this->request('GET', '/app/installations/' . $installationId, $this->appJwt());
     }
 
+    /** @return list<array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool}> */
     public function repositories(int $installationId): array
     {
         $token = $this->installationToken($installationId);
@@ -96,6 +97,7 @@ final class GitHubAppClient implements GitHubApiClient
         return $repositories;
     }
 
+    /** @return array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool} */
     public function repositoryById(int $installationId, int $repositoryId, string $owner, string $repositoryName): array
     {
         $repository = $this->request(

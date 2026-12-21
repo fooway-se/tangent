@@ -15,6 +15,7 @@ use Tangent\Modules\Projects\ProjectRepository;
 use PDO;
 use Throwable;
 
+/** @phpstan-import-type IssueUpdate from IssueRepository */
 final class IssuesService
 {
     private const ISSUE_TYPES = ['task', 'bug', 'feature', 'research', 'maintenance'];
@@ -213,6 +214,7 @@ final class IssuesService
         return $body;
     }
 
+    /** @param array{author_id: int, author_agent_id?: int|null, ...<string, mixed>} $message */
     private function requireDiscussionMessageAuthor(array $message, AuthenticatedUser $user): void
     {
         if (($message['author_agent_id'] ?? null) !== null || $message['author_id'] !== $user->id) {
@@ -382,6 +384,7 @@ final class IssuesService
                 'approved_by' => $issue['approved_by'],
                 'approved_at' => $issue['approved_at'],
             ];
+            /** @var IssueUpdate $updated */
             if (array_key_exists('title', $input)) {
                 if (!is_string($input['title'])) {
                     throw new ApiException(422, 'validation_failed', 'Issue title must be text.');
@@ -540,6 +543,7 @@ final class IssuesService
             }
             $seen[$issueId] = true;
         }
+        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
 
         $milestoneId = $input['milestone_id'] ?? null;
         if (!is_int($milestoneId) || $milestoneId < 1) {
@@ -604,6 +608,7 @@ final class IssuesService
             }
             $seen[$issueId] = true;
         }
+        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
         if (!array_key_exists('assignee_id', $input)) {
             throw new ApiException(422, 'validation_failed', 'assignee_id must be a project member or null.');
         }
@@ -663,6 +668,7 @@ final class IssuesService
             }
             $seen[$issueId] = true;
         }
+        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
         $isShared = $input['is_shared'] ?? null;
         if (!is_bool($isShared)) {
             throw new ApiException(422, 'validation_failed', 'is_shared must be a boolean.');

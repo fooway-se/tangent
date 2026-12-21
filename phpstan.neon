@@ -1,14 +1,34 @@
+includes:
+    - phar://phpstan.phar/conf/bleedingEdge.neon
+
 parameters:
     level: 8
+    projectType: closed
     treatPhpDocTypesAsCertain: false
     paths:
         - src
 
-    # PHPStan's stub treats this variable as defined even when the HTTP stream
-    # fails before receiving headers; the null-coalescing fallback is intentional.
+    # Catch common runtime mistakes without requiring additional PHPDocs or DTOs.
+    checkUninitializedProperties: true
+    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+    checkTooWideParameterOutInProtectedAndPublicMethods: true
+    checkTooWideThrowTypesInProtectedAndPublicMethods: true
+    reportPossiblyNonexistentGeneralArrayOffset: true
+    reportPossiblyNonexistentConstantArrayOffset: true
+    reportAlwaysTrueInLastCondition: true
+    checkBenevolentUnionTypes: true
+    reportNonIntStringArrayKey: true
+
+    # Keep the existing exemption so array annotations remain optional.
+    # Database sets ERRMODE_EXCEPTION, but PHPStan's PDO stub also models false.
     ignoreErrors:
         - identifier: missingType.iterableValue
         -
+            identifier: method.nonObject
+            message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
+        -
+            # The HTTP stream stub marks this variable as defined even if the request
+            # fails before receiving headers; the null-coalescing fallback is intentional.
             identifier: nullCoalesce.variable
             path: src/Modules/GitHub/GitHubAppClient.php
             count: 2

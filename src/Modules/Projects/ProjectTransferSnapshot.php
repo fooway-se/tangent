@@ -46,7 +46,10 @@ final class ProjectTransferSnapshot
         $directory = $users->projectTransferDirectory($this->sourceId, $this->destinationId);
         $retainedMembers = [];
         $activeAssignments = [];
+        // The project repository captures this table before principal remapping.
+        // @phpstan-ignore offsetAccess.notFound
         foreach ($this->tables['project_memberships'] as $row) {
+            // @phpstan-ignore offsetAccess.notFound
             $membership = $directory[(int) $row['user_id']];
             if (!$membership['source_active'] || !$membership['target_active']
                 || $membership['source_role'] !== $membership['target_role']) continue;
@@ -59,6 +62,8 @@ final class ProjectTransferSnapshot
         $agentIds = [];
         foreach ($this->tables as $table => &$rows) {
             foreach ($rows as &$row) {
+                // Captured tables and their key maps are populated together by repositories.
+                // @phpstan-ignore offsetAccess.notFound
                 foreach ($this->userFields[$table] as $field) {
                     if ($row[$field] === null) continue;
                     $sourceUserId = (int) $row[$field];
@@ -71,6 +76,8 @@ final class ProjectTransferSnapshot
                     );
                     $row[$field] = (int) $directory[$sourceUserId]['target_id'];
                 }
+                // Captured tables and their agent key maps are populated together by repositories.
+                // @phpstan-ignore offsetAccess.notFound
                 foreach ($this->agentFields[$table] as $field => $ownerField) {
                     if ($row[$field] === null) continue;
                     $sourceAgentId = (int) $row[$field];

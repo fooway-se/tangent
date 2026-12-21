@@ -58,6 +58,7 @@ final class IssueDiscussionRepository
         return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    /** @return array{author_id: int, author_agent_id: int|null, ...<string, mixed>}|null */
     public function find(int $workspaceId, int $issueId, int $messageId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -81,7 +82,10 @@ final class IssueDiscussionRepository
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId, 'id' => $messageId]);
         $message = $statement->fetch(PDO::FETCH_ASSOC);
-        return $message === false ? null : self::normalize($message);
+        if ($message === false) return null;
+        $message = self::normalize($message);
+        /** @var array{author_id: int, author_agent_id: int|null, ...<string, mixed>} $message */
+        return $message;
     }
 
     public function lockIssue(int $workspaceId, int $issueId): bool

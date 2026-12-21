@@ -42,6 +42,8 @@ final class WorkspaceDeletion
 
         return $this->transaction(function () use ($user, $workspaceId, $name, $projectMove, $destinationId): array {
             $lockedWorkspaces = $this->workspaces->lockDeletionWorkspaces($user->accountId, $workspaceId);
+            // lockDeletionWorkspaces always includes the requested workspace ID.
+            // @phpstan-ignore offsetAccess.notFound
             $state = $lockedWorkspaces[$workspaceId];
             $workspace = $this->workspaces->findForAccount($workspaceId, $user->accountId, forUpdate: true);
             if ($state === null || $workspace === null) {

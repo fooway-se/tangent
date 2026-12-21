@@ -19,6 +19,7 @@ use Tangent\Modules\Issues\IssueDiscussionRepository;
 use Tangent\Modules\Issues\IssueRepository;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 
+/** @phpstan-import-type Project from ProjectRepository */
 final class ProjectMove
 {
     public function __construct(
@@ -53,6 +54,7 @@ final class ProjectMove
         ];
     }
 
+    /** @return array{moved_count: int, pending_deletion_count: int, moved_project_ids: list<int>} */
     public function moveAll(AuthenticatedUser $user, mixed $destinationId, bool $requireEmptySource = false): array
     {
         $this->requireProjectAdmin($user);
@@ -117,6 +119,11 @@ final class ProjectMove
         return $result['moved_count'];
     }
 
+    /**
+     * @template T of array
+     * @param callable(int, int): T $work
+     * @return T
+     */
     private function withLockedDestination(AuthenticatedUser $user, int $sourceId, mixed $destinationId, callable $work): array
     {
         if (!is_int($destinationId) || $destinationId < 1 || $destinationId === $sourceId) {
@@ -152,6 +159,7 @@ final class ProjectMove
         }
     }
 
+    /** @param Project $project */
     private function transfer(int $sourceId, int $destinationId, array $project): void
     {
         $projectId = $project['id'];
@@ -169,7 +177,9 @@ final class ProjectMove
         $this->discussions->captureForMove($snapshot);
         $keepGitHub = $this->github->captureForMove($snapshot, $destinationId, $project['github_repository']);
         if (!$keepGitHub) {
-            [$row] = $snapshot->rows('projects');
+            /** @var non-empty-list<array<string, mixed>> $projectRows */
+            $projectRows = $snapshot->rows('projects');
+            [$row] = $projectRows;
             foreach (array_keys($row) as $column) {
                 if (str_starts_with((string) $column, 'github_')) $row[$column] = null;
             }
@@ -186,6 +196,7 @@ final class ProjectMove
         $snapshot->insertAtDestination();
     }
 
+    /** @return Project */
     private function findProject(int $workspaceId, int $projectId, bool $forUpdate = false): array
     {
         $project = $this->projects->find($workspaceId, $projectId, $forUpdate);

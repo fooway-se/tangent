@@ -7,8 +7,13 @@ namespace Tangent\Modules\GitHub;
 use DateTimeImmutable;
 use DateTimeZone;
 
+/** @phpstan-type CheckRun array{id: int, name: string, html_url: string, status: string, conclusion: string|null, started_at: string|null, completed_at: string|null, updated_at: string} */
 final class GitHubCheckRun
 {
+    /**
+     * @param array<string, mixed> $checkRun
+     * @return CheckRun|null
+     */
     public static function normalize(array $checkRun): ?array
     {
         $id = filter_var($checkRun['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

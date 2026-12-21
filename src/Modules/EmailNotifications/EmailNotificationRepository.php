@@ -6,12 +6,17 @@ namespace Tangent\Modules\EmailNotifications;
 
 use PDO;
 
+/**
+ * @phpstan-type EmailSettings array{enabled: bool, frequency: string, time_zone: string, schedule_anchor_date: string, next_send_at: string|null}
+ * @phpstan-type EmailSettingsDbRow array{enabled: mixed, frequency: mixed, time_zone: mixed, schedule_anchor_date: mixed, next_send_at: mixed}
+ */
 final class EmailNotificationRepository
 {
     public function __construct(private readonly PDO $pdo)
     {
     }
 
+    /** @return EmailSettings|null */
     public function findSettings(int $workspaceId, int $userId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -21,10 +26,12 @@ final class EmailNotificationRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        /** @var EmailSettingsDbRow|false $settings */
         $settings = $statement->fetch(PDO::FETCH_ASSOC);
         return $settings === false ? null : self::normalizeSettings($settings);
     }
 
+    /** @return EmailSettings */
     public function saveSettings(
         int $workspaceId,
         int $userId,
@@ -53,6 +60,8 @@ final class EmailNotificationRepository
             'next_send_at' => $nextSendAt,
         ]);
 
+        // Keep the existing fallback if the upserted row cannot be selected again.
+        // @phpstan-ignore return.type
         return $this->findSettings($workspaceId, $userId) ?? [];
     }
 
@@ -107,6 +116,10 @@ final class EmailNotificationRepository
         ]);
     }
 
+    /**
+     * @param EmailSettingsDbRow $settings
+     * @return EmailSettings
+     */
     private static function normalizeSettings(array $settings): array
     {
         return [

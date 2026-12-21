@@ -7,6 +7,14 @@ namespace Tangent\Modules\Chat;
 use PDO;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
+/**
+ * @phpstan-type MessageDbRow array{
+ *   id: mixed, channel_id: mixed, parent_id: mixed, author_id: mixed, first_reply_id: mixed,
+ *   feed_cursor?: mixed, author_name?: mixed, author_role?: mixed, body?: mixed,
+ *   is_client_visible?: mixed, message_client_visible?: mixed, created_at?: mixed,
+ *   parent_author_name?: mixed, parent_body?: mixed, reply_count?: mixed, project_id?: mixed
+ * }
+ */
 final class ChatRepository
 {
     public const MAX_THREAD_DEPTH = 32;
@@ -48,6 +56,7 @@ final class ChatRepository
 
     public function rebaseMovedMessages(ProjectTransferSnapshot $snapshot, int $workspaceId): void
     {
+        /** @var list<array{id: int|string, feed_cursor: int|string|null}> $messages */
         $messages = $snapshot->rows('messages');
         if ($messages === []) return;
         $order = array_column($messages, 'feed_cursor', 'id');
@@ -55,7 +64,11 @@ final class ChatRepository
         $cursor = $this->nextEventCursor($workspaceId, count($messages)) - count($messages);
         foreach ($order as &$sequence) $sequence = ++$cursor;
         unset($sequence);
-        foreach ($messages as &$message) $message['feed_cursor'] = $order[$message['id']];
+        foreach ($messages as &$message) {
+            // Every message ID is included in the map built immediately above.
+            // @phpstan-ignore offsetAccess.notFound
+            $message['feed_cursor'] = $order[$message['id']];
+        }
         unset($message);
         $snapshot->replaceRows('messages', $messages);
     }
@@ -103,12 +116,14 @@ final class ChatRepository
             'root_workspace_id' => $workspaceId,
             'cutoff' => $cutoff,
         ]);
+        /** @var list<array{project_id: mixed, project_name: mixed, root_message_id: mixed, waiting_since: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'project_id' => (int) $row['project_id'],
             'project_name' => (string) $row['project_name'],
             'root_message_id' => (int) $row['root_message_id'],
             'waiting_since' => (string) $row['waiting_since'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
     public function createProjectChannel(int $workspaceId, int $projectId): int
@@ -172,6 +187,7 @@ final class ChatRepository
              LIMIT 1"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        /** @var array{id: mixed, name: mixed}|false $member */
         $member = $statement->fetch(PDO::FETCH_ASSOC);
         if ($member === false) return null;
         $member['id'] = (int) $member['id'];
@@ -213,11 +229,13 @@ final class ChatRepository
             'conversation_user_one_id' => $userId,
             'conversation_user_two_id' => $userId,
         ]);
+        /** @var list<array{user_id: mixed, name: mixed, last_message_id: mixed, last_message: mixed, last_message_at: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $conversation): array {
             $conversation['user_id'] = (int) $conversation['user_id'];
             $conversation['last_message_id'] = (int) $conversation['last_message_id'];
             return $conversation;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 
     public function findDmChannel(int $workspaceId, int $firstUserId, int $secondUserId): ?int
@@ -285,6 +303,7 @@ final class ChatRepository
         ]);
     }
 
+    /** @return array{0: int, 1: int} */
     private static function orderedPair(int $firstUserId, int $secondUserId): array
     {
         return $firstUserId < $secondUserId
@@ -303,10 +322,12 @@ final class ChatRepository
              ORDER BY users.name, users.id"
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{id: mixed, name: mixed, email: mixed}> $members */
+        $members = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $member): array {
             $member['id'] = (int) $member['id'];
             return $member;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $members);
     }
 
     public function heartbeatLoungePresence(int $workspaceId, int $userId): array
@@ -347,10 +368,12 @@ final class ChatRepository
              ORDER BY users.name, users.id"
         );
         $activeMembers->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{id: mixed, name: mixed}> $members */
+        $members = $activeMembers->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $member): array {
             $member['id'] = (int) $member['id'];
             return $member;
-        }, $activeMembers->fetchAll(PDO::FETCH_ASSOC));
+        }, $members);
     }
 
     public function heartbeatProjectPresence(int $workspaceId, int $projectId, int $userId): bool
@@ -445,6 +468,7 @@ final class ChatRepository
         return $cursor;
     }
 
+    /** @param list<int> $projectIds */
     public function eventCursorAtMessageId(int $workspaceId, array $projectIds, int $messageId): int
     {
         if ($messageId <= 0 || $projectIds === []) return 0;
@@ -466,6 +490,7 @@ final class ChatRepository
         return (int) $statement->fetchColumn();
     }
 
+    /** @param list<int> $projectIds */
     public function latestEventCursor(int $workspaceId, array $projectIds): int
     {
         if ($projectIds === []) {
@@ -487,6 +512,8 @@ final class ChatRepository
         return (int) $statement->fetchColumn();
     }
 
+    /** @param list<int> $projectIds */
+    /** @param list<int> $projectIds @return list<array<string, mixed>> */
     public function listEvents(int $workspaceId, array $projectIds, int $sinceCursor): array
     {
         if ($projectIds === []) {
@@ -553,14 +580,18 @@ final class ChatRepository
             'parent_author_workspace_id' => $workspaceId,
             ...$projectParameters,
         ]);
+        /** @var list<array{id: mixed, feed_cursor: mixed, project_id: mixed, channel_id: mixed, parent_id: mixed, author_id: mixed, author_name: mixed, author_role: mixed, body: mixed, parent_author_name: mixed, parent_body: mixed, reply_count: mixed, first_reply_id: mixed, is_client_visible: mixed, created_at: mixed}> $events */
+        $events = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $event): array {
             $event = self::normalize($event);
+            /** @var array{project_id: mixed, ...<string, mixed>} $event */
             $event['project_id'] = (int) $event['project_id'];
             $event['type'] = 'message';
             return $event;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $events);
     }
 
+    /** @return list<array<string, mixed>> */
     public function listMessages(int $workspaceId, int $channelId, ?int $sinceId): array
     {
         $selectedMessages = $sinceId === null
@@ -624,7 +655,9 @@ final class ChatRepository
         ];
         if ($sinceId !== null) $parameters['since_id'] = $sinceId;
         $statement->execute($parameters);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<MessageDbRow> $messages */
+        $messages = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalize(...), $messages);
     }
 
     public function listClientConversationMessages(int $workspaceId, int $channelId): array
@@ -650,12 +683,14 @@ final class ChatRepository
             'author_workspace_id' => $workspaceId,
         ]);
 
+        /** @var list<array{id: mixed, parent_id: mixed, author_id: mixed, author_name: mixed, body: mixed, created_at: mixed}> $messages */
+        $messages = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $message): array {
             $message['id'] = (int) $message['id'];
             $message['parent_id'] = $message['parent_id'] === null ? null : (int) $message['parent_id'];
             $message['author_id'] = (int) $message['author_id'];
             return $message;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $messages);
     }
 
     public function getMessage(int $workspaceId, int $channelId, int $messageId): ?array
@@ -663,6 +698,7 @@ final class ChatRepository
         return $this->findMessage($workspaceId, $channelId, $messageId);
     }
 
+    /** @return array{id: int, channel_id: int, parent_id: int|null, body: string, project_id: int|null, channel_type: string}|null */
     public function messageContext(int $workspaceId, int $messageId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -673,6 +709,7 @@ final class ChatRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $messageId]);
+        /** @var array{id: mixed, channel_id: mixed, parent_id: mixed, body: string, project_id: mixed, channel_type: string}|false $message */
         $message = $statement->fetch(PDO::FETCH_ASSOC);
         if ($message === false) {
             return null;
@@ -685,6 +722,7 @@ final class ChatRepository
         return $message;
     }
 
+    /** @return array{id: int, is_client_visible: bool, depth: int, over_depth: bool}|null */
     public function threadRoot(int $workspaceId, int $channelId, int $messageId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -709,6 +747,7 @@ final class ChatRepository
             'parent_channel_id' => $channelId,
             'max_depth' => self::MAX_THREAD_DEPTH + 1,
         ]);
+        /** @var array{id: mixed, parent_id: mixed, is_client_visible: mixed, depth: mixed}|false $root */
         $root = $statement->fetch(PDO::FETCH_ASSOC);
         if ($root === false) {
             return null;
@@ -802,10 +841,12 @@ final class ChatRepository
             'parent_workspace_id' => $workspaceId,
             'parent_author_workspace_id' => $workspaceId,
         ]);
+        /** @var MessageDbRow|false $message */
         $message = $statement->fetch(PDO::FETCH_ASSOC);
         return $message === false ? null : self::normalize($message);
     }
 
+    /** @param MessageDbRow $message */
     private static function normalize(array $message): array
     {
         $message['id'] = (int) $message['id'];
@@ -823,6 +864,10 @@ final class ChatRepository
         return $message;
     }
 
+    /**
+     * @param list<int> $projectIds
+     * @return array{0: string, 1: array<string, int>}
+     */
     private static function projectFilter(array $projectIds): array
     {
         $placeholders = [];

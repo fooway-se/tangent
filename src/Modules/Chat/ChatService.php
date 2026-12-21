@@ -13,6 +13,11 @@ use Tangent\Modules\Projects\ProjectRepository;
 use PDO;
 use Throwable;
 
+/**
+ * @phpstan-type ChatFeed array{messages: list<array<string, mixed>>, etag: string, not_modified: bool}
+ * @phpstan-type EventFeed array{events: array, etag: string, not_modified: bool}
+ * @phpstan-type ThreadRoot array{id: int, is_client_visible: bool, depth: int, over_depth: bool}
+ */
 final class ChatService
 {
     public function __construct(
@@ -28,6 +33,7 @@ final class ChatService
         $this->chat->createProjectChannel($workspaceId, $projectId);
     }
 
+    /** @return ChatFeed */
     public function messages(
         AuthenticatedUser $user,
         int $projectId,
@@ -52,6 +58,7 @@ final class ChatService
         ];
     }
 
+    /** @return ChatFeed */
     public function loungeMessages(
         AuthenticatedUser $user,
         ?int $sinceId,
@@ -87,6 +94,7 @@ final class ChatService
         return ['conversations' => $this->chat->listLoungeDmConversations($user->workspaceId, $user->id)];
     }
 
+    /** @return ChatFeed */
     public function loungeDmMessages(
         AuthenticatedUser $user,
         int $recipientId,
@@ -241,6 +249,7 @@ final class ChatService
         return $this->chat->listClientConversationMessages($user->workspaceId, $channelId);
     }
 
+    /** @return EventFeed */
     public function events(
         AuthenticatedUser $user,
         ?int $cursor,
@@ -258,6 +267,7 @@ final class ChatService
         return $this->eventFeed($user, $projectIds, $cursor, $legacySinceId, $ifNoneMatch, 'events');
     }
 
+    /** @return EventFeed */
     public function projectEvents(
         AuthenticatedUser $user,
         int $projectId,
@@ -276,6 +286,10 @@ final class ChatService
         );
     }
 
+    /**
+     * @param list<int> $projectIds
+     * @return EventFeed
+     */
     private function eventFeed(
         AuthenticatedUser $user,
         array $projectIds,
@@ -337,6 +351,7 @@ final class ChatService
                 $clientVisible,
                 $feedCursor,
             );
+            /** @var array{id: int, body: string} $message */
             $this->inboxEvents->recordMessage($user->workspaceId, $projectId, $user->id, $message, $threadParticipants);
             if ($ownsTransaction) $this->pdo->commit();
             return $message;
@@ -366,6 +381,7 @@ final class ChatService
                 true,
                 $feedCursor,
             );
+            /** @var array{id: int} $message */
             $this->inboxEvents->recordClientComment($user->workspaceId, $projectId, $user->id, (int) $message['id'], $body);
             if ($ownsTransaction) $this->pdo->commit();
             return $message;
@@ -375,6 +391,7 @@ final class ChatService
         }
     }
 
+    /** @return array{project_id: int, channel_id: int, root_message_id: int, title: string} */
     public function issueContext(AuthenticatedUser $user, int $messageId): array
     {
         $message = $this->chat->messageContext($user->workspaceId, $messageId);
@@ -425,6 +442,7 @@ final class ChatService
         }
     }
 
+    /** @return ThreadRoot */
     private function threadRootOrThrow(int $workspaceId, int $channelId, int $messageId): array
     {
         $root = $this->chat->threadRoot($workspaceId, $channelId, $messageId);
@@ -441,6 +459,7 @@ final class ChatService
         return $root;
     }
 
+    /** @param ThreadRoot $root */
     private function assertReplyDepthAllowed(array $root): void
     {
         if ($root['depth'] >= ChatRepository::MAX_THREAD_DEPTH) {

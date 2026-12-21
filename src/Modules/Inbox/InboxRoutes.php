@@ -37,6 +37,7 @@ final class InboxRoutes
         });
 
         $router->add('PATCH', '/api/v1/inbox/events/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, ['event' => $this->events->update($user, PositiveId::parse($params['id']), $request->body)]);
         });
 

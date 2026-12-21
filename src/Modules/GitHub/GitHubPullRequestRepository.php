@@ -9,6 +9,11 @@ use Tangent\Modules\Projects\ProjectTransferSnapshot;
 use PDOException;
 use Tangent\Core\ApiException;
 
+/**
+ * @phpstan-type ConnectedRepository array{id: int, installation_id: int, owner: string, name: string, full_name: string, ...<string, mixed>}
+ * @phpstan-type PullRequestInput array{number: int, title: string, html_url: string, state: string, is_draft: bool, author_login: string, updated_at: string}
+ * @phpstan-type PullRequestDbRow array{id: mixed, github_repository_id: mixed, repository_full_name: mixed, pull_number: mixed, title: mixed, html_url: mixed, state: mixed, is_draft: mixed, author_login: mixed, github_updated_at: mixed, linked_at: mixed, ...<string, mixed>}
+ */
 final class GitHubPullRequestRepository
 {
     public function captureForMove(ProjectTransferSnapshot $snapshot): void
@@ -23,6 +28,10 @@ final class GitHubPullRequestRepository
     {
     }
 
+    /**
+     * @param ConnectedRepository $repository
+     * @param PullRequestInput $pullRequest
+     */
     public function create(int $workspaceId, int $projectId, int $issueId, ?int $userId, array $repository, array $pullRequest): array
     {
         $statement = $this->pdo->prepare(
@@ -63,6 +72,7 @@ final class GitHubPullRequestRepository
         return $this->findById($workspaceId, (int) $this->pdo->lastInsertId()) ?? [];
     }
 
+    /** @return array{workspace_id: int, project_id: int, github_installation_id: int, github_repository_id: int, owner: string, name: string, full_name: string}|null */
     public function findAutoLinkTarget(int $repositoryId, int $installationId, int $issueId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -83,6 +93,7 @@ final class GitHubPullRequestRepository
             'repository_id' => $repositoryId,
             'issue_id' => $issueId,
         ]);
+        /** @var array{workspace_id: mixed, project_id: mixed, github_installation_id: mixed, github_repository_id: mixed, owner: mixed, name: mixed, full_name: mixed}|false $target */
         $target = $statement->fetch(PDO::FETCH_ASSOC);
         if ($target === false) return null;
         foreach (['workspace_id', 'project_id', 'github_installation_id', 'github_repository_id'] as $field) {
@@ -91,6 +102,10 @@ final class GitHubPullRequestRepository
         return $target;
     }
 
+    /**
+     * @param ConnectedRepository $repository
+     * @param PullRequestInput $pullRequest
+     */
     public function createAutomatically(int $workspaceId, int $projectId, int $issueId, array $repository, array $pullRequest): void
     {
         try {
@@ -111,6 +126,7 @@ final class GitHubPullRequestRepository
         }
     }
 
+    /** @return list<array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, ...<string, mixed>}> */
     public function listForIssue(int $workspaceId, int $issueId): array
     {
         $statement = $this->pdo->prepare(
@@ -121,9 +137,14 @@ final class GitHubPullRequestRepository
              ORDER BY linked_at, id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<PullRequestDbRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $pullRequests = array_map(self::normalize(...), $rows);
+        /** @var list<array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, ...<string, mixed>}> $pullRequests */
+        return $pullRequests;
     }
 
+    /** @return list<array{id: int, workspace_id: int, project_id: int, issue_id: int, github_installation_id: int, github_repository_id: int, connected_repository_id: int|null, connected_installation_id: int|null, repository_full_name: string, github_updated_at: string, state: string, is_draft: bool, ...<string, mixed>}> */
     public function findAllForWebhook(int $repositoryId, int $pullNumber, int $installationId): array
     {
         $statement = $this->pdo->prepare(
@@ -141,8 +162,11 @@ final class GitHubPullRequestRepository
             'pull_number' => $pullNumber,
             'installation_id' => $installationId,
         ]);
-        return array_map(static function (array $row): array {
+        /** @var list<array{workspace_id: mixed, project_id: mixed, issue_id: mixed, github_installation_id: mixed, github_repository_id: mixed, id: mixed, repository_full_name: mixed, pull_number: mixed, title: mixed, html_url: mixed, state: mixed, is_draft: mixed, author_login: mixed, github_updated_at: mixed, linked_at: mixed, connected_repository_id: mixed, connected_installation_id: mixed, ...<string, mixed>}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $linkedPullRequests = array_map(static function (array $row): array {
             $row = self::normalize($row);
+            /** @var array{workspace_id: mixed, project_id: mixed, issue_id: mixed, github_installation_id: mixed, github_repository_id: mixed, connected_repository_id: mixed, connected_installation_id: mixed, repository_full_name: mixed, github_updated_at: mixed, state: mixed, is_draft: mixed, ...<string, mixed>} $row */
             $row['workspace_id'] = (int) $row['workspace_id'];
             $row['project_id'] = (int) $row['project_id'];
             $row['issue_id'] = (int) $row['issue_id'];
@@ -151,9 +175,12 @@ final class GitHubPullRequestRepository
             $row['connected_installation_id'] = $row['connected_installation_id'] === null ? null : (int) $row['connected_installation_id'];
             $row['github_updated_at'] = (string) $row['github_updated_at'];
             return $row;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
+        /** @var list<array{id: int, workspace_id: int, project_id: int, issue_id: int, github_installation_id: int, github_repository_id: int, connected_repository_id: int|null, connected_installation_id: int|null, repository_full_name: string, github_updated_at: string, state: string, is_draft: bool, ...<string, mixed>}> $linkedPullRequests */
+        return $linkedPullRequests;
     }
 
+    /** @param PullRequestInput $pullRequest */
     public function updateFromWebhook(int $id, array $pullRequest): bool
     {
         $statement = $this->pdo->prepare(
@@ -220,10 +247,12 @@ final class GitHubPullRequestRepository
              FROM issue_pull_requests WHERE workspace_id = :workspace_id AND id = :id LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $id]);
+        /** @var PullRequestDbRow|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : self::normalize($row);
     }
 
+    /** @param PullRequestDbRow $pullRequest @return array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, check_runs: list<array{}>, ...<string, mixed>} */
     private static function normalize(array $pullRequest): array
     {
         $pullRequest['id'] = (int) $pullRequest['id'];

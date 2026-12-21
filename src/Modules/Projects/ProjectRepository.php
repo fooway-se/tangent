@@ -8,6 +8,34 @@ use PDO;
 use PDOException;
 use Tangent\Core\ApiException;
 
+/**
+ * @phpstan-type ProjectDbRow array{
+ *   id: mixed, workspace_id: mixed, name: mixed, slug: mixed, description: mixed, status: mixed,
+ *   archived_from_status: mixed, github_installation_id: mixed, github_repository_id: mixed,
+ *   github_repository_owner: mixed, github_repository_name: mixed, github_repository_full_name: mixed,
+ *   github_repository_url: mixed, github_repository_default_branch: mixed, created_by: mixed,
+ *   created_at: mixed, updated_at: mixed, notes_updated_at?: mixed, is_member?: mixed, is_pinned?: mixed
+ * }
+ * @phpstan-type ProjectMembershipDbRow array{
+ *   id: mixed, workspace_id: mixed, name: mixed, slug: mixed, description: mixed, status: mixed,
+ *   archived_from_status: mixed, github_installation_id: mixed, github_repository_id: mixed,
+ *   github_repository_owner: mixed, github_repository_name: mixed, github_repository_full_name: mixed,
+ *   github_repository_url: mixed, github_repository_default_branch: mixed, created_by: mixed,
+ *   created_at: mixed, updated_at: mixed, is_member: mixed, is_pinned: mixed
+ * }
+ * @phpstan-type GithubRepository array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string|null, default_branch: string|null, ...<string, mixed>}
+ * @phpstan-type Project array{
+ *   id: int, workspace_id: int, name: string, slug: string, description: string, status: string,
+ *   archived_from_status: string|null, github_repository: GithubRepository|null, created_by: int,
+ *   created_at: string, updated_at: string, notes_updated_at?: string|null, is_member?: bool, is_pinned?: bool
+ * }
+ * @phpstan-type ProjectWithMembership array{
+ *   id: int, workspace_id: int, name: string, slug: string, description: string, status: string,
+ *   archived_from_status: string|null, github_repository: GithubRepository|null, created_by: int,
+ *   created_at: string, updated_at: string, notes_updated_at?: string|null, is_member: bool, is_pinned: bool
+ * }
+ * @phpstan-type ProjectUpdate array{name: string, description: string, status: string, archived_from_status: string|null, github_repository: GithubRepository|null}
+ */
 final class ProjectRepository
 {
     public function hasAnyForUpdate(int $workspaceId): bool
@@ -27,6 +55,7 @@ final class ProjectRepository
         $snapshot->capture('project_issue_revisions', 'SELECT * FROM project_issue_revisions WHERE workspace_id = :workspace_id AND project_id = :project_id');
     }
 
+    /** @return array{movable: list<array{id: int, name: string}>, pending_deletion_count: int} */
     public function moveInventory(int $workspaceId, bool $forUpdate = false): array
     {
         $statement = $this->pdo->prepare(
@@ -37,6 +66,7 @@ final class ProjectRepository
         $movable = [];
         $pending = 0;
         while ($project = $statement->fetch(PDO::FETCH_ASSOC)) {
+            /** @var array{id: mixed, name: mixed, purge_after: mixed} $project */
             if ($project['purge_after'] !== null) {
                 $pending++;
                 continue;
@@ -63,6 +93,10 @@ final class ProjectRepository
     {
     }
 
+    /** @return list<Project> */
+    /**
+     * @phpstan-return ($membershipUserId is int ? list<ProjectWithMembership> : list<Project>)
+     */
     public function listForWorkspace(int $workspaceId, ?int $membershipUserId = null): array
     {
         $membership = $membershipUserId === null ? '' : ', pm.user_id IS NOT NULL AS is_member, pp.project_id IS NOT NULL AS is_pinned';
@@ -88,16 +122,22 @@ final class ProjectRepository
             $parameters['pin_user_id'] = $membershipUserId;
         }
         $statement->execute($parameters);
+        /** @var list<ProjectDbRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $project) use ($membershipUserId): array {
             if ($membershipUserId !== null) {
+                /** @var ProjectMembershipDbRow $project */
                 $project['is_member'] = (bool) $project['is_member'];
                 $project['is_pinned'] = (bool) $project['is_pinned'];
             }
             return self::normalize($project);
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 
-    /** @phpstan-impure */
+    /**
+     * @phpstan-impure
+     * @return Project|null
+     */
     public function find(int $workspaceId, int $projectId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -115,6 +155,7 @@ final class ProjectRepository
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
+        /** @var ProjectDbRow|false $project */
         $project = $statement->fetch(PDO::FETCH_ASSOC);
         return $project === false ? null : self::normalize($project);
     }
@@ -181,6 +222,7 @@ final class ProjectRepository
         return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /** @return list<array{id: int, name: string, status: string}> */
     public function guestProjectMemberships(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
@@ -191,13 +233,16 @@ final class ProjectRepository
              ORDER BY p.name, p.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        /** @var list<array{id: mixed, name: mixed, status: mixed}> $projects */
+        $projects = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $project): array => [
             'id' => (int) $project['id'],
             'name' => (string) $project['name'],
             'status' => (string) $project['status'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $projects);
     }
 
+    /** @return list<array{id: int, is_member: bool}> */
     public function visibilityForUser(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
@@ -209,12 +254,15 @@ final class ProjectRepository
              ORDER BY p.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        /** @var list<array{id: mixed, is_member: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'is_member' => (bool) $row['is_member'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
+    /** @return Project */
     public function create(
         int $workspaceId,
         string $name,
@@ -275,9 +323,12 @@ final class ProjectRepository
             throw $exception;
         }
 
+        // The insert and lookup share the same transaction, but preserve the historical empty-array fallback.
+        // @phpstan-ignore return.type
         return $this->find($workspaceId, $projectId) ?? [];
     }
 
+    /** @return list<array{id: int, name: string, purge_after: string}> */
     public function listDeleted(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -286,9 +337,11 @@ final class ProjectRepository
              ORDER BY purge_after, id"
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{id: mixed, name: mixed, purge_after: mixed}> $projects */
+        $projects = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $project): array => [
             ...$project, 'id' => (int) $project['id'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $projects);
     }
 
     public function scheduleDeletion(int $workspaceId, int $projectId): string
@@ -341,6 +394,7 @@ final class ProjectRepository
         )->execute(['workspace_id' => $workspaceId, 'id' => $projectId]);
     }
 
+    /** @param ProjectUpdate $project */
     public function update(int $workspaceId, int $projectId, array $project): bool
     {
         $statement = $this->pdo->prepare(
@@ -378,6 +432,7 @@ final class ProjectRepository
         return $exists->fetchColumn() !== false;
     }
 
+    /** @return array{notes: string, updated_at: string|null} */
     public function notes(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -387,6 +442,7 @@ final class ProjectRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        /** @var array{content: mixed, updated_at: mixed}|false $notes */
         $notes = $statement->fetch(PDO::FETCH_ASSOC);
         return $notes === false ? ['notes' => '', 'updated_at' => null] : [
             'notes' => $notes['content'],
@@ -411,6 +467,7 @@ final class ProjectRepository
         return $this->notes($workspaceId, $projectId);
     }
 
+    /** @return list<array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: int|string|bool, joined_at: string}> */
     public function members(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -421,11 +478,13 @@ final class ProjectRepository
              ORDER BY u.name, u.id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        /** @var list<array{id: mixed, workspace_id: mixed, name: mixed, email: mixed, role: mixed, is_active: mixed, joined_at: mixed}> $members */
+        $members = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $member): array {
             $member['id'] = (int) $member['id'];
             $member['workspace_id'] = (int) $member['workspace_id'];
             return $member;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $members);
     }
 
     public function addMember(int $workspaceId, int $projectId, int $userId): void
@@ -481,6 +540,10 @@ final class ProjectRepository
         ]);
     }
 
+    /**
+     * @param ProjectDbRow $project
+     * @return Project
+     */
     private static function normalize(array $project): array
     {
         foreach (['id', 'workspace_id', 'created_by'] as $field) {

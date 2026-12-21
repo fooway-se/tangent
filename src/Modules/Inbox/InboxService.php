@@ -39,6 +39,8 @@ final class InboxService
         );
 
         foreach ($issues as &$issue) {
+            // Every assigned issue is selected from a visible project ID above.
+            // @phpstan-ignore offsetAccess.notFound
             $project = $projectById[$issue['project_id']];
             $issue['project_name'] = $project['name'];
             $issue['project_slug'] = $project['slug'];

@@ -89,6 +89,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{userId: string} $params */
             $result = $this->service->loungeDmMessages(
                 $user,
                 PositiveId::parse($params['userId']),
@@ -113,6 +114,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{userId: string} $params */
             return Response::json(201, ['message' => $this->service->sendLoungeDmMessage(
                 $user,
                 PositiveId::parse($params['userId']),
@@ -125,6 +127,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string, messageId: string} $params */
             return Response::json(200, ['message' => $this->service->message(
                 $user,
                 PositiveId::parse($params['id']),
@@ -161,6 +164,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $result = $this->service->projectEvents(
                 $user,
                 PositiveId::parse($params['id']),
@@ -186,6 +190,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $result = $this->service->messages(
                 $user,
                 PositiveId::parse($params['id']),
@@ -210,6 +215,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->heartbeatProjectPresence(
                 $user,
                 PositiveId::parse($params['id']),
@@ -221,6 +227,7 @@ final class ChatRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, [
                 'message' => $this->service->sendMessage(
                     $user,

@@ -6,12 +6,14 @@ namespace Tangent\Modules\Projects;
 
 use PDO;
 
+/** @phpstan-type RoadmapMilestone array{id: int, project_id: int, project_name: string, project_status: string, name: string, due_date: string|null, total_tasks: int, completed_tasks: int, remaining_tasks: int, committed_remaining_tasks: int, assigned_team_members: int, committed_assigned_team_members: int, tasks_without_team_assignee: int, committed_tasks_without_team_assignee: int} */
 final class RoadmapRepository
 {
     public function __construct(private readonly PDO $pdo)
     {
     }
 
+    /** @return list<RoadmapMilestone> */
     public function listForWorkspace(int $workspaceId, ?int $membershipUserId): array
     {
         $membershipJoin = $membershipUserId === null
@@ -46,6 +48,8 @@ final class RoadmapRepository
         if ($membershipUserId !== null) $parameters['user_id'] = $membershipUserId;
         $statement->execute($parameters);
 
+        /** @var list<array{id: mixed, project_id: mixed, project_name: string, project_status: string, name: string, due_date: string|null, total_tasks: mixed, completed_tasks: mixed, remaining_tasks: mixed, committed_remaining_tasks: mixed, assigned_team_members: mixed, committed_assigned_team_members: mixed, tasks_without_team_assignee: mixed, committed_tasks_without_team_assignee: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $milestone): array {
             foreach ([
                 'id', 'project_id', 'total_tasks', 'completed_tasks', 'remaining_tasks',
@@ -55,6 +59,6 @@ final class RoadmapRepository
                 $milestone[$field] = (int) $milestone[$field];
             }
             return $milestone;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 }

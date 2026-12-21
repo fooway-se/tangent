@@ -43,6 +43,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(
                 201,
                 $this->service->rotateToken(
@@ -60,6 +61,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $this->service->revoke($user, PositiveId::parse($params['id']));
             return new Response(204);
         });
@@ -77,6 +79,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->listIssues($user, PositiveId::parse($params['id'])));
         });
 
@@ -85,6 +88,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->issue($user, PositiveId::parse($params['id'])));
         });
 
@@ -93,6 +97,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, $this->service->addComment(
                 $user,
                 PositiveId::parse($params['id']),
@@ -105,6 +110,7 @@ final class AgentsRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->updateStatus(
                 $user,
                 PositiveId::parse($params['id']),

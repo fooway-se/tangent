@@ -6,6 +6,11 @@ namespace Tangent\Modules\Auth;
 
 use PDO;
 
+/**
+ * @phpstan-type InviteListItem array{id: int, email: string, name: string, role: string, expires_at: string, created_at: string, project_ids?: list<int>}
+ * @phpstan-type InviteRecord array{id: int|string, workspace_id: int|string, email: string, name: string, role: string, expires_at: string, used_at: string|null, revoked_at: string|null}
+ * @phpstan-type ValidCredential array{id: int|string, workspace_id: int|string, token_type: string, account_id: int|string|null, email: string, email_verification_hash: string|null, name: string, role: string|null, expires_at: string}
+ */
 final class CredentialTokenRepository
 {
     public function __construct(private readonly PDO $pdo)
@@ -51,6 +56,7 @@ final class CredentialTokenRepository
         return $id;
     }
 
+    /** @return list<InviteListItem> */
     public function listInvites(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -61,12 +67,15 @@ final class CredentialTokenRepository
              ORDER BY created_at DESC, id DESC'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'token_type' => 'invite']);
+        /** @var list<array{id: mixed, email: mixed, name: mixed, role: mixed, expires_at: mixed, created_at: mixed}> $invites */
+        $invites = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $invite): array {
             $invite['id'] = (int) $invite['id'];
             return $invite;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $invites);
     }
 
+    /** @return InviteRecord|null */
     public function findInvite(int $workspaceId, int $inviteId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -77,6 +86,7 @@ final class CredentialTokenRepository
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $inviteId, 'token_type' => 'invite']);
+        /** @var InviteRecord|false $invite */
         $invite = $statement->fetch(PDO::FETCH_ASSOC);
         return $invite === false ? null : $invite;
     }
@@ -163,6 +173,7 @@ final class CredentialTokenRepository
         return $statement->rowCount() === 1;
     }
 
+    /** @return ValidCredential|null */
     public function findValid(string $tokenHash, string $type, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -174,6 +185,7 @@ final class CredentialTokenRepository
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['token_hash' => $tokenHash, 'token_type' => $type]);
+        /** @var ValidCredential|false $token */
         $token = $statement->fetch(PDO::FETCH_ASSOC);
         return $token === false ? null : $token;
     }
@@ -203,6 +215,7 @@ final class CredentialTokenRepository
         ]);
     }
 
+    /** @return list<int> */
     public function projectIds(int $workspaceId, int $tokenId): array
     {
         $statement = $this->pdo->prepare(
@@ -211,7 +224,9 @@ final class CredentialTokenRepository
              ORDER BY project_id'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'token_id' => $tokenId]);
-        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        /** @var list<mixed> $ids */
+        $ids = $statement->fetchAll(PDO::FETCH_COLUMN);
+        return array_map('intval', $ids);
     }
 
     private function revokePendingInvites(int $workspaceId, string $email): void

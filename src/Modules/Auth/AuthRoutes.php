@@ -10,6 +10,7 @@ use Tangent\Core\Request;
 use Tangent\Core\Response;
 use Tangent\Core\Router;
 
+/** @phpstan-import-type SessionData from AuthService */
 final class AuthRoutes
 {
     public function __construct(
@@ -71,6 +72,7 @@ final class AuthRoutes
         });
 
         $router->add('DELETE', '/api/v1/tokens/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $this->service->revokeApiToken($user, PositiveId::parse($params['id']));
             return new Response(204);
         });
@@ -92,6 +94,7 @@ final class AuthRoutes
         });
 
         $router->add('POST', '/api/v1/users/invites/{id}/resend', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, ['invite' => $this->credentials->resendInvite(
                 $user,
                 PositiveId::parse($params['id']),
@@ -100,6 +103,7 @@ final class AuthRoutes
         });
 
         $router->add('PATCH', '/api/v1/users/{id}/status', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, ['user' => $this->service->setWorkspaceMemberActive(
                 $user,
                 PositiveId::parse($params['id']),
@@ -108,6 +112,7 @@ final class AuthRoutes
         });
 
         $router->add('PATCH', '/api/v1/users/{id}/role', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, ['user' => $this->service->setWorkspaceMemberRole(
                 $user,
                 PositiveId::parse($params['id']),
@@ -116,6 +121,7 @@ final class AuthRoutes
         });
 
         $router->add('POST', '/api/v1/users/{id}/password-reset', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->credentials->generatePasswordResetLink(
                 $user,
                 PositiveId::parse($params['id']),
@@ -124,12 +130,14 @@ final class AuthRoutes
         });
 
         $router->add('DELETE', '/api/v1/users/invites/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $this->credentials->revokeInvite($user, PositiveId::parse($params['id']));
             return new Response(204);
         });
     }
 
 
+    /** @param SessionData $session */
     private function sessionResponse(array $session, int $workspaceId): Response
     {
         $secure = $this->cookieSecure ? '; Secure' : '';

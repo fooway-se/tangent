@@ -45,38 +45,45 @@ final class ProjectRoutes
         });
 
         $router->add('DELETE', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'project' => $this->deletion->schedule($user, PositiveId::parse($params['id']), $request->body['name'] ?? null),
             ], ['cache-control' => 'no-store']);
         });
 
         $router->add('POST', '/api/v1/projects/{id}/restore', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $projectId = PositiveId::parse($params['id']);
             $this->deletion->restore($user, $projectId);
             return Response::json(200, ['project' => $this->service->get($user, $projectId)['project']], ['cache-control' => 'no-store']);
         });
 
         $router->add('GET', '/api/v1/projects/{id}/move-destinations', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'workspaces' => $this->move->destinations($user, PositiveId::parse($params['id'])),
             ], ['cache-control' => 'no-store']);
         });
 
         $router->add('POST', '/api/v1/projects/{id}/move', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'project' => $this->move->move($user, PositiveId::parse($params['id']), $request->body['workspace_id'] ?? null),
             ], ['cache-control' => 'no-store']);
         });
 
         $router->add('GET', '/api/v1/projects/{id}/members', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, ['members' => $this->service->members($user, PositiveId::parse($params['id']))]);
         });
 
         $router->add('GET', '/api/v1/users/{userId}/projects', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{userId: string} $params */
             return Response::json(200, $this->service->guestProjectAccess($user, PositiveId::parse($params['userId'])));
         });
 
         $router->add('PUT', '/api/v1/users/{userId}/projects', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{userId: string} $params */
             return Response::json(200, $this->service->updateGuestProjectAccess(
                 $user,
                 PositiveId::parse($params['userId']),
@@ -85,6 +92,7 @@ final class ProjectRoutes
         });
 
         $router->add('PUT', '/api/v1/projects/{id}/members/{userId}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string, userId: string} $params */
             $member = $this->service->addMember(
                 $user,
                 PositiveId::parse($params['id']),
@@ -94,6 +102,7 @@ final class ProjectRoutes
         });
 
         $router->add('DELETE', '/api/v1/projects/{id}/members/{userId}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string, userId: string} $params */
             $this->service->removeMember(
                 $user,
                 PositiveId::parse($params['id']),
@@ -103,29 +112,35 @@ final class ProjectRoutes
         });
 
         $router->add('PUT', '/api/v1/projects/{id}/pin', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->pin($user, PositiveId::parse($params['id'])));
         });
 
         $router->add('DELETE', '/api/v1/projects/{id}/pin', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $this->service->unpin($user, PositiveId::parse($params['id']));
             return new Response(204);
         });
 
         $router->add('GET', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->get($user, PositiveId::parse($params['id'])));
         });
 
         $router->add('PATCH', '/api/v1/projects/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'project' => $this->service->update($user, PositiveId::parse($params['id']), $request->body),
             ]);
         });
 
         $router->add('GET', '/api/v1/projects/{id}/notes', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->notes($user, PositiveId::parse($params['id'])));
         });
 
         $router->add('PUT', '/api/v1/projects/{id}/notes', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->service->saveNotes($user, PositiveId::parse($params['id']), $request->body));
         });
     }

@@ -74,6 +74,9 @@ final class AgentRepository
         return $agentId;
     }
 
+    /**
+     * @return array{id: int, workspace_id: int, owner_user_id: int, name: string, is_active: bool, project_ids: list<int>, capabilities: list<string>, created_at: string, updated_at: string, token_expires_at: ?string, token_last_used_at: ?string}|null
+     */
     public function find(int $workspaceId, int $agentId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -83,10 +86,14 @@ final class AgentRepository
                 . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $agentId]);
+        /** @var array{id: mixed, workspace_id: mixed, owner_user_id: mixed, name: mixed, is_active: mixed, created_at: mixed, updated_at: mixed}|false $agent */
         $agent = $statement->fetch(PDO::FETCH_ASSOC);
         return $agent === false ? null : $this->normalize($agent);
     }
 
+    /**
+     * @return list<array{id: int, workspace_id: int, owner_user_id: int, name: string, is_active: bool, project_ids: list<int>, capabilities: list<string>, created_at: string, updated_at: string, token_expires_at: ?string, token_last_used_at: ?string}>
+     */
     public function listForWorkspace(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -126,6 +133,10 @@ final class AgentRepository
         $statement->execute(['workspace_id' => $workspaceId, 'agent_id' => $agentId, 'token_type' => 'api']);
     }
 
+    /**
+     * @param array{id: mixed, workspace_id: mixed, owner_user_id: mixed, name: mixed, is_active: mixed, created_at: mixed, updated_at: mixed} $agent
+     * @return array{id: int, workspace_id: int, owner_user_id: int, name: string, is_active: bool, project_ids: list<int>, capabilities: list<string>, created_at: string, updated_at: string, token_expires_at: ?string, token_last_used_at: ?string}
+     */
     private function normalize(array $agent): array
     {
         $workspaceId = (int) $agent['workspace_id'];
@@ -150,7 +161,12 @@ final class AgentRepository
              ORDER BY id DESC LIMIT 1'
         );
         $token->execute(['workspace_id' => $workspaceId, 'agent_id' => $agentId, 'token_type' => 'api']);
+        /** @var array{expires_at: mixed, last_used_at: mixed}|false $tokenData */
         $tokenData = $token->fetch(PDO::FETCH_ASSOC);
+        /** @var list<mixed> $projectIds */
+        $projectIds = $projects->fetchAll(PDO::FETCH_COLUMN);
+        /** @var list<mixed> $agentCapabilities */
+        $agentCapabilities = $capabilities->fetchAll(PDO::FETCH_COLUMN);
 
         return [
             'id' => $agentId,
@@ -158,8 +174,8 @@ final class AgentRepository
             'owner_user_id' => (int) $agent['owner_user_id'],
             'name' => (string) $agent['name'],
             'is_active' => (bool) $agent['is_active'],
-            'project_ids' => array_map('intval', $projects->fetchAll(PDO::FETCH_COLUMN)),
-            'capabilities' => array_map('strval', $capabilities->fetchAll(PDO::FETCH_COLUMN)),
+            'project_ids' => array_map('intval', $projectIds),
+            'capabilities' => array_map('strval', $agentCapabilities),
             'created_at' => (string) $agent['created_at'],
             'updated_at' => (string) $agent['updated_at'],
             'token_expires_at' => $tokenData === false || $tokenData['expires_at'] === null

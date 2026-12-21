@@ -111,6 +111,7 @@ final class GitHubInstallationRepository
         ]);
     }
 
+    /** @return list<array{installation_id: int, account_login: string}> */
     public function listForWorkspace(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -118,10 +119,12 @@ final class GitHubInstallationRepository
              WHERE workspace_id = :workspace_id ORDER BY account_login, installation_id'
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{installation_id: mixed, account_login: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'installation_id' => (int) $row['installation_id'],
             'account_login' => (string) $row['account_login'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
     public function isConnectedForWorkspace(int $workspaceId, int $installationId): bool

@@ -84,6 +84,7 @@ final class InboxEvents
         $this->events->removeForIssue($workspaceId, $issueId);
     }
 
+    /** @param array{id: int, body: string} $message @param list<int> $threadParticipantIds */
     public function recordMessage(
         int $workspaceId,
         int $projectId,
@@ -105,7 +106,9 @@ final class InboxEvents
                 if (preg_match_all($pattern, (string) $message['body'], $matches, PREG_OFFSET_CAPTURE) === false) {
                     continue;
                 }
-                foreach ($matches[0] as [$matchedText, $offset]) {
+                /** @var array{0: list<array{0: string, 1: int}>} $matches */
+                $offsetMatches = $matches[0];
+                foreach ($offsetMatches as [$matchedText, $offset]) {
                     $matchesByOffset[$offset][] = [
                         'member_id' => (int) $member['id'],
                         'length' => strlen($matchedText),
@@ -136,6 +139,8 @@ final class InboxEvents
         $this->recordAssignedBatch($workspaceId, $projectId, $actorId, $recipientId, [['id' => $issueId, 'title' => $title]]);
     }
 
+    /** @param list<array{id: int, title: string}> $issues */
+    /** @param list<array{id: int, title: string, ...}> $issues */
     public function recordAssignedBatch(int $workspaceId, int $projectId, int $actorId, ?int $recipientId, array $issues): void
     {
         if ($recipientId === null || $recipientId === $actorId || $issues === []) return;
@@ -239,6 +244,7 @@ final class InboxEvents
         $this->events->record($workspaceId, $recipients, $actorId, $type, $projectId, $issueId, $messageId, $summary, $detail);
     }
 
+    /** @return list<int> */
     private function visibleProjectIds(AuthenticatedUser $user): array
     {
         $visible = [];

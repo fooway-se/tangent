@@ -7,6 +7,13 @@ namespace Tangent\Modules\Auth;
 use PDO;
 use Tangent\Core\AuthenticatedUser;
 
+/**
+ * @phpstan-type AuthTokenRow array{
+ *   token_id: mixed, id: mixed, workspace_id: mixed, name: mixed, email: mixed, role: mixed,
+ *   csrf_hash: mixed, account_id: mixed, agent_id: mixed, agent_name: mixed,
+ *   workspace_purge_after: mixed, should_touch_last_used: mixed
+ * }
+ */
 final class TokenRepository
 {
     public function __construct(private readonly PDO $pdo)
@@ -77,6 +84,7 @@ final class TokenRepository
             'token_hash' => hash('sha256', $token),
             'token_type' => $type,
         ]);
+        /** @var AuthTokenRow|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         if ($row === false) {
             return null;

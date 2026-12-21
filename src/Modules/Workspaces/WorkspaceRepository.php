@@ -6,17 +6,28 @@ namespace Tangent\Modules\Workspaces;
 
 use PDO;
 
+/**
+ * @phpstan-type Workspace array{id: int, name: string, slug: string, role: string}
+ * @phpstan-type CreatedWorkspace array{id: int, name: string, slug: string}
+ * @phpstan-type WorkspaceState array{name: string, purge_after: string|null, purge_due: mixed}
+ * @phpstan-type AccountWorkspaceRow array{id: mixed, name: mixed, slug: mixed, role: mixed, purge_after?: mixed}
+ * @phpstan-type DeletedWorkspace array{id: int, name: string, slug: string, role: string, purge_after: string}
+ * @phpstan-type DeletionProjectMove array{destination_id: int, project_ids: list<int>}
+ */
 final class WorkspaceRepository
 {
     public function __construct(private readonly PDO $pdo)
     {
     }
 
+    /** @return list<int> */
     public function ids(): array
     {
         $statement = $this->pdo->prepare('SELECT id FROM workspaces WHERE purge_after IS NULL ORDER BY id');
         $statement->execute();
-        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        /** @var list<mixed> $ids */
+        $ids = $statement->fetchAll(PDO::FETCH_COLUMN);
+        return array_map('intval', $ids);
     }
 
     public function name(int $workspaceId): ?string
@@ -27,6 +38,7 @@ final class WorkspaceRepository
         return $name === false ? null : (string) $name;
     }
 
+    /** @return list<array{id: int, email: string}> */
     public function activeAdmins(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -37,12 +49,15 @@ final class WorkspaceRepository
              ORDER BY users.id"
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{id: mixed, email: mixed}> $admins */
+        $admins = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $admin): array => [
             'id' => (int) $admin['id'],
             'email' => (string) $admin['email'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $admins);
     }
 
+    /** @return list<Workspace> */
     public function listForAccount(int $accountId): array
     {
         $statement = $this->pdo->prepare(
@@ -53,9 +68,12 @@ final class WorkspaceRepository
              ORDER BY w.name, w.id'
         );
         $statement->execute(['account_id' => $accountId]);
-        return array_map(self::workspace(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<AccountWorkspaceRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::workspace(...), $rows);
     }
 
+    /** @return Workspace|null */
     public function findForAccount(int $workspaceId, int $accountId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -66,6 +84,7 @@ final class WorkspaceRepository
              LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
+        /** @var AccountWorkspaceRow|false $workspace */
         $workspace = $statement->fetch(PDO::FETCH_ASSOC);
         return $workspace === false ? null : self::workspace($workspace);
     }
@@ -85,6 +104,7 @@ final class WorkspaceRepository
         $statement->fetchColumn();
     }
 
+    /** @return CreatedWorkspace */
     public function create(string $name, string $slug): array
     {
         $statement = $this->pdo->prepare(
@@ -105,6 +125,7 @@ final class WorkspaceRepository
         return $statement->rowCount() === 1;
     }
 
+    /** @return WorkspaceState|null */
     public function stateForUpdate(int $workspaceId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -112,10 +133,12 @@ final class WorkspaceRepository
              FROM workspaces WHERE id = :workspace_id FOR UPDATE'
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var array{name: mixed, purge_after: mixed, purge_due: mixed}|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $row;
     }
 
+    /** @return array<int, WorkspaceState|null> */
     public function lockDeletionWorkspaces(int $accountId, int $workspaceId): array
     {
         $ids = [$workspaceId];
@@ -134,6 +157,7 @@ final class WorkspaceRepository
         return $states;
     }
 
+    /** @return list<DeletedWorkspace> */
     public function deletedForAccount(int $accountId): array
     {
         $statement = $this->pdo->prepare(
@@ -145,10 +169,12 @@ final class WorkspaceRepository
              ORDER BY w.purge_after, w.id"
         );
         $statement->execute(['account_id' => $accountId]);
+        /** @var list<array{id: mixed, name: mixed, slug: mixed, purge_after: mixed, role: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             ...self::workspace($row),
             'purge_after' => self::isoTimestamp($row['purge_after']),
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
     public function setPurgeDeadline(int $workspaceId): string
@@ -162,7 +188,9 @@ final class WorkspaceRepository
         if ($workspace === null) {
             throw new \RuntimeException('Unable to set a deletion deadline for a missing workspace.');
         }
-        return self::isoTimestamp($workspace['purge_after']);
+        /** @var string $purgeAfter */
+        $purgeAfter = $workspace['purge_after'];
+        return self::isoTimestamp($purgeAfter);
     }
 
     public function recordDeletionProjectMoves(int $workspaceId, int $destinationId, array $projectIds): void
@@ -176,6 +204,7 @@ final class WorkspaceRepository
         }
     }
 
+    /** @return DeletionProjectMove|null */
     public function deletionProjectMoves(int $workspaceId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -183,6 +212,7 @@ final class WorkspaceRepository
              WHERE workspace_id = :workspace_id ORDER BY project_id' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId]);
+        /** @var list<array{destination_workspace_id: mixed, project_id: mixed}> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         if ($rows === []) return null;
         return [
@@ -197,6 +227,7 @@ final class WorkspaceRepository
             ->execute(['workspace_id' => $workspaceId]);
     }
 
+    /** @return Workspace|null */
     public function findRecoverableForAccount(int $workspaceId, int $accountId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -207,6 +238,7 @@ final class WorkspaceRepository
                AND w.purge_after > UTC_TIMESTAMP() FOR UPDATE'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
+        /** @var AccountWorkspaceRow|false $workspace */
         $workspace = $statement->fetch(PDO::FETCH_ASSOC);
         return $workspace === false ? null : self::workspace($workspace);
     }
@@ -221,11 +253,14 @@ final class WorkspaceRepository
         return $statement->rowCount() === 1;
     }
 
+    /** @return list<int> */
     public function expiredIds(): array
     {
         $statement = $this->pdo->prepare('SELECT id FROM workspaces WHERE purge_after <= UTC_TIMESTAMP() ORDER BY id');
         $statement->execute();
-        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        /** @var list<mixed> $ids */
+        $ids = $statement->fetchAll(PDO::FETCH_COLUMN);
+        return array_map('intval', $ids);
     }
 
     public function deleteExpired(int $workspaceId): bool
@@ -240,6 +275,10 @@ final class WorkspaceRepository
         return str_replace(' ', 'T', $timestamp) . 'Z';
     }
 
+    /**
+     * @param AccountWorkspaceRow $row
+     * @return Workspace
+     */
     private static function workspace(array $row): array
     {
         return [

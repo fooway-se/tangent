@@ -10,12 +10,17 @@ use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
 use Tangent\Core\Permissions;
 
+/**
+ * @phpstan-import-type EmailSettings from EmailNotificationRepository
+ * @phpstan-type PublicEmailSettings array{enabled: bool, frequency: string, time_zone: string, next_send_at: string|null}
+ */
 final class EmailNotificationsService
 {
     public function __construct(private readonly EmailNotificationRepository $notifications)
     {
     }
 
+    /** @return PublicEmailSettings */
     public function settings(AuthenticatedUser $user): array
     {
         $this->requireAdmin($user);
@@ -29,6 +34,7 @@ final class EmailNotificationsService
         ]);
     }
 
+    /** @return PublicEmailSettings */
     public function update(AuthenticatedUser $user, array $input): array
     {
         $this->requireAdmin($user);
@@ -89,6 +95,10 @@ final class EmailNotificationsService
         }
     }
 
+    /**
+     * @param EmailSettings $settings
+     * @return PublicEmailSettings
+     */
     private static function publicSettings(array $settings): array
     {
         return [

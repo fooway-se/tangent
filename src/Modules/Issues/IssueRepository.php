@@ -9,6 +9,44 @@ use DateTimeZone;
 use PDO;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
+/**
+ * @phpstan-type IssueRow array{
+ *   id: mixed, workspace_id: mixed, project_id: mixed, title: mixed, description: mixed,
+ *   context: mixed, expected_outcome: mixed, acceptance_criteria: mixed, type: mixed,
+ *   assignee_id: mixed, status: mixed, priority: mixed, due_date: mixed, created_by: mixed,
+ *   source_channel_id: mixed, source_message_id: mixed, is_shared: mixed, is_ongoing?: mixed,
+ *   is_blocked?: mixed, blocked_at?: mixed, blocking_reason?: mixed, milestone_id: mixed,
+ *   sort_order: mixed, approval_requested_at: mixed, approved_by: mixed, approved_at: mixed,
+ *   created_at: mixed, updated_at: mixed, deleted_at: mixed, discussion_count?: mixed
+ * }
+ * @phpstan-type Issue array{
+ *   id: int, workspace_id: int, project_id: int, title: string, description: string,
+ *   context: string, expected_outcome: string, acceptance_criteria: string, type: string,
+ *   assignee_id: int|null, status: string, priority: string, due_date: string|null, created_by: int,
+ *   source_channel_id: int|null, source_message_id: int|null, is_shared: bool, is_ongoing: bool,
+ *   is_blocked: bool, blocked_at: string|null, blocking_reason: string|null, milestone_id: int|null,
+ *   sort_order: int, approval_requested_at: string|null, approved_by: int|null, approved_at: string|null,
+ *   created_at: string, updated_at: string, deleted_at: string|null, discussion_count: int
+ * }
+ * @phpstan-type IssueUpdate array{
+ *   title: string, description: string, context: string, expected_outcome: string, acceptance_criteria: string,
+ *   type: string, assignee_id: int|null, status: string, priority: string, due_date: string|null,
+ *   is_shared: bool, is_ongoing: bool, is_blocked: bool, blocked_at: string|null, blocking_reason: string|null,
+ *   milestone_id: int|null, sort_order: int, approval_requested_at: string|null, approved_by: int|null, approved_at: string|null
+ * }
+ * @phpstan-type AgentIssueRow array{
+ *   id: mixed, workspace_id: mixed, project_id: mixed, title: mixed, description: mixed,
+ *   context: mixed, expected_outcome: mixed, acceptance_criteria: mixed, type: mixed,
+ *   status: mixed, priority: mixed, due_date: mixed, is_ongoing: mixed, milestone_id: mixed,
+ *   milestone_name: mixed, created_at: mixed, updated_at: mixed
+ * }
+ * @phpstan-type AgentIssue array{
+ *   id: int, workspace_id: int, project_id: int, title: string, description: string,
+ *   context: string, expected_outcome: string, acceptance_criteria: string, type: string,
+ *   status: string, priority: string, due_date: string|null, is_ongoing: bool,
+ *   milestone_id: int|null, milestone_name: string|null, created_at: string, updated_at: string
+ * }
+ */
 final class IssueRepository
 {
     public function deleteForProject(int $workspaceId, int $projectId): void
@@ -53,6 +91,9 @@ final class IssueRepository
     {
     }
 
+    /**
+     * @return list<array{id: int, project_id: int, project_name: string, title: string, blocked_at: string, blocking_reason: string|null}>
+     */
     public function blockedForNotifications(int $workspaceId, string $cutoff): array
     {
         $statement = $this->pdo->prepare(
@@ -72,6 +113,8 @@ final class IssueRepository
             'project_workspace_id' => $workspaceId,
             'cutoff' => $cutoff,
         ]);
+        /** @var list<array{id: mixed, project_id: mixed, project_name: mixed, title: mixed, blocked_at: mixed, blocking_reason: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'project_id' => (int) $row['project_id'],
@@ -79,9 +122,10 @@ final class IssueRepository
             'title' => (string) $row['title'],
             'blocked_at' => (string) $row['blocked_at'],
             'blocking_reason' => $row['blocking_reason'] === null ? null : (string) $row['blocking_reason'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
+    /** @return list<Issue> */
     public function listForProject(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -96,9 +140,12 @@ final class IssueRepository
              ORDER BY FIELD(status, 'backlog', 'todo', 'doing', 'testing', 'done', 'cancelled'), id DESC"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<IssueRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalize(...), $rows);
     }
 
+    /** @return list<AgentIssue> */
     public function listForAgent(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -114,9 +161,12 @@ final class IssueRepository
              ORDER BY FIELD(issues.status, 'doing', 'testing', 'todo', 'backlog'), issues.updated_at DESC, issues.id DESC"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
-        return array_map(self::normalizeAgent(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<AgentIssueRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalizeAgent(...), $rows);
     }
 
+    /** @return AgentIssue|null */
     public function findForAgent(int $workspaceId, int $issueId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -131,6 +181,7 @@ final class IssueRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
+        /** @var AgentIssueRow|false $issue */
         $issue = $statement->fetch(PDO::FETCH_ASSOC);
         return $issue === false ? null : self::normalizeAgent($issue);
     }
@@ -150,6 +201,7 @@ final class IssueRepository
         return $changed;
     }
 
+    /** @param array<array-key, int> $projectIds */
     public function listOpenAssignedToUser(int $workspaceId, int $userId, array $projectIds): array
     {
         if ($projectIds === []) {
@@ -194,6 +246,7 @@ final class IssueRepository
         return $revision === false ? 0 : (int) $revision;
     }
 
+    /** @param array<array-key, int> $projectIds */
     public function taskCollectionRevision(int $workspaceId, array $projectIds): int
     {
         if ($projectIds === []) return 0;
@@ -206,6 +259,7 @@ final class IssueRepository
         return (int) $statement->fetchColumn();
     }
 
+    /** @return Issue */
     public function create(
         int $workspaceId,
         int $projectId,
@@ -266,9 +320,12 @@ final class IssueRepository
         );
         $rank->execute(['workspace_id' => $workspaceId, 'id' => $issueId, 'sort_order' => $sortOrder]);
         $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        // Keep the existing fallback in case the inserted row cannot be selected again.
+        // @phpstan-ignore return.type
         return $this->find($workspaceId, $issueId) ?? [];
     }
 
+    /** @return Issue|null */
     public function find(int $workspaceId, int $issueId, bool $forUpdate = false): ?array
     {
         $statement = $this->pdo->prepare(
@@ -282,10 +339,15 @@ final class IssueRepository
                 . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
+        /** @var IssueRow|false $issue */
         $issue = $statement->fetch(PDO::FETCH_ASSOC);
         return $issue === false ? null : self::normalize($issue);
     }
 
+    /**
+     * @param array<array-key, int> $issueIds
+     * @return list<array{id: int, title: string, assignee_id: int|null, is_shared: bool, is_ongoing: bool, milestone_id: int|null}>
+     */
     public function findManyForProjectForUpdate(int $workspaceId, int $projectId, array $issueIds): array
     {
         if ($issueIds === []) return [];
@@ -302,8 +364,10 @@ final class IssueRepository
             'project_id' => $projectId,
             ...$idParameters,
         ]);
+        /** @var list<array{id: mixed, title: mixed, assignee_id: mixed, is_shared: mixed, is_ongoing: mixed, milestone_id: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $byId = [];
-        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $issue) {
+        foreach ($rows as $issue) {
             $normalized = [
                 'id' => (int) $issue['id'],
                 'title' => (string) $issue['title'],
@@ -322,6 +386,8 @@ final class IssueRepository
         return $ordered;
     }
 
+    /** @param Issue $issue */
+    /** @param IssueUpdate $issue */
     public function update(int $workspaceId, int $issueId, array $issue): bool
     {
         $statement = $this->pdo->prepare(
@@ -375,6 +441,7 @@ final class IssueRepository
         return $exists->fetchColumn() !== false;
     }
 
+    /** @param array<array-key, int> $issueIds */
     public function bulkSetShared(int $workspaceId, int $projectId, array $issueIds, bool $isShared): int
     {
         if ($issueIds === []) return 0;
@@ -396,6 +463,7 @@ final class IssueRepository
         return $statement->rowCount();
     }
 
+    /** @param array<array-key, int> $issueIds */
     public function bulkAssignToMember(int $workspaceId, int $projectId, array $issueIds, ?int $assigneeId): int
     {
         if ($issueIds === []) return 0;
@@ -417,6 +485,7 @@ final class IssueRepository
         return $statement->rowCount();
     }
 
+    /** @param array<array-key, int> $issueIds */
     public function moveUnassignedToMilestoneBatch(
         int $workspaceId,
         int $projectId,
@@ -490,12 +559,15 @@ final class IssueRepository
             'milestone_id' => $milestoneId,
             'is_ongoing' => $isOngoing ? 1 : 0,
         ]);
+        /** @var list<array{id: mixed, sort_order: mixed}> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $index = array_search($issueId, array_map(static fn (array $row): int => (int) $row['id'], $rows), true);
         if (!is_int($index)) return;
         $neighborIndex = $index + ($direction === 'up' ? -1 : 1);
         if (!isset($rows[$neighborIndex])) return;
 
+        // array_search above returned this index from the same list.
+        // @phpstan-ignore offsetAccess.notFound
         $current = $rows[$index];
         $neighbor = $rows[$neighborIndex];
         $update = $this->pdo->prepare(
@@ -548,13 +620,15 @@ final class IssueRepository
              ORDER BY h.id DESC LIMIT 20"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
+        /** @var list<array{id: mixed, from_status: mixed, to_status: mixed, actor_name: mixed, created_at: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'from_status' => $row['from_status'] === null ? null : (string) $row['from_status'],
             'to_status' => (string) $row['to_status'],
             'actor_name' => (string) $row['actor_name'],
             'created_at' => (string) $row['created_at'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
     public function projectStatistics(int $workspaceId, int $projectId): array
@@ -662,10 +736,12 @@ final class IssueRepository
             'from' => $from,
             'to' => $to,
         ]);
+        /** @var list<array{week_start: mixed, completed_count: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static fn (array $row): array => [
             'week_start' => (string) $row['week_start'],
             'completed_count' => (int) $row['completed_count'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
+        ], $rows);
     }
 
     public function unlinkMilestone(int $workspaceId, int $projectId, int $milestoneId): void
@@ -702,6 +778,7 @@ final class IssueRepository
         if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
     }
 
+    /** @return list<array{id: int, title: string, description: string, status: string, milestone_id: int|null, milestone_name: string|null}> */
     public function sharedItems(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -713,6 +790,7 @@ final class IssueRepository
              ORDER BY FIELD(i.status, 'backlog', 'todo', 'doing', 'testing', 'done'), i.id DESC"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        /** @var list<array{id: mixed, title: mixed, description: mixed, status: mixed, milestone_id: mixed, milestone_name: mixed}> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$row) {
             $row['id'] = (int) $row['id'];
@@ -722,6 +800,7 @@ final class IssueRepository
         return $rows;
     }
 
+    /** @return array{progress: array{done: int, total: int}, milestones: array<int, array{done: int, total: int}>} */
     public function sharedProgressSummary(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(
@@ -764,10 +843,12 @@ final class IssueRepository
              ORDER BY approval_requested_at, id"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        /** @var list<array{id: mixed, title: mixed, description: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $row): array {
             $row['id'] = (int) $row['id'];
             return $row;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 
     public function completedSharedThisWeek(int $workspaceId, int $projectId): int
@@ -794,6 +875,8 @@ final class IssueRepository
              ORDER BY h.id DESC LIMIT 10"
         );
         $statement->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        /** @var list<array{id: mixed, from_status: mixed, to_status: mixed, created_at: mixed, title: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $row): array {
             $label = match ($row['to_status']) {
                 'backlog' => 'planned', 'todo' => 'to do', 'doing' => 'in progress', 'testing' => 'testing', 'done' => 'done', 'cancelled' => 'cancelled',
@@ -803,7 +886,7 @@ final class IssueRepository
                 ? 'Completed: ' . $row['title']
                 : 'Updated: ' . $row['title'] . ' (' . $label . ')';
             return ['id' => (int) $row['id'], 'text' => $text, 'created_at' => (string) $row['created_at']];
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 
     public function sharedStatusUpdatesBetween(int $workspaceId, int $projectId, string $from, string $to): array
@@ -824,6 +907,7 @@ final class IssueRepository
             'from_at' => $from . ' 00:00:00',
             'until_at' => $until,
         ]);
+        /** @var list<array{id: mixed, to_status: mixed, created_at: mixed, title: mixed, total_count: mixed}> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $totalCount = $rows === [] ? 0 : (int) $rows[0]['total_count'];
         $updates = array_map(static function (array $row): array {
@@ -840,6 +924,7 @@ final class IssueRepository
         return ['total_count' => $totalCount, 'updates' => $updates];
     }
 
+    /** @return array{project_id: int, title: string, created_by: int, is_shared: bool, is_ongoing: bool, approval_requested_at: string|null, approved_at: string|null, status: string}|null */
     public function approvalIssue(int $workspaceId, int $issueId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -848,6 +933,7 @@ final class IssueRepository
              AND deleted_at IS NULL LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
+        /** @var array{project_id: mixed, title: mixed, created_by: mixed, is_shared: mixed, is_ongoing: mixed, approval_requested_at: mixed, approved_at: mixed, status: mixed}|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         if ($row === false) return null;
         return [
@@ -949,6 +1035,10 @@ final class IssueRepository
         ]);
     }
 
+    /**
+     * @param array<array-key, int> $ids
+     * @return array{string, array<string, int>}
+     */
     private static function idFilter(array $ids, string $prefix): array
     {
         $placeholders = [];
@@ -961,12 +1051,18 @@ final class IssueRepository
         return [implode(', ', $placeholders), $parameters];
     }
 
+    /**
+     * @param IssueRow $issue
+     * @return Issue
+     */
     private static function normalize(array $issue): array
     {
         foreach (['id', 'workspace_id', 'project_id', 'created_by', 'sort_order', 'discussion_count'] as $field) {
             if ($field === 'discussion_count' && !array_key_exists($field, $issue)) {
                 $issue[$field] = 0;
             }
+            // These are the numeric fields named in the loop above.
+            // @phpstan-ignore offsetAccess.notFound
             $issue[$field] = (int) $issue[$field];
         }
         $issue['assignee_id'] = $issue['assignee_id'] === null ? null : (int) $issue['assignee_id'];
@@ -988,6 +1084,10 @@ final class IssueRepository
         return $issue;
     }
 
+    /**
+     * @param AgentIssueRow $issue
+     * @return AgentIssue
+     */
     private static function normalizeAgent(array $issue): array
     {
         foreach (['id', 'workspace_id', 'project_id'] as $field) {

@@ -7,6 +7,7 @@ namespace Tangent\Modules\GitHub;
 use PDO;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
+/** @phpstan-import-type CheckRun from GitHubCheckRun */
 final class GitHubCheckRunRepository
 {
     public function captureForMove(ProjectTransferSnapshot $snapshot): void
@@ -25,6 +26,7 @@ final class GitHubCheckRunRepository
     {
     }
 
+    /** @param CheckRun $checkRun */
     public function record(int $pullRequestId, array $checkRun): bool
     {
         $statement = $this->pdo->prepare(
@@ -59,8 +61,10 @@ final class GitHubCheckRunRepository
         return $changed;
     }
 
+    /** @param list<array{id: int, ...<string, mixed>}> $pullRequests */
     public function listForPullRequests(array $pullRequests): array
     {
+        /** @var array<int, list<array{id: int, name: mixed, html_url: mixed, status: mixed, conclusion: mixed, started_at: mixed, completed_at: mixed, github_updated_at: mixed}>> $runsByPullRequest */
         $runsByPullRequest = [];
         $pullRequestIds = [];
         foreach ($pullRequests as $pullRequest) {
@@ -85,8 +89,12 @@ final class GitHubCheckRunRepository
              ORDER BY pull_request_id, github_updated_at DESC, github_check_run_id DESC'
         );
         $statement->execute($parameters);
-        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        /** @var list<array{pull_request_id: mixed, github_check_run_id: mixed, name: mixed, html_url: mixed, status: mixed, conclusion: mixed, started_at: mixed, completed_at: mixed, github_updated_at: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
             $pullRequestId = (int) $row['pull_request_id'];
+            // The SELECT is scoped to the pull request IDs initialized above.
+            // @phpstan-ignore offsetAccess.notFound
             if (count($runsByPullRequest[$pullRequestId]) >= self::MAX_RETURNED_RUNS_PER_PULL_REQUEST) continue;
             $runsByPullRequest[$pullRequestId][] = [
                 'id' => (int) $row['github_check_run_id'],

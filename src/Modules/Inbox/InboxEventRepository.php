@@ -6,6 +6,10 @@ namespace Tangent\Modules\Inbox;
 
 use PDO;
 
+/**
+ * @phpstan-type InboxEventDbRow array{id: mixed, type: mixed, actor_name: string, summary: string, detail: string|null, project_id: mixed, project_name: string, issue_id: mixed, message_id: mixed, read: mixed, done: mixed, created_at: string}
+ * @phpstan-type InboxEvent array{id: int, type: string, actor_name: string, summary: string, detail: string|null, project_id: int, project_name: string, issue_id: int|null, message_id: int|null, read: bool, done: bool, created_at: string}
+ */
 final class InboxEventRepository
 {
     public const EVENT_PAGE_SIZE = 50;
@@ -61,6 +65,8 @@ final class InboxEventRepository
         }
     }
 
+    /** @param list<array{id: int, title: string}> $issues */
+    /** @param list<array{id: int, title: string, ...}> $issues */
     public function recordAssignedBatch(int $workspaceId, int $projectId, int $actorId, int $recipientId, array $issues): void
     {
         if ($issues === [] || $recipientId === $actorId) return;
@@ -97,6 +103,11 @@ final class InboxEventRepository
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
     }
 
+    /** @param list<int> $projectIds @return list<InboxEvent> */
+    /**
+     * @param list<int> $projectIds
+     * @return list<InboxEvent>
+     */
     public function listForUser(int $workspaceId, int $userId, array $projectIds): array
     {
         if ($projectIds === []) return [];
@@ -113,9 +124,15 @@ final class InboxEventRepository
              ORDER BY e.id DESC LIMIT 200'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'recipient_id' => $userId, ...$parameters]);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<InboxEventDbRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalize(...), $rows);
     }
 
+    /**
+     * @param list<int> $projectIds
+     * @return array{events: list<InboxEvent>, has_more: bool, next_cursor: int|null, counts: array{unread: int, mentions: int}}
+     */
     public function listPageForUser(int $workspaceId, int $userId, array $projectIds, string $tab, ?int $beforeId): array
     {
         if ($projectIds === []) {
@@ -143,6 +160,7 @@ final class InboxEventRepository
              ORDER BY e.id DESC LIMIT ' . (self::EVENT_PAGE_SIZE + 1)
         );
         $statement->execute(['workspace_id' => $workspaceId, 'recipient_id' => $userId, ...$parameters]);
+        /** @var list<InboxEventDbRow> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $hasMore = count($rows) > self::EVENT_PAGE_SIZE;
         if ($hasMore) array_pop($rows);
@@ -150,9 +168,11 @@ final class InboxEventRepository
         $nextCursor = $hasMore && $events !== [] ? $events[array_key_last($events)]['id'] : null;
 
         $counts = $this->countsForUser($workspaceId, $userId, $projectIds);
+        /** @var array{unread: int, mentions: int} $counts */
         return ['events' => $events, 'has_more' => $hasMore, 'next_cursor' => $nextCursor, 'counts' => $counts];
     }
 
+    /** @param list<int> $projectIds @return array{unread: int, mentions: int} */
     private function countsForUser(int $workspaceId, int $userId, array $projectIds): array
     {
         [$filter, $parameters] = self::idFilter($projectIds, 'count_project');
@@ -169,6 +189,8 @@ final class InboxEventRepository
         return ['unread' => (int) ($counts['unread_count'] ?? 0), 'mentions' => (int) ($counts['mention_count'] ?? 0)];
     }
 
+    /** @param list<int> $projectIds @return InboxEvent|null */
+    /** @param list<int> $projectIds @return InboxEvent|null */
     public function updateForUser(int $workspaceId, int $userId, int $eventId, array $changes, array $projectIds): ?array
     {
         if ($projectIds === []) return null;
@@ -188,6 +210,7 @@ final class InboxEventRepository
         return $this->findForUser($workspaceId, $userId, $eventId, $projectIds);
     }
 
+    /** @param list<int> $projectIds */
     public function markAllRead(int $workspaceId, int $userId, array $projectIds): void
     {
         if ($projectIds === []) return;
@@ -200,6 +223,8 @@ final class InboxEventRepository
         $statement->execute(['workspace_id' => $workspaceId, 'recipient_id' => $userId, ...$parameters]);
     }
 
+    /** @param list<int> $projectIds @return InboxEvent|null */
+    /** @param list<int> $projectIds @return InboxEvent|null */
     private function findForUser(int $workspaceId, int $userId, int $eventId, array $projectIds): ?array
     {
         [$filter, $parameters] = self::idFilter($projectIds, 'project');
@@ -215,10 +240,15 @@ final class InboxEventRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'recipient_id' => $userId, 'id' => $eventId, ...$parameters]);
+        /** @var InboxEventDbRow|false $event */
         $event = $statement->fetch(PDO::FETCH_ASSOC);
         return $event === false ? null : self::normalize($event);
     }
 
+    /**
+     * @param list<int> $ids
+     * @return array{0: string, 1: array<string, int>}
+     */
     private static function idFilter(array $ids, string $prefix): array
     {
         $placeholders = [];
@@ -231,6 +261,10 @@ final class InboxEventRepository
         return [implode(', ', $placeholders), $parameters];
     }
 
+    /**
+     * @param InboxEventDbRow $event
+     * @return InboxEvent
+     */
     private static function normalize(array $event): array
     {
         foreach (['id', 'project_id'] as $field) $event[$field] = (int) $event[$field];

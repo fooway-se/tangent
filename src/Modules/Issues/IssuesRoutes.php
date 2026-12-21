@@ -23,6 +23,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $this->service->approve($user, PositiveId::parse($params['id']));
             return Response::json(200, ['approved' => true]);
         });
@@ -32,6 +33,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, [
                 'issue' => $this->service->createFromMessage($user, PositiveId::parse($params['id'])),
             ]);
@@ -42,6 +44,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $projectId = PositiveId::parse($params['id']);
             $revision = $this->service->listRevision($user, $projectId);
             return IssueListResponse::conditional(
@@ -56,6 +59,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $projectId = PositiveId::parse($params['id']);
             $revision = $this->service->statisticsRevision($user, $projectId);
             return IssueListResponse::conditional(
@@ -71,6 +75,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'moved_count' => $this->service->moveUnassignedToMilestone(
                     $user,
@@ -85,6 +90,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'assigned_count' => $this->service->bulkAssign(
                     $user,
@@ -99,6 +105,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'updated_count' => $this->service->bulkSetShared(
                     $user,
@@ -113,6 +120,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'transitions' => $this->service->statusHistory($user, PositiveId::parse($params['id'])),
             ]);
@@ -123,6 +131,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'messages' => $this->service->discussion($user, PositiveId::parse($params['id'])),
             ]);
@@ -133,6 +142,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, [
                 'message' => $this->service->addDiscussionMessage(
                     $user,
@@ -147,6 +157,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string, messageId: string} $params */
             return Response::json(200, [
                 'message' => $this->service->editDiscussionMessage(
                     $user,
@@ -162,6 +173,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string, messageId: string} $params */
             $this->service->deleteDiscussionMessage(
                 $user,
                 PositiveId::parse($params['id']),
@@ -175,6 +187,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, [
                 'issue' => $this->service->create($user, PositiveId::parse($params['id']), $request->body),
             ]);
@@ -185,6 +198,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'issue' => $this->service->update($user, PositiveId::parse($params['id']), $request->body),
             ]);
@@ -195,6 +209,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'issue' => $this->service->move($user, PositiveId::parse($params['id']), $request->body),
             ]);
@@ -205,6 +220,7 @@ final class IssuesRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
+            /** @var array{id: string} $params */
             $this->service->delete($user, PositiveId::parse($params['id']));
             return Response::json(204);
         });

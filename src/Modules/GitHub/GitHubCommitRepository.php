@@ -18,6 +18,7 @@ final class GitHubCommitRepository
     {
     }
 
+    /** @return list<array{id: int, repository_full_name: string, sha: string, message: string, html_url: string, author_login: string, committed_at: string}> */
     public function listForIssue(int $workspaceId, int $issueId): array
     {
         $statement = $this->pdo->prepare(
@@ -28,12 +29,15 @@ final class GitHubCommitRepository
              LIMIT 50'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
+        /** @var list<array{id: mixed, repository_full_name: mixed, sha: mixed, message: mixed, html_url: mixed, author_login: mixed, committed_at: mixed}> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         return array_map(static function (array $commit): array {
             $commit['id'] = (int) $commit['id'];
             return $commit;
-        }, $statement->fetchAll(PDO::FETCH_ASSOC));
+        }, $rows);
     }
 
+    /** @return array{workspace_id: int, project_id: int, issue_id: int, github_repository_id: int, github_repository_full_name: string}|null */
     public function findTargetForPush(int $repositoryId, int $installationId, int $issueId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -51,6 +55,7 @@ final class GitHubCommitRepository
             'installation_id' => $installationId,
             'issue_id' => $issueId,
         ]);
+        /** @var array{workspace_id: mixed, project_id: mixed, issue_id: mixed, github_repository_id: mixed, github_repository_full_name: mixed}|false $target */
         $target = $statement->fetch(PDO::FETCH_ASSOC);
         if ($target === false) return null;
         foreach (['workspace_id', 'project_id', 'issue_id', 'github_repository_id'] as $field) {
@@ -59,6 +64,7 @@ final class GitHubCommitRepository
         return $target;
     }
 
+    /** @param array{sha: string, message: string, html_url: string, author_login: string, committed_at: string} $commit */
     public function record(
         int $workspaceId,
         int $projectId,

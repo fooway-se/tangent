@@ -6,6 +6,7 @@ namespace Tangent\Core;
 
 final class Router
 {
+    /** @var list<array{method: string, regex: string, names: list<string>, handler: callable, authenticated: bool, allow_workspace_recovery: bool}> */
     private array $routes = [];
 
     public function add(string $method, string $path, callable $handler, bool $authenticated = true, bool $allowWorkspaceRecovery = false): void
@@ -31,6 +32,9 @@ final class Router
         ];
     }
 
+    /**
+     * @return array{handler: callable, authenticated: bool, allow_workspace_recovery: bool, params: array<string, string>}|null
+     */
     public function match(Request $request): ?array
     {
         foreach ($this->routes as $route) {
@@ -39,8 +43,11 @@ final class Router
             }
 
             array_shift($matches);
+            /** @var list<string> $matches */
             $params = [];
             foreach ($route['names'] as $index => $name) {
+                // Route names and regex captures are built from the same path segments.
+                // @phpstan-ignore offsetAccess.notFound
                 $params[$name] = rawurldecode($matches[$index]);
             }
 

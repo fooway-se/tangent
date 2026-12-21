@@ -13,6 +13,12 @@ use Tangent\Core\Permissions;
 use Tangent\Core\Request;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 
+/**
+ * @phpstan-import-type WorkspaceMember from UserRepository
+ * @phpstan-import-type WorkspaceUser from UserRepository
+ * @phpstan-type PublicUser array{id: int, workspace_id: int, name: string, email: string, role: string, workspace_pending_deletion?: bool}
+ * @phpstan-type SessionData array{user: PublicUser, session_token: string, csrf_token: string, expires_at: string}
+ */
 final class AuthService
 {
     private const LOGIN_IP_LIMIT = 100;
@@ -29,6 +35,7 @@ final class AuthService
     ) {
     }
 
+    /** @return SessionData */
     public function login(Request $request): array
     {
         $email = UserRepository::normalizeEmail((string) ($request->body['email'] ?? ''));
@@ -101,6 +108,7 @@ final class AuthService
         }
     }
 
+    /** @return SessionData */
     public function createSessionForMember(int $workspaceId, int $userId): array
     {
         $user = $this->users->findById($workspaceId, $userId);
@@ -127,6 +135,7 @@ final class AuthService
         ];
     }
 
+    /** @return array{id: int, label: string, token: string} */
     public function createApiToken(AuthenticatedUser $user, string $label, string $remoteAddress): array
     {
         if (!Permissions::can($user, 'tokens.create')) {
@@ -337,6 +346,10 @@ final class AuthService
         return $this->users->createWorkspaceUser($actor->workspaceId, $name, $email, $password, $role);
     }
 
+    /**
+     * @param WorkspaceMember|WorkspaceUser $user
+     * @return PublicUser
+     */
     private function publicUser(array $user): array
     {
         return [

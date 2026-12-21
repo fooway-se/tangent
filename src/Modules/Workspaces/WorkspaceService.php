@@ -13,6 +13,13 @@ use Tangent\Core\Permissions;
 use Tangent\Modules\Auth\TokenRepository;
 use Tangent\Modules\Auth\UserRepository;
 
+/**
+ * @phpstan-type WorkspaceSwitch array{
+ *   user: array{id: int, workspace_id: int, name: string, email: string, role: string},
+ *   workspace: array{id: int, name: string, slug: string, role: string},
+ *   session_token: string, csrf_token: string, expires_at: string
+ * }
+ */
 final class WorkspaceService
 {
     public function __construct(
@@ -94,6 +101,7 @@ final class WorkspaceService
         return [...$workspace, 'name' => $name];
     }
 
+    /** @return WorkspaceSwitch */
     public function switch(AuthenticatedUser $user, int $workspaceId): array
     {
         if (!Permissions::can($user, 'workspaces.switch')) {

@@ -12,12 +12,14 @@ use Tangent\Core\MigrationRunner;
 use Tangent\Modules\Auth\PasswordSecurity;
 use Tangent\Modules\Auth\UserRepository;
 
+/** @phpstan-import-type InstallInput from InstallerInput */
 final class PdoInstallDatabase implements InstallDatabase
 {
     public function __construct(private readonly string $migrationsDirectory)
     {
     }
 
+    /** @param InstallInput $input */
     public function initialize(array $input): int
     {
         try {

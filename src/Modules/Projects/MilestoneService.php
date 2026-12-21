@@ -12,6 +12,7 @@ use Tangent\Core\AuthenticatedUser;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Issues\IssueRepository;
 
+/** @phpstan-import-type Project from ProjectRepository */
 final class MilestoneService
 {
     public function __construct(
@@ -83,6 +84,7 @@ final class MilestoneService
         }
     }
 
+    /** @return array{0: string, 1: string|null} */
     private static function fields(array $input, ?string $currentName, ?string $currentDate, bool $partial): array
     {
         if ($partial && !array_intersect(['name', 'due_date', 'archived'], array_keys($input))) {
@@ -107,6 +109,7 @@ final class MilestoneService
         return $date !== false && $date->format('Y-m-d') === $value;
     }
 
+    /** @return Project */
     private function requireManage(AuthenticatedUser $user, int $projectId): array
     {
         $project = $this->projects->find($user->workspaceId, $projectId);

@@ -15,6 +15,11 @@ use Tangent\Core\Mailer;
 use Tangent\Modules\Projects\ProjectRepository;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 
+/**
+ * @phpstan-import-type InviteListItem from CredentialTokenRepository
+ * @phpstan-import-type InviteRecord from CredentialTokenRepository
+ * @phpstan-import-type SessionData from AuthService
+ */
 final class CredentialService
 {
     private const INVITE_LIFETIME_SECONDS = 604800;
@@ -37,6 +42,7 @@ final class CredentialService
     ) {
     }
 
+    /** @return array{id: int, email: string, name: string, role: string, project_ids: list<int>, expires_at: string} */
     public function createInvite(AuthenticatedUser $actor, array $body, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
@@ -98,6 +104,7 @@ final class CredentialService
         return $invite;
     }
 
+    /** @return list<InviteListItem> */
     public function listInvites(AuthenticatedUser $actor): array
     {
         $this->requireAdmin($actor);
@@ -107,6 +114,7 @@ final class CredentialService
         }, $this->credentialTokens->listInvites($actor->workspaceId));
     }
 
+    /** @return array{id: int, workspace_id: int|string, email: string, name: string, role: string, expires_at: string, used_at: string|null, revoked_at: string|null, project_ids: list<int>} */
     public function resendInvite(AuthenticatedUser $actor, int $inviteId, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
@@ -165,6 +173,7 @@ final class CredentialService
         }
     }
 
+    /** @return array{invite: array{name: string, email: string, workspace_name: string, role: string, project_ids: list<int>, password_required: true, password_setup_required: bool, email_verification_required: bool}} */
     public function inspectInvite(Request $request): array
     {
         $this->limitPublicTokenRequest('invite-accept:' . $request->remoteAddress);
@@ -182,11 +191,14 @@ final class CredentialService
                 'project_ids' => $this->credentialTokens->projectIds($workspaceId, (int) $invite['id']),
                 'password_required' => true,
                 'password_setup_required' => $account === null,
+                // The selected credential row always contains this nullable column.
+                // @phpstan-ignore nullCoalesce.unnecessary
                 'email_verification_required' => $account === null && is_string($invite['email_verification_hash'] ?? null),
             ],
         ];
     }
 
+    /** @return SessionData */
     public function acceptInvite(Request $request): array
     {
         $this->limitPublicTokenRequest('invite-accept:' . $request->remoteAddress);
@@ -206,6 +218,8 @@ final class CredentialService
 
             $account = $this->users->findAccountByEmail($email);
             if ($account === null) {
+                // Preserve the fallback in case the credential row is supplied by an older caller.
+                // @phpstan-ignore nullCoalesce.unnecessary
                 $verificationHash = $invite['email_verification_hash'] ?? null;
                 if (is_string($verificationHash)) {
                     $verificationCode = $this->rawToken($request->body['verification_code'] ?? null);
@@ -259,6 +273,7 @@ final class CredentialService
         }
     }
 
+    /** @return array{expires_at: string} */
     public function generatePasswordResetLink(AuthenticatedUser $actor, int $memberId, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
@@ -332,6 +347,7 @@ final class CredentialService
         }
     }
 
+    /** @return list<int> */
     private function validateProjectIds(int $workspaceId, mixed $value, string $role): array
     {
         if (!is_array($value) || !array_is_list($value)) {

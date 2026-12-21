@@ -21,9 +21,11 @@ final class ClientViewRoutes
     public function register(Router $router): void
     {
         $router->add('GET', '/api/v1/projects/{id}/client-view', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, $this->view->get($user, PositiveId::parse($params['id'])));
         });
         $router->add('GET', '/api/v1/projects/{id}/client-summary-updates', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             $from = $request->query['from'] ?? null;
             $to = $request->query['to'] ?? null;
             if (!is_string($from) || !is_string($to)) {
@@ -32,6 +34,7 @@ final class ClientViewRoutes
             return Response::json(200, $this->view->summaryUpdates($user, PositiveId::parse($params['id']), $from, $to));
         });
         $router->add('POST', '/api/v1/projects/{id}/client-comments', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, ['message' => $this->chat->sendClientComment($user, PositiveId::parse($params['id']), $request->body)]);
         });
     }

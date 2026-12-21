@@ -10,6 +10,7 @@ use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
 use Tangent\Core\Permissions;
 
+/** @phpstan-import-type RoadmapMilestone from RoadmapRepository */
 final class RoadmapService
 {
     private const DAYS_UNTIL_DEADLINE_NEEDS_ATTENTION = 7;
@@ -46,6 +47,7 @@ final class RoadmapService
         return $items;
     }
 
+    /** @param RoadmapMilestone $milestone */
     private static function notificationStatus(array $milestone, string $today): ?string
     {
         $total = (int) $milestone['total_tasks'];

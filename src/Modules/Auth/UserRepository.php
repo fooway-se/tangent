@@ -8,6 +8,14 @@ use PDO;
 use PDOException;
 use Tangent\Core\ApiException;
 
+/**
+ * @phpstan-type AuthIdentity array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, password_hash: string, role: string, is_active: int|string|bool}
+ * @phpstan-type WorkspaceMember array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, role: string, is_active: int|string|bool, created_at: string}
+ * @phpstan-type AccountMember array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, role: string, is_active: int|string|bool}
+ * @phpstan-type WorkspaceUser array{id: int|string, workspace_id: int|string, name: string, email: string, role: string, is_active: int|string|bool, created_at: string}
+ * @phpstan-type AccountCredential array{account_id: int|string, email: string, password_hash: string}
+ * @phpstan-type AccountPassword array{id: int|string, password_hash: string}
+ */
 final class UserRepository
 {
     public function __construct(
@@ -16,6 +24,7 @@ final class UserRepository
     ) {
     }
 
+    /** @return AuthIdentity|null */
     public function findByEmail(int $workspaceId, string $email): ?array
     {
         $statement = $this->pdo->prepare(
@@ -26,6 +35,7 @@ final class UserRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'email' => self::normalizeEmail($email)]);
+        /** @var AuthIdentity|false $user */
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user === false ? null : $user;
     }
@@ -36,6 +46,7 @@ final class UserRepository
             ->execute(['workspace_id' => $workspaceId]);
     }
 
+    /** @return WorkspaceMember|null */
     public function findById(int $workspaceId, int $userId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -46,10 +57,12 @@ final class UserRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $userId]);
+        /** @var WorkspaceMember|false $user */
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user === false ? null : $user;
     }
 
+    /** @return list<WorkspaceUser> */
     public function list(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -60,7 +73,9 @@ final class UserRepository
              ORDER BY u.name, u.id'
         );
         $statement->execute(['workspace_id' => $workspaceId]);
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        /** @var list<WorkspaceUser> $users */
+        $users = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return $users;
     }
 
     public function countActiveAdmins(int $workspaceId): int
@@ -96,6 +111,7 @@ final class UserRepository
         ]);
     }
 
+    /** @return AccountCredential|null */
     public function findAccountByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
@@ -105,10 +121,12 @@ final class UserRepository
              LIMIT 1'
         );
         $statement->execute(['email' => self::normalizeEmail($email)]);
+        /** @var AccountCredential|false $account */
         $account = $statement->fetch(PDO::FETCH_ASSOC);
         return $account === false ? null : $account;
     }
 
+    /** @return AccountMember|null */
     public function findAccountMember(int $workspaceId, int $accountId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -119,10 +137,12 @@ final class UserRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
+        /** @var AccountMember|false $user */
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user === false ? null : $user;
     }
 
+    /** @return AccountMember|null */
     public function findAccountMemberForUpdate(int $workspaceId, int $accountId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -132,10 +152,14 @@ final class UserRepository
              LIMIT 1 FOR UPDATE'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'account_id' => $accountId]);
+        /** @var AccountMember|false $user */
         $user = $statement->fetch(PDO::FETCH_ASSOC);
         return $user === false ? null : $user;
     }
 
+    /**
+     * @return array<int|string, array{id: int|string, source_role: string, source_active: int|string|bool, target_id: int|string|null, target_role: string|null, target_active: int|string|bool|null}>
+     */
     public function projectTransferDirectory(int $sourceId, int $destinationId): array
     {
         $statement = $this->pdo->prepare(
@@ -185,6 +209,7 @@ final class UserRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return WorkspaceMember */
     public function createWorkspaceUser(int $workspaceId, string $name, string $email, string $password, string $role): array
     {
         if (!in_array($role, ['developer', 'guest'], true)) {
@@ -197,11 +222,13 @@ final class UserRepository
         return $this->createAccountAndMembership($workspaceId, $name, $email, $password, $role);
     }
 
+    /** @return WorkspaceMember */
     public function createAdmin(int $workspaceId, string $name, string $email, string $password): array
     {
         return $this->createAccountAndMembership($workspaceId, $name, $email, $password, 'admin');
     }
 
+    /** @return WorkspaceMember */
     public function createMembershipForAccount(int $workspaceId, int $accountId, string $name, string $email, string $role): array
     {
         $account = $this->findAccountByEmail($email);
@@ -226,6 +253,8 @@ final class UserRepository
             }
             throw $exception;
         }
+        // Keep the existing fallback in case the inserted row cannot be selected again.
+        // @phpstan-ignore return.type
         return $this->findById($workspaceId, (int) $this->pdo->lastInsertId()) ?? [];
     }
 
@@ -235,16 +264,19 @@ final class UserRepository
         $statement->execute(['password_hash' => $this->passwords->hash($password), 'id' => $accountId]);
     }
 
+    /** @return AccountPassword|null */
     public function findAccountPasswordForUpdate(int $accountId): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT id, password_hash FROM user_accounts WHERE id = :id LIMIT 1 FOR UPDATE'
         );
         $statement->execute(['id' => $accountId]);
+        /** @var AccountPassword|false $account */
         $account = $statement->fetch(PDO::FETCH_ASSOC);
         return $account === false ? null : $account;
     }
 
+    /** @return WorkspaceMember */
     private function createAccountAndMembership(int $workspaceId, string $name, string $email, string $password, string $role): array
     {
         $normalizedEmail = self::normalizeEmail($email);
@@ -276,6 +308,8 @@ final class UserRepository
             if ($ownsTransaction) {
                 $this->pdo->commit();
             }
+            // Keep the existing fallback in case the inserted row cannot be selected again.
+            // @phpstan-ignore return.type
             return $this->findById($workspaceId, $userId) ?? [];
         } catch (PDOException $exception) {
             if ($ownsTransaction && $this->pdo->inTransaction()) {

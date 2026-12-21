@@ -23,6 +23,7 @@ final class Response
     {
         $normalized = ['content-type' => 'application/json; charset=utf-8'];
         foreach ($headers as $name => $value) {
+            /** @var string $name */
             $normalized[strtolower($name)] = $value;
         }
 
@@ -33,6 +34,7 @@ final class Response
     {
         $normalized = [];
         foreach ($headers as $name => $value) {
+            /** @var string $name */
             $normalized[strtolower($name)] = $value;
         }
 
@@ -43,6 +45,7 @@ final class Response
     {
         $normalized = ['content-type' => 'text/event-stream; charset=utf-8'];
         foreach ($headers as $name => $value) {
+            /** @var string $name */
             $normalized[strtolower($name)] = $value;
         }
 

@@ -50,24 +50,28 @@ final class GitHubRoutes
         }, false);
 
         $router->add('GET', '/api/v1/issues/{id}/pull-requests', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'pull_requests' => $this->service->listPullRequests($user, PositiveId::parse($params['id'])),
             ]);
         });
 
         $router->add('GET', '/api/v1/issues/{id}/commits', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(200, [
                 'commits' => $this->service->listCommits($user, PositiveId::parse($params['id'])),
             ]);
         });
 
         $router->add('POST', '/api/v1/issues/{id}/pull-requests', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string} $params */
             return Response::json(201, [
                 'pull_request' => $this->service->linkPullRequest($user, PositiveId::parse($params['id']), $request->body),
             ]);
         });
 
         $router->add('DELETE', '/api/v1/issues/{id}/pull-requests/{pullRequestId}', function (Request $request, array $params, AuthenticatedUser $user): Response {
+            /** @var array{id: string, pullRequestId: string} $params */
             $this->service->unlinkPullRequest(
                 $user,
                 PositiveId::parse($params['id']),

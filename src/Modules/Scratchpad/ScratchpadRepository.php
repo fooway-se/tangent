@@ -12,6 +12,7 @@ final class ScratchpadRepository
     {
     }
 
+    /** @return array{body: string, updated_at: string}|null */
     public function readForUser(int $workspaceId, int $userId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -21,6 +22,7 @@ final class ScratchpadRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'user_id' => $userId]);
+        /** @var array{body: mixed, updated_at: mixed}|false $note */
         $note = $statement->fetch(PDO::FETCH_ASSOC);
         return $note === false ? null : [
             'body' => (string) $note['body'],
@@ -28,6 +30,7 @@ final class ScratchpadRepository
         ];
     }
 
+    /** @return array{body: string, updated_at: string|null} */
     public function saveForUser(int $workspaceId, int $userId, string $body): array
     {
         $statement = $this->pdo->prepare(

@@ -150,6 +150,8 @@ final class PasswordSecurity
         $compact = preg_replace('/[^\p{L}\p{N}]/u', '', $lower) ?? $lower;
         return preg_replace_callback(
             '/(?<=\p{L})[013457](?=\p{L})/u',
+            // This regex restricts the captured key to the six keys in the map.
+            // @phpstan-ignore offsetAccess.notFound
             static fn (array $matches): string => ['0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '7' => 't'][$matches[0]],
             $compact,
         ) ?? $compact;

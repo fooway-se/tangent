@@ -19,6 +19,13 @@ use Tangent\Modules\Projects\ProjectLifecycle;
 use Tangent\Modules\Projects\ProjectRepository;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
+/**
+ * @phpstan-import-type Issue from IssueRepository
+ * @phpstan-import-type Project from ProjectRepository
+ * @phpstan-import-type GithubRepository from ProjectRepository
+ * @phpstan-type PullRequestUrlTarget array{owner: string, repository: string, number: int}
+ * @phpstan-type WebhookPayload array{...<string, mixed>}
+ */
 final class GitHubService
 {
     /** @var array<int, string> */
@@ -39,6 +46,7 @@ final class GitHubService
     ) {
     }
 
+    /** @return array{configured: bool, can_connect: bool, connected: bool, repositories: list<array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool}>} */
     public function repositories(AuthenticatedUser $user): array
     {
         $this->requireAdmin($user);
@@ -138,6 +146,7 @@ final class GitHubService
         $this->installations->add($user->workspaceId, $installationId, $accountLogin, $user->id);
     }
 
+    /** @return GithubRepository */
     public function repositoryForWorkspace(int $workspaceId, int $repositoryId): array
     {
         if ($repositoryId < 1) throw new ApiException(422, 'validation_failed', 'Choose a GitHub repository available to this workspace.');
@@ -154,6 +163,7 @@ final class GitHubService
         throw new ApiException(422, 'validation_failed', 'Choose a GitHub repository connected to this workspace.');
     }
 
+    /** @return GithubRepository */
     public function repositoryForInstallation(
         int $workspaceId,
         int $installationId,
@@ -182,6 +192,8 @@ final class GitHubService
             throw new ApiException(422, 'validation_failed', 'Choose a GitHub repository connected to this workspace.');
         }
         foreach (['owner', 'name', 'full_name', 'html_url'] as $field) {
+            // Preserve rejection when the remote repository omits a required field.
+            // @phpstan-ignore nullCoalesce.unnecessary
             if (!is_string($repository[$field] ?? null) || $repository[$field] === '') {
                 throw new ApiException(422, 'validation_failed', 'Choose a GitHub repository connected to this workspace.');
             }
@@ -204,11 +216,13 @@ final class GitHubService
         }
     }
 
+    /** @param GithubRepository|null $repository */
     public function canWorkspaceViewRepository(int $workspaceId, ?array $repository): bool
     {
         return $repository === null || $this->repositoryAllowed($workspaceId, (string) ($repository['full_name'] ?? ''));
     }
 
+    /** @param GithubRepository|null $repository */
     public function captureForMove(ProjectTransferSnapshot $snapshot, int $destinationId, ?array $repository): bool
     {
         $this->pullRequests->captureForMove($snapshot);
@@ -229,6 +243,8 @@ final class GitHubService
     {
         $this->requireInternalUser($user);
         [, $project] = $this->issueAndProject($user, $issueId, 'issues.read');
+        // Keep the defensive default for callers with an incomplete project array.
+        // @phpstan-ignore nullCoalesce.unnecessary
         if (!$this->canWorkspaceViewRepository($user->workspaceId, $project['github_repository'] ?? null)) return [];
         $pullRequests = $this->pullRequests->listForIssue($user->workspaceId, $issueId);
         $checkRuns = $this->checkRuns->listForPullRequests($pullRequests);
@@ -243,6 +259,8 @@ final class GitHubService
     {
         $this->requireInternalUser($user);
         [, $project] = $this->issueAndProject($user, $issueId, 'issues.read');
+        // Keep the defensive default for callers with an incomplete project array.
+        // @phpstan-ignore nullCoalesce.unnecessary
         if (!$this->canWorkspaceViewRepository($user->workspaceId, $project['github_repository'] ?? null)) return [];
         return $this->commits->listForIssue($user->workspaceId, $issueId);
     }
@@ -332,6 +350,7 @@ final class GitHubService
         return ['accepted' => true, 'duplicate' => false];
     }
 
+    /** @param WebhookPayload $payload */
     private function processPushWebhook(array $payload): array
     {
         $issueId = IssueBranchName::issueIdFromRef($payload['ref'] ?? null);
@@ -364,6 +383,8 @@ final class GitHubService
         }
 
         if ($recordedCount > 0) {
+            // A non-null issue ID is returned only after the ref has been validated.
+            // @phpstan-ignore offsetAccess.notFound
             $ref = (string) $payload['ref'];
             $branch = substr($ref, strlen('refs/heads/'));
             $this->inboxEvents->recordGitHubCommits(
@@ -378,6 +399,7 @@ final class GitHubService
         return [];
     }
 
+    /** @param WebhookPayload $payload */
     private function processCheckRunWebhook(array $payload): array
     {
         $checkRunPayload = $payload['check_run'] ?? null;
@@ -410,6 +432,7 @@ final class GitHubService
         return array_values(array_unique($changedWorkspaceIds));
     }
 
+    /** @param WebhookPayload $payload */
     private function processPullRequestWebhook(array $payload): array
     {
         $action = $payload['action'] ?? null;
@@ -431,6 +454,8 @@ final class GitHubService
                     && is_string($repository['full_name'] ?? null)
                     && strcasecmp($repository['full_name'], (string) $target['full_name']) === 0
                     && $this->repositoryAllowed((int) $target['workspace_id'], $repository['full_name'])) {
+                    // This call validates the payload before the original create path normalizes it again.
+                    // @phpstan-ignore assign.overwritten
                     $pullRequest = self::normalizePullRequest($remotePullRequest, $number, (string) $target['full_name']);
                     $connectedRepository = [
                         'installation_id' => $target['github_installation_id'],
@@ -491,6 +516,7 @@ final class GitHubService
         return array_values(array_unique($changedWorkspaceIds));
     }
 
+    /** @return array{0: Issue, 1: Project} */
     private function issueAndProject(AuthenticatedUser $user, int $issueId, string $action): array
     {
         $issue = $this->issues->find($user->workspaceId, $issueId);
@@ -547,6 +573,7 @@ final class GitHubService
         return $this->workspaceSlugs[$workspaceId];
     }
 
+    /** @return PullRequestUrlTarget */
     private static function parsePullRequestUrl(string $url): array
     {
         $parts = parse_url($url);
@@ -562,6 +589,10 @@ final class GitHubService
         return ['owner' => $matches[1], 'repository' => $matches[2], 'number' => $number];
     }
 
+    /**
+     * @param array{number?: mixed, title?: mixed, html_url?: mixed, state?: mixed, updated_at?: mixed, merged_at?: mixed, user?: mixed, draft?: mixed, ...<string, mixed>} $pullRequest
+     * @return array{number: int, title: string, html_url: string, state: string, is_draft: bool, author_login: string, updated_at: string}
+     */
     private static function normalizePullRequest(array $pullRequest, int $expectedNumber, string $expectedRepository): array
     {
         $number = (int) ($pullRequest['number'] ?? 0);
