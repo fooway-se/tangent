@@ -267,9 +267,24 @@ const projectNotesUi = initProjectNotesUi({
 const projectStatsUi = initProjectStatsUi({
   view: document.querySelector<HTMLElement>('#project-stats-view')!,
   getProject: () => activeProject,
-  loadStats: async (projectId) => {
-    const result = await api<{ stats: ProjectStats }>(`/projects/${projectId}/stats`);
-    return result.stats;
+  loadStats: async (projectId, etag) => {
+    const headers = new Headers();
+    if (etag !== null) headers.set('If-None-Match', etag);
+    const response = await fetch(`${apiBaseUrl}/projects/${projectId}/stats`, {
+      headers,
+      credentials: 'same-origin',
+    });
+    const responseEtag = response.headers.get('ETag') ?? etag;
+    if (response.status === 304) return { stats: null, etag: responseEtag };
+
+    const payload = await response.json() as { stats?: ProjectStats; error?: { message?: string } };
+    if (!response.ok) {
+      throw new ApiFailure(payload.error?.message ?? 'Could not load project statistics.', response.status);
+    }
+    if (payload.stats === undefined) {
+      throw new ApiFailure('The project statistics response was incomplete.', response.status);
+    }
+    return { stats: payload.stats, etag: responseEtag };
   },
   onUnauthorized: () => showSignedOut(),
 });

@@ -29,6 +29,11 @@ export interface ProjectStats {
   completed_by_week: ProjectStatsWeek[];
 }
 
+export interface ConditionalProjectStats {
+  stats: ProjectStats | null;
+  etag: string | null;
+}
+
 export interface ProjectStatsUi {
   readonly view: HTMLElement;
   load(projectId: number): Promise<void>;
@@ -52,7 +57,7 @@ const SUMMARY_ITEMS = [
 export function initProjectStatsUi(options: {
   view: HTMLElement;
   getProject: () => { id: number } | null;
-  loadStats: (projectId: number) => Promise<ProjectStats>;
+  loadStats: (projectId: number, etag: string | null) => Promise<ConditionalProjectStats>;
   onUnauthorized: () => void;
 }): ProjectStatsUi {
   const projectStatsStatus = options.view.querySelector<HTMLElement>('#project-stats-status')!;
@@ -60,6 +65,8 @@ export function initProjectStatsUi(options: {
   const projectStatsWorkload = options.view.querySelector<HTMLElement>('#project-stats-workload')!;
   const projectStatsCompleted = options.view.querySelector<HTMLElement>('#project-stats-completed')!;
   let requestVersion = 0;
+  let loadedProjectId: number | null = null;
+  let etag: string | null = null;
 
   function createElement(tagName: string, className: string, text = ''): HTMLElement {
     const element = document.createElement(tagName);
@@ -158,6 +165,8 @@ export function initProjectStatsUi(options: {
 
   function reset(): void {
     requestVersion++;
+    loadedProjectId = null;
+    etag = null;
     projectStatsStatus.textContent = '';
     projectStatsSummary.replaceChildren();
     projectStatsWorkload.replaceChildren();
@@ -167,17 +176,27 @@ export function initProjectStatsUi(options: {
 
   async function load(projectId: number): Promise<void> {
     const currentRequest = ++requestVersion;
-    projectStatsStatus.textContent = 'Loading project statistics…';
-    projectStatsSummary.replaceChildren();
-    projectStatsWorkload.replaceChildren();
-    projectStatsCompleted.replaceChildren();
+    const hasCurrentStats = loadedProjectId === projectId;
+    projectStatsStatus.textContent = hasCurrentStats
+      ? 'Updating project statistics…'
+      : 'Loading project statistics…';
+    if (!hasCurrentStats) {
+      projectStatsSummary.replaceChildren();
+      projectStatsWorkload.replaceChildren();
+      projectStatsCompleted.replaceChildren();
+      etag = null;
+    }
     options.view.setAttribute('aria-busy', 'true');
     try {
-      const stats = await options.loadStats(projectId);
+      const result = await options.loadStats(projectId, hasCurrentStats ? etag : null);
       if (currentRequest !== requestVersion || options.getProject()?.id !== projectId) return;
-      renderSummary(stats.summary);
-      renderWorkload(stats.workload);
-      renderCompleted(stats.completed_by_week);
+      if (result.stats !== null) {
+        renderSummary(result.stats.summary);
+        renderWorkload(result.stats.workload);
+        renderCompleted(result.stats.completed_by_week);
+        loadedProjectId = projectId;
+      }
+      etag = result.etag;
       projectStatsStatus.textContent = '';
       options.view.setAttribute('aria-busy', 'false');
     } catch (error) {
@@ -186,7 +205,9 @@ export function initProjectStatsUi(options: {
       if (error instanceof Error && 'status' in error && error.status === 401) {
         options.onUnauthorized();
       }
-      projectStatsStatus.textContent = 'Could not load project statistics. Try again.';
+      projectStatsStatus.textContent = hasCurrentStats
+        ? 'Could not refresh project statistics. Try again.'
+        : 'Could not load project statistics. Try again.';
     }
   }
 

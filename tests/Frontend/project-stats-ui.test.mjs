@@ -47,7 +47,8 @@ test('project Stats tab opens a project-scoped stats panel beside Notes', () => 
   assert.match(html, /id="stats-tab"[^>]*role="tab"[^>]*aria-controls="project-stats-view"[^>]*>Stats<\/button>/);
   assert.match(html, /id="project-stats-view"[^>]*role="tabpanel"[^>]*aria-labelledby="stats-tab"/);
   assert.match(app, /function switchProjectTab\(tab: 'issues' \| 'members' \| 'notes' \| 'stats'/);
-  assert.match(app, /api<\{ stats: ProjectStats \}>\(`\/projects\/\$\{projectId\}\/stats`\)/);
+  assert.match(app, /\/projects\/\$\{projectId\}\/stats/);
+  assert.match(app, /If-None-Match/);
 });
 
 test('project statistics render themed workload and an eight week completion chart', async (t) => {
@@ -75,16 +76,16 @@ test('project statistics render themed workload and an eight week completion cha
   const ui = initProjectStatsUi({
     view,
     getProject: () => project,
-    loadStats: async (projectId) => {
-      calls.push(projectId);
-      return stats;
+    loadStats: async (projectId, etag) => {
+      calls.push([projectId, etag]);
+      return { stats, etag: 'stats-v1' };
     },
     onUnauthorized: () => assert.fail('session should remain signed in'),
   });
 
   await ui.load(project.id);
 
-  assert.deepEqual(calls, [7]);
+  assert.deepEqual(calls, [[7, null]]);
   assert.match(elements.get('#project-stats-summary').textContent, /Open3/);
   assert.match(elements.get('#project-stats-summary').textContent, /Blocked1/);
   assert.match(elements.get('#project-stats-workload').textContent, /Developer/);
@@ -101,4 +102,78 @@ test('project statistics render themed workload and an eight week completion cha
   ui.reset();
   assert.equal(elements.get('#project-stats-workload').children.length, 0);
   assert.equal(elements.get('#project-stats-completed').children.length, 0);
+});
+
+test('project stats refresh keeps the current view until changed stats arrive', async (t) => {
+  const { view, elements } = withPage(t);
+  const project = { id: 7 };
+  const calls = [];
+  const firstStats = {
+    summary: { total: 4, open: 3, done: 1, blocked: 1, overdue: 1 },
+    workload: [],
+    completed_by_week: [],
+  };
+  const refreshedStats = {
+    ...firstStats,
+    summary: { ...firstStats.summary, total: 5, open: 4 },
+  };
+  let resolveRefresh;
+  const ui = initProjectStatsUi({
+    view,
+    getProject: () => project,
+    loadStats: (projectId, etag) => {
+      calls.push([projectId, etag]);
+      if (calls.length === 1) return Promise.resolve({ stats: firstStats, etag: 'stats-v1' });
+      return new Promise((resolve) => { resolveRefresh = resolve; });
+    },
+    onUnauthorized: () => assert.fail('session should remain signed in'),
+  });
+
+  await ui.load(7);
+  const previousSummary = elements.get('#project-stats-summary').children[0];
+  const refresh = ui.load(7);
+
+  assert.deepEqual(calls, [[7, null], [7, 'stats-v1']]);
+  assert.equal(elements.get('#project-stats-summary').children[0], previousSummary);
+  assert.equal(elements.get('#project-stats-status').textContent, 'Updating project statistics…');
+  assert.equal(view.attributes.get('aria-busy'), 'true');
+
+  resolveRefresh({ stats: refreshedStats, etag: 'stats-v2' });
+  await refresh;
+
+  assert.notEqual(elements.get('#project-stats-summary').children[0], previousSummary);
+  assert.match(elements.get('#project-stats-summary').textContent, /Open4/);
+  assert.equal(elements.get('#project-stats-status').textContent, '');
+  assert.equal(view.attributes.get('aria-busy'), 'false');
+});
+
+test('unchanged project stats refresh leaves the rendered view intact', async (t) => {
+  const { view, elements } = withPage(t);
+  const project = { id: 7 };
+  const calls = [];
+  const stats = {
+    summary: { total: 1, open: 1, done: 0, blocked: 0, overdue: 0 },
+    workload: [],
+    completed_by_week: [],
+  };
+  const ui = initProjectStatsUi({
+    view,
+    getProject: () => project,
+    loadStats: async (projectId, etag) => {
+      calls.push([projectId, etag]);
+      return calls.length === 1
+        ? { stats, etag: 'stats-v1' }
+        : { stats: null, etag: 'stats-v1' };
+    },
+    onUnauthorized: () => assert.fail('session should remain signed in'),
+  });
+
+  await ui.load(7);
+  const previousSummary = elements.get('#project-stats-summary').children[0];
+  await ui.load(7);
+
+  assert.deepEqual(calls, [[7, null], [7, 'stats-v1']]);
+  assert.equal(elements.get('#project-stats-summary').children[0], previousSummary);
+  assert.equal(elements.get('#project-stats-status').textContent, '');
+  assert.equal(view.attributes.get('aria-busy'), 'false');
 });

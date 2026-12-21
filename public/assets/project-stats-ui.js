@@ -16,6 +16,8 @@ export function initProjectStatsUi(options) {
     const projectStatsWorkload = options.view.querySelector('#project-stats-workload');
     const projectStatsCompleted = options.view.querySelector('#project-stats-completed');
     let requestVersion = 0;
+    let loadedProjectId = null;
+    let etag = null;
     function createElement(tagName, className, text = '') {
         const element = document.createElement(tagName);
         element.className = className;
@@ -99,6 +101,8 @@ export function initProjectStatsUi(options) {
     }
     function reset() {
         requestVersion++;
+        loadedProjectId = null;
+        etag = null;
         projectStatsStatus.textContent = '';
         projectStatsSummary.replaceChildren();
         projectStatsWorkload.replaceChildren();
@@ -107,18 +111,28 @@ export function initProjectStatsUi(options) {
     }
     async function load(projectId) {
         const currentRequest = ++requestVersion;
-        projectStatsStatus.textContent = 'Loading project statistics…';
-        projectStatsSummary.replaceChildren();
-        projectStatsWorkload.replaceChildren();
-        projectStatsCompleted.replaceChildren();
+        const hasCurrentStats = loadedProjectId === projectId;
+        projectStatsStatus.textContent = hasCurrentStats
+            ? 'Updating project statistics…'
+            : 'Loading project statistics…';
+        if (!hasCurrentStats) {
+            projectStatsSummary.replaceChildren();
+            projectStatsWorkload.replaceChildren();
+            projectStatsCompleted.replaceChildren();
+            etag = null;
+        }
         options.view.setAttribute('aria-busy', 'true');
         try {
-            const stats = await options.loadStats(projectId);
+            const result = await options.loadStats(projectId, hasCurrentStats ? etag : null);
             if (currentRequest !== requestVersion || options.getProject()?.id !== projectId)
                 return;
-            renderSummary(stats.summary);
-            renderWorkload(stats.workload);
-            renderCompleted(stats.completed_by_week);
+            if (result.stats !== null) {
+                renderSummary(result.stats.summary);
+                renderWorkload(result.stats.workload);
+                renderCompleted(result.stats.completed_by_week);
+                loadedProjectId = projectId;
+            }
+            etag = result.etag;
             projectStatsStatus.textContent = '';
             options.view.setAttribute('aria-busy', 'false');
         }
@@ -129,7 +143,9 @@ export function initProjectStatsUi(options) {
             if (error instanceof Error && 'status' in error && error.status === 401) {
                 options.onUnauthorized();
             }
-            projectStatsStatus.textContent = 'Could not load project statistics. Try again.';
+            projectStatsStatus.textContent = hasCurrentStats
+                ? 'Could not refresh project statistics. Try again.'
+                : 'Could not load project statistics. Try again.';
         }
     }
     return { view: options.view, load, reset };
