@@ -29,6 +29,7 @@ final class WorkspaceDeletion
     ) {
     }
 
+    /** @return array{id: int, name: string, slug: string, role: string, purge_after: string} */
     public function schedule(
         AuthenticatedUser $user,
         int $workspaceId,
@@ -116,6 +117,7 @@ final class WorkspaceDeletion
         return $workspaces;
     }
 
+    /** @return array{workspace: array{id: int, name: string, slug: string, role: string}, moved_project_count?: int} */
     public function restore(AuthenticatedUser $user, int $workspaceId, ProjectMove $projectMove, mixed $moveProjectsBack = false): array
     {
         $this->requireRecoverySession($user);

@@ -64,6 +64,7 @@ final class WorkspaceService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{id: int, name: string, slug: string, role: string}
      */
     public function create(AuthenticatedUser $user, array $body): array
@@ -98,6 +99,7 @@ final class WorkspaceService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{id: int, name: string, slug: string, role: string}
      */
     public function rename(AuthenticatedUser $user, int $workspaceId, array $body): array
@@ -161,6 +163,7 @@ final class WorkspaceService
         ];
     }
 
+    /** @param array<string, mixed> $body */
     private static function validatedName(array $body): string
     {
         $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';

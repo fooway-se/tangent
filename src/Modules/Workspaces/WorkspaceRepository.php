@@ -193,6 +193,7 @@ final class WorkspaceRepository
         return self::isoTimestamp($purgeAfter);
     }
 
+    /** @param list<int> $projectIds */
     public function recordDeletionProjectMoves(int $workspaceId, int $destinationId, array $projectIds): void
     {
         $statement = $this->pdo->prepare(

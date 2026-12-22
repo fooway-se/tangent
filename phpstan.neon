@@ -56,9 +56,6 @@ parameters:
             identifier: missingType.iterableValue
             path: src/Modules/Projects/*
         -
-            identifier: missingType.iterableValue
-            path: src/Modules/Workspaces/*
-        -
             identifier: method.nonObject
             message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
             path: src/*
