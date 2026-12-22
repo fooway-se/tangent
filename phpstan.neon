@@ -26,9 +26,3 @@ parameters:
         -
             identifier: method.nonObject
             message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
-        -
-            # The HTTP stream stub marks this variable as defined even if the request
-            # fails before receiving headers; the null-coalescing fallback is intentional.
-            identifier: nullCoalesce.variable
-            path: src/Modules/GitHub/GitHubAppClient.php
-            count: 2

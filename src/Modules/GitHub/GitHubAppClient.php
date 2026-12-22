@@ -166,7 +166,7 @@ final class GitHubAppClient implements GitHubApiClient
         ]]);
         $response = @file_get_contents('https://github.com/login/oauth/access_token', false, $context);
         $status = 0;
-        foreach ($http_response_header ?? [] as $header) {
+        foreach (http_get_last_response_headers() ?? [] as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
         }
         if (!is_string($response) || $status >= 500 || $status === 0) {
@@ -225,7 +225,7 @@ final class GitHubAppClient implements GitHubApiClient
         $context = stream_context_create(['http' => $options]);
         $response = @file_get_contents('https://api.github.com' . $path, false, $context);
         $status = 0;
-        foreach ($http_response_header ?? [] as $header) {
+        foreach (http_get_last_response_headers() ?? [] as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) $status = (int) $matches[1];
         }
         if (!is_string($response) || $status < 200 || $status >= 300) {
