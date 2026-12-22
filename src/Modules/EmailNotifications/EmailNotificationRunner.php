@@ -13,7 +13,15 @@ use Tangent\Modules\Issues\IssuesService;
 use Tangent\Modules\Projects\RoadmapService;
 use Tangent\Modules\Workspaces\WorkspaceService;
 
-/** @phpstan-import-type EmailSettings from EmailNotificationRepository */
+/**
+ * @phpstan-import-type EmailSettings from EmailNotificationRepository
+ * @phpstan-import-type NotificationMilestone from RoadmapService
+ * @phpstan-type SummaryConversationItem array{type: 'conversation', project_id: int, id: int, waiting_since: string}
+ * @phpstan-type SummaryIssueItem array{type: 'issue', project_id: int, id: int, title: string, blocking_reason: string|null, waiting_since: string}
+ * @phpstan-type SummaryMilestoneItem array{type: 'milestone', project_id: int, id: int, title: string, notification_status: string, due_date: string, remaining_tasks: int, committed_remaining_tasks: int, committed_assigned_team_members: int, committed_tasks_without_team_assignee: int}
+ * @phpstan-type SummaryItem SummaryConversationItem|SummaryIssueItem|SummaryMilestoneItem
+ * @phpstan-type ProjectSummaries array<int, array{project_name: string, items: non-empty-list<SummaryItem>}>
+ */
 final class EmailNotificationRunner
 {
     private const LOCK_NAME = 'tangent_email_notification_summary_runner';
@@ -129,7 +137,10 @@ final class EmailNotificationRunner
     }
 
     /**
-     * @return array<int, array{project_name: string, items: non-empty-list<array{type: string, project_id: int, id: int, title: string, blocking_reason: string|null, waiting_since: string}|array{type: string, project_id: int, id: int, title: string, notification_status: string, due_date: string, remaining_tasks: int, committed_remaining_tasks: int, committed_assigned_team_members: int, committed_tasks_without_team_assignee: int}|array{type: string, project_id: int, id: int, waiting_since: string}>}>
+     * @param list<array{project_id: int, project_name: string, root_message_id: int, waiting_since: string}> $conversations
+     * @param list<array{id: int, project_id: int, project_name: string, title: string, blocked_at: string, blocking_reason: string|null}> $blockedIssues
+     * @param list<NotificationMilestone> $milestones
+     * @return ProjectSummaries
      */
     private function combineItems(array $conversations, array $blockedIssues, array $milestones): array
     {
@@ -176,6 +187,7 @@ final class EmailNotificationRunner
         return $items;
     }
 
+    /** @param ProjectSummaries $projects */
     private function renderBody(int $workspaceId, array $projects, DateTimeImmutable $now): string
     {
         $lines = [
@@ -232,6 +244,7 @@ final class EmailNotificationRunner
         return implode("\n", $lines);
     }
 
+    /** @param array<string, int|string> $parameters */
     private static function queryUrl(string $base, array $parameters): string
     {
         return $base . '?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);

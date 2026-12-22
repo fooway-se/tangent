@@ -34,7 +34,10 @@ final class EmailNotificationsService
         ]);
     }
 
-    /** @return PublicEmailSettings */
+    /**
+     * @param array<string, mixed> $input
+     * @return PublicEmailSettings
+     */
     public function update(AuthenticatedUser $user, array $input): array
     {
         $this->requireAdmin($user);
