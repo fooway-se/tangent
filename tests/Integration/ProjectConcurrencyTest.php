@@ -212,6 +212,8 @@ final class ProjectRaceGitHubApiClient implements GitHubApiClient
             'name' => 'repo',
             'full_name' => 'race-org/repo',
             'html_url' => 'https://github.com/race-org/repo',
+            'default_branch' => 'main',
+            'private' => true,
         ]];
     }
 

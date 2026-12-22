@@ -42,7 +42,7 @@ final class SummaryRecordingPdo extends PDO
     {
     }
 
-    public function prepare(string $query, array $options = []): PDOStatement|false
+    public function prepare(string $query, array $options = []): PDOStatement
     {
         return new SummaryRecordingPdoStatement($this, $query);
     }

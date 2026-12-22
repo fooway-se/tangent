@@ -56,7 +56,7 @@ $requirements = InstallRequirements::check();
 
 if (!$secureRequest) {
     $errors[] = 'Open this page over HTTPS before running an upgrade.';
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $submittedCsrf = $_POST['csrf_token'] ?? '';
     if (!is_string($submittedCsrf) || !hash_equals($csrf, $submittedCsrf)) {
         http_response_code(400);
@@ -82,7 +82,7 @@ if (!$secureRequest) {
             $errors[] = 'The upgrade could not complete. Restore the database backup if needed, then check the server error log.';
         }
     }
-} elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET, POST');
     http_response_code(405);
     $errors[] = 'This request method is not supported.';

@@ -138,7 +138,7 @@ final class WorkspaceMoveAndDeleteTest extends ApiTestCase
         $setRole->execute(['role' => 'admin', 'active' => 1, 'workspace_id' => $targetId, 'email' => $this->adminEmail]);
         $this->pdo->prepare('UPDATE workspaces SET purge_after = UTC_TIMESTAMP() + INTERVAL 1 DAY WHERE id = :id')
             ->execute(['id' => $targetId]);
-        self::assertSame(403, $this->cookieRequest('DELETE', $path, $admin['cookie'], $body, $admin['csrf'])->status);
+        $this->assertForbidden($this->cookieRequest('DELETE', $path, $admin['cookie'], $body, $admin['csrf']));
         self::assertSame([$project['id']], array_column($this->cookieRequest('GET', '/api/v1/projects', $admin['cookie'])->body['projects'], 'id'));
         self::assertSame([$targetId], array_column($this->cookieRequest('GET', '/api/v1/workspaces/deleted', $admin['cookie'])->body['workspaces'], 'id'));
     }

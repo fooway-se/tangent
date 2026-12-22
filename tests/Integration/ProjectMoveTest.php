@@ -40,7 +40,7 @@ final class ProjectMoveTest extends ApiTestCase
         $setRole->execute(['role' => 'admin', 'active' => 1, 'id' => $targetId, 'email' => $this->adminEmail]);
         $setDeadline = $this->pdo->prepare('UPDATE workspaces SET purge_after = :deadline WHERE id = :id');
         $setDeadline->execute(['id' => $targetId, 'deadline' => gmdate('Y-m-d H:i:s', time() + 86400)]);
-        self::assertSame(403, $this->cookieRequest('POST', $path, $admin['cookie'], $body, $admin['csrf'])->status);
+        $this->assertForbidden($this->cookieRequest('POST', $path, $admin['cookie'], $body, $admin['csrf']));
         $setDeadline->execute(['id' => $targetId, 'deadline' => null]);
 
         $preview = $this->cookieRequest('GET', $path, $admin['cookie']);

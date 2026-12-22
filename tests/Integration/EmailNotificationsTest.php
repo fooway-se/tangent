@@ -167,8 +167,6 @@ final class EmailNotificationsTest extends ApiTestCase
         self::assertTrue($blocked->body['issue']['is_blocked']);
         self::assertSame('Waiting on a client decision', $blocked->body['issue']['blocking_reason']);
         self::assertNotNull($blocked->body['issue']['blocked_at']);
-        $firstPeriod = $blocked->body['issue']['blocked_at'];
-
         $this->pdo->prepare(
             'UPDATE issues SET blocked_at = :blocked_at WHERE workspace_id = :workspace_id AND id = :id'
         )->execute(['blocked_at' => '2026-01-01 00:00:00', 'workspace_id' => $this->workspaceId, 'id' => $issueId]);
@@ -191,7 +189,6 @@ final class EmailNotificationsTest extends ApiTestCase
         ], $admin['csrf']);
         self::assertSame(200, $blockedAgain->status, json_encode($blockedAgain->body));
         self::assertNotSame('2026-01-01 00:00:00', $blockedAgain->body['issue']['blocked_at']);
-        self::assertNotNull($firstPeriod);
     }
 
     public function testRunnerSendsOnlyAgedUnansweredConversationsAndBlockedOpenIssuesWithoutMessageText(): void
@@ -470,7 +467,7 @@ final class EmailNotificationsTest extends ApiTestCase
         self::assertTrue($overlapping['skipped']);
         self::assertCount(0, $this->mailer->messages);
         $lockPdo->query("SELECT RELEASE_LOCK('tangent_email_notification_summary_runner')")->fetchColumn();
-        $lockPdo = null;
+        unset($lockPdo);
 
         $firstRun = $runner->run(new DateTimeImmutable('now', new \DateTimeZone('UTC')));
         self::assertSame(1, $firstRun['sent']);

@@ -15,7 +15,7 @@ final class InboxEventsTest extends ApiTestCase
         $admin = $this->login($this->adminEmail);
         $projectId = $this->createProject($admin, 'Inbox conversations');
         $secondDeveloper = $this->createDeveloper($admin, 'Mira Fox', 'mira@example.test');
-        $outsider = $this->createDeveloper($admin, 'Outside Person', 'outside@example.test');
+        $this->createDeveloper($admin, 'Outside Person', 'outside@example.test');
         $this->addMember($admin, $projectId, $this->developerId);
         $this->addMember($admin, $projectId, $secondDeveloper);
 

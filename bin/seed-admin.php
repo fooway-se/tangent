@@ -20,12 +20,18 @@ $pdo = $database->pdo();
 
 $workspaceId = max(1, (int) (getenv('TANGENT_WORKSPACE_ID') ?: 1));
 $workspaceQuery = $pdo->prepare('SELECT name FROM workspaces WHERE id = :id LIMIT 1');
+if ($workspaceQuery === false) {
+    throw new RuntimeException('Unable to prepare the workspace lookup.');
+}
 $workspaceQuery->execute(['id' => $workspaceId]);
 $workspaceName = $workspaceQuery->fetchColumn();
 if ($workspaceName === false) {
     $name = getenv('TANGENT_WORKSPACE_NAME') ?: 'My workspace';
     $slug = getenv('TANGENT_WORKSPACE_SLUG') ?: 'my-workspace';
     $workspaceInsert = $pdo->prepare('INSERT INTO workspaces (id, name, slug) VALUES (:id, :name, :slug)');
+    if ($workspaceInsert === false) {
+        throw new RuntimeException('Unable to prepare the workspace insert.');
+    }
     $workspaceInsert->execute(['id' => $workspaceId, 'name' => $name, 'slug' => $slug]);
     $workspaceName = $name;
 }

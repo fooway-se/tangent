@@ -134,8 +134,6 @@ final class GuestViewTest extends ApiTestCase
         $this->addMember($admin, $projectId, $guestId);
         $guest = $this->login('bulk-customer@example.test');
 
-        $guest = $this->login('bulk-customer@example.test');
-
         $first = $this->createIssue($admin, $projectId, 'Share first selected issue');
         $second = $this->createIssue($admin, $projectId, 'Share second selected issue');
         $internal = $this->createIssue($admin, $projectId, 'Leave this issue internal');

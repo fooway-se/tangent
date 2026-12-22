@@ -77,6 +77,11 @@ abstract class ApiTestCase extends TestCase
         );
     }
 
+    protected function assertForbidden(Response $response): void
+    {
+        self::assertSame(403, $response->status, json_encode($response->body));
+    }
+
     protected function login(string $email, ?string $password = null): array
     {
         $response = $this->request('POST', '/api/v1/auth/login', [

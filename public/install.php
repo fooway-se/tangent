@@ -61,7 +61,7 @@ if ($isConfigured) {
     $errors[] = 'Tangent is already configured. Use the upgrade page to apply a release update.';
 } elseif (!$secureRequest) {
     $errors[] = 'Open this page over HTTPS before entering setup credentials.';
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $submittedCsrf = $_POST['csrf_token'] ?? '';
     if (!is_string($submittedCsrf) || !hash_equals($csrf, $submittedCsrf)) {
         http_response_code(400);
@@ -90,7 +90,7 @@ if ($isConfigured) {
             $errors[] = 'Setup could not complete. Check the database and server error log, then retry.';
         }
     }
-} elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET, POST');
     http_response_code(405);
     $errors[] = 'This request method is not supported.';

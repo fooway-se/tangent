@@ -36,9 +36,10 @@ $git = proc_open(
 if (!is_resource($git)) {
     $fail('Unable to read the tracked release file manifest. Run this builder from a Git checkout.');
 }
+/** @var array{0: resource, 1: resource, 2: resource} $gitPipes */
 fclose($gitPipes[0]);
 $trackedOutput = stream_get_contents($gitPipes[1]);
-$gitError = stream_get_contents($gitPipes[2]);
+$gitError = (string) stream_get_contents($gitPipes[2]);
 fclose($gitPipes[1]);
 fclose($gitPipes[2]);
 if (proc_close($git) !== 0) {
@@ -99,6 +100,9 @@ if ($canonicalAssets !== $manifestSourceNames) {
 }
 
 $rewriteImport = static function (array $matches) use ($versionedAssets, $fail): string {
+    if (!isset($matches[1], $matches[2], $matches[3])) {
+        $fail('Unable to parse a frontend import path.');
+    }
     $specifier = $matches[2];
     if (!str_starts_with($specifier, './') || str_contains(substr($specifier, 2), '/')) {
         $fail("Unsupported frontend import path: {$specifier}");
@@ -239,7 +243,10 @@ $removeTree = static function (string $directory) use (&$removeTree): void {
     }
     if (!is_dir($directory)) return;
     foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $entry) {
-        $removeTree($entry->getPathname());
+        $entryPath = $entry instanceof SplFileInfo
+            ? $entry->getPathname()
+            : $directory . DIRECTORY_SEPARATOR . $entry;
+        $removeTree($entryPath);
     }
     @rmdir($directory);
 };
@@ -258,13 +265,14 @@ try {
     if (!is_resource($build)) {
         throw new RuntimeException('Unable to start the TypeScript compiler.');
     }
+    /** @var array{0: resource, 1: resource, 2: resource} $buildPipes */
     fclose($buildPipes[0]);
     $buildOutput = stream_get_contents($buildPipes[1]);
     $buildError = stream_get_contents($buildPipes[2]);
     fclose($buildPipes[1]);
     fclose($buildPipes[2]);
     if (proc_close($build) !== 0) {
-        throw new RuntimeException('TypeScript compilation failed: ' . trim($buildOutput . "\n" . $buildError));
+        throw new RuntimeException('TypeScript compilation failed: ' . trim((string) $buildOutput . "\n" . (string) $buildError));
     }
 
     $typescriptSources = [];

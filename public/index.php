@@ -28,7 +28,6 @@ if ($relativePath === null) {
     Response::json(404, [
         'error' => ['code' => 'not_found', 'message' => 'The requested resource was not found.'],
     ])->send();
-    exit;
 }
 
 if (!$configured) {
@@ -37,7 +36,6 @@ if (!$configured) {
         Response::json(503, [
             'error' => ['code' => 'not_installed', 'message' => 'Complete Tangent setup before using the API.'],
         ])->send();
-        exit;
     }
     if (!in_array($relativePath, ['/install.php', '/upgrade.php'], true)) {
         if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . $relativePath) && !str_ends_with($relativePath, '.php')) {
@@ -61,7 +59,7 @@ if (PHP_SAPI === 'cli-server') {
 
 $headers = function_exists('getallheaders') ? getallheaders() : [];
 foreach ($_SERVER as $serverKey => $value) {
-    if (!is_string($value)) {
+    if (!is_string($serverKey) || !is_string($value)) {
         continue;
     }
     if (str_starts_with($serverKey, 'HTTP_')) {
@@ -86,7 +84,7 @@ try {
     $gateway = Application::create(Runtime::database()->pdo(), Runtime::appConfig());
     $response = $gateway->handle($request);
 } catch (\Throwable $exception) {
-    \Tangent\Core\RequestErrorReporter::report($request->requestId, $exception);
+    (new \Tangent\Core\RequestErrorReporter())->report($request->requestId, $exception);
     $response = Response::json(500, [
         'error' => ['code' => 'internal_error', 'message' => 'The request could not be completed.'],
     ], ['X-Request-ID' => $request->requestId]);

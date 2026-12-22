@@ -620,8 +620,9 @@ PHP;
         $events = $this->pdo->prepare("SELECT COUNT(*) FROM inbox_events WHERE workspace_id = :workspace_id AND event_type = 'pr'");
         $events->execute(['workspace_id' => $this->workspaceId]);
         self::assertSame(1, (int) $events->fetchColumn());
-        $events->execute(['workspace_id' => $otherWorkspace['workspace_id']]);
-        self::assertSame(1, (int) $events->fetchColumn());
+        $otherEvents = $this->pdo->prepare("SELECT COUNT(*) FROM inbox_events WHERE workspace_id = :workspace_id AND event_type = 'pr'");
+        $otherEvents->execute(['workspace_id' => $otherWorkspace['workspace_id']]);
+        self::assertSame(1, (int) $otherEvents->fetchColumn());
 
         $checkPayload = [
             'action' => 'completed',
@@ -1499,15 +1500,17 @@ final class FakeGitHubApiClient implements GitHubApiClient
         return ['account' => ['login' => $this->repository['owner'] ?? 'test-org']];
     }
 
+    /** @return list<array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool}> */
     public function repositories(int $installationId): array
     {
         $this->repositoryCatalogueCalls++;
         return array_map(
-            static fn (array $repository): array => array_merge($repository, ['installation_id' => $installationId]),
+            fn (array $repository): array => $this->normalizeRepository($repository, $installationId),
             [$this->repository, ...$this->additionalRepositories],
         );
     }
 
+    /** @return array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool} */
     public function repositoryById(int $installationId, int $repositoryId, string $owner, string $repositoryName): array
     {
         $this->targetedRepositoryCalls++;
@@ -1524,7 +1527,24 @@ final class FakeGitHubApiClient implements GitHubApiClient
         if (!$this->repositoryAvailable || $repository === null) {
             throw new ApiException(404, 'github_resource_not_found', 'The repository was not found.');
         }
-        return array_merge($repository, ['installation_id' => $installationId]);
+        return $this->normalizeRepository($repository, $installationId);
+    }
+
+    /** @return array{id: int, installation_id: int, owner: string, name: string, full_name: string, html_url: string, default_branch: string|null, private: bool} */
+    private function normalizeRepository(array $repository, int $installationId): array
+    {
+        $owner = (string) ($repository['owner'] ?? 'test-org');
+        $name = (string) ($repository['name'] ?? 'repository');
+        return [
+            'id' => (int) ($repository['id'] ?? 0),
+            'installation_id' => $installationId,
+            'owner' => $owner,
+            'name' => $name,
+            'full_name' => (string) ($repository['full_name'] ?? $owner . '/' . $name),
+            'html_url' => (string) ($repository['html_url'] ?? ''),
+            'default_branch' => is_string($repository['default_branch'] ?? null) ? $repository['default_branch'] : null,
+            'private' => (bool) ($repository['private'] ?? true),
+        ];
     }
 
     public function pullRequest(int $installationId, int $repositoryId, string $owner, string $repository, int $number): array

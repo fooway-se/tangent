@@ -1,0 +1,11 @@
+includes:
+    - phar://phpstan.phar/conf/bleedingEdge.neon
+
+parameters:
+    level: 5
+    projectType: open
+    paths:
+        - tests
+    checkUninitializedProperties: false
+    scanFiles:
+        - public/app-root.php

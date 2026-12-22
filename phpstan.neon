@@ -7,6 +7,9 @@ parameters:
     treatPhpDocTypesAsCertain: false
     paths:
         - src
+        - bin
+        - bootstrap.php
+        - public
 
     # Catch common runtime mistakes without requiring additional PHPDocs or DTOs.
     checkUninitializedProperties: true
@@ -19,10 +22,13 @@ parameters:
     checkBenevolentUnionTypes: true
     reportNonIntStringArrayKey: true
 
-    # Keep the existing exemption so array annotations remain optional.
+    # Keep array annotations optional in modules; require them in operational entrypoints.
     # Database sets ERRMODE_EXCEPTION, but PHPStan's PDO stub also models false.
     ignoreErrors:
-        - identifier: missingType.iterableValue
+        -
+            identifier: missingType.iterableValue
+            path: src/*
         -
             identifier: method.nonObject
             message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
+            path: src/*

@@ -162,7 +162,6 @@ final class LoungeChatTest extends ApiTestCase
     public function testDirectMessagesAreWorkspaceScopedAndVisibleOnlyToTheirTwoParticipants(): void
     {
         $admin = $this->login($this->adminEmail);
-        $developer = $this->login($this->developerEmail);
         $otherUserId = $this->createInternalMember('Another developer', 'another@example.test');
         $other = $this->login('another@example.test');
 
