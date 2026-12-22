@@ -9,6 +9,12 @@ final class Request
     public const MAX_BODY_BYTES = 1_048_576;
     public readonly string $requestId;
 
+    /**
+     * @param array<array-key, mixed> $body
+     * @param array<array-key, mixed> $headers
+     * @param array<array-key, mixed> $cookies
+     * @param array<array-key, mixed> $query
+     */
     public function __construct(
         public readonly string $method,
         public readonly string $path,
@@ -24,6 +30,12 @@ final class Request
         $this->requestId = bin2hex(random_bytes(16));
     }
 
+    /**
+     * @param array<array-key, mixed> $body
+     * @param array<array-key, mixed> $headers
+     * @param array<array-key, mixed> $cookies
+     * @param array<array-key, mixed> $query
+     */
     public static function json(
         string $method,
         string $path,
@@ -59,6 +71,11 @@ final class Request
         );
     }
 
+    /**
+     * @param array<array-key, mixed> $query
+     * @param array<array-key, mixed> $headers
+     * @param array<array-key, mixed> $cookies
+     */
     public static function fromHttp(
         string $method,
         string $uri,
@@ -114,6 +131,7 @@ final class Request
         return in_array($this->method, ['GET', 'HEAD', 'OPTIONS'], true);
     }
 
+    /** @param array<array-key, mixed> $headers */
     private static function hasHeader(array $headers, string $name): bool
     {
         foreach ($headers as $key => $_value) {
@@ -124,6 +142,7 @@ final class Request
         return false;
     }
 
+    /** @param array<array-key, mixed> $headers */
     private static function headerValue(array $headers, string $name): ?string
     {
         foreach ($headers as $key => $value) {

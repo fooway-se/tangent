@@ -10,6 +10,10 @@ final class Response
 {
     private readonly ?Closure $streamer;
 
+    /**
+     * @param array<array-key, mixed> $body
+     * @param array<string, mixed> $headers
+     */
     public function __construct(
         public readonly int $status,
         public readonly array $body = [],
@@ -19,6 +23,10 @@ final class Response
         $this->streamer = $streamer === null ? null : Closure::fromCallable($streamer);
     }
 
+    /**
+     * @param array<array-key, mixed> $body
+     * @param array<string, mixed> $headers
+     */
     public static function json(int $status, array $body = [], array $headers = []): self
     {
         $normalized = ['content-type' => 'application/json; charset=utf-8'];
@@ -30,6 +38,7 @@ final class Response
         return new self($status, $body, $normalized);
     }
 
+    /** @param array<string, mixed> $headers */
     public static function notModified(array $headers = []): self
     {
         $normalized = [];
@@ -41,6 +50,7 @@ final class Response
         return new self(304, [], $normalized);
     }
 
+    /** @param array<string, mixed> $headers */
     public static function stream(callable $streamer, array $headers = []): self
     {
         $normalized = ['content-type' => 'text/event-stream; charset=utf-8'];
