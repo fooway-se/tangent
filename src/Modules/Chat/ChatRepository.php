@@ -181,6 +181,7 @@ final class ChatRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return array{id: int, name: mixed}|null */
     public function loungeDmMember(int $workspaceId, int $userId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -197,6 +198,7 @@ final class ChatRepository
         return $member;
     }
 
+    /** @return list<array<string, mixed>> */
     public function listLoungeDmConversations(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
@@ -314,6 +316,7 @@ final class ChatRepository
             : [$secondUserId, $firstUserId];
     }
 
+    /** @return list<array{id: int, name: mixed, email: mixed}> */
     public function listLoungeMembers(int $workspaceId): array
     {
         $statement = $this->pdo->prepare(
@@ -333,6 +336,7 @@ final class ChatRepository
         }, $members);
     }
 
+    /** @return list<array{id: int, name: mixed}> */
     public function heartbeatLoungePresence(int $workspaceId, int $userId): array
     {
         if ($this->claimPresenceCleanupSlot($workspaceId, 0)) {
@@ -357,6 +361,7 @@ final class ChatRepository
         return $this->listActiveLoungePresence($workspaceId);
     }
 
+    /** @return list<array{id: int, name: mixed}> */
     public function listActiveLoungePresence(int $workspaceId): array
     {
         $activeMembers = $this->pdo->prepare(
@@ -515,8 +520,10 @@ final class ChatRepository
         return (int) $statement->fetchColumn();
     }
 
-    /** @param list<int> $projectIds */
-    /** @param list<int> $projectIds @return list<array<string, mixed>> */
+    /**
+     * @param list<int> $projectIds
+     * @return list<array<string, mixed>>
+     */
     public function listEvents(int $workspaceId, array $projectIds, int $sinceCursor): array
     {
         if ($projectIds === []) {
@@ -663,6 +670,7 @@ final class ChatRepository
         return array_map(self::normalize(...), $messages);
     }
 
+    /** @return list<array{id: int, parent_id: int|null, author_id: int, author_name: mixed, body: mixed, created_at: mixed}> */
     public function listClientConversationMessages(int $workspaceId, int $channelId): array
     {
         $statement = $this->pdo->prepare(
@@ -696,6 +704,7 @@ final class ChatRepository
         }, $messages);
     }
 
+    /** @return array<string, mixed>|null */
     public function getMessage(int $workspaceId, int $channelId, int $messageId): ?array
     {
         return $this->findMessage($workspaceId, $channelId, $messageId);
@@ -791,6 +800,7 @@ final class ChatRepository
         return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /** @return array<string, mixed> */
     public function createMessage(
         int $workspaceId,
         int $channelId,
@@ -818,6 +828,7 @@ final class ChatRepository
         return $message ?? [];
     }
 
+    /** @return array<string, mixed>|null */
     private function findMessage(int $workspaceId, int $channelId, int $messageId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -852,7 +863,10 @@ final class ChatRepository
         return $message === false ? null : self::normalize($message);
     }
 
-    /** @param MessageDbRow $message */
+    /**
+     * @param MessageDbRow $message
+     * @return array<string, mixed>
+     */
     private static function normalize(array $message): array
     {
         $message['id'] = (int) $message['id'];
