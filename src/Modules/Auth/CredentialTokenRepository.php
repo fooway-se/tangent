@@ -23,6 +23,7 @@ final class CredentialTokenRepository
             ->execute(['workspace_id' => $workspaceId]);
     }
 
+    /** @param list<int> $projectIds */
     public function createInvite(
         int $workspaceId,
         int $creatorId,
@@ -91,6 +92,7 @@ final class CredentialTokenRepository
         return $invite === false ? null : $invite;
     }
 
+    /** @param list<int> $projectIds */
     public function replaceInviteToken(
         int $workspaceId,
         int $inviteId,
@@ -253,6 +255,7 @@ final class CredentialTokenRepository
         $statement->execute(['account_id' => $accountId, 'token_type' => 'password_reset']);
     }
 
+    /** @param list<int> $projectIds */
     private function setProjectIds(int $workspaceId, int $tokenId, array $projectIds): void
     {
         $delete = $this->pdo->prepare(

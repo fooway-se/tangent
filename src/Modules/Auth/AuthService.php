@@ -170,6 +170,7 @@ final class AuthService
         return ['id' => $id, 'label' => $label, 'token' => $token];
     }
 
+    /** @return list<array<string, mixed>> */
     public function listApiTokens(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'tokens.list')) {
@@ -207,6 +208,7 @@ final class AuthService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: bool, created_at: string}
      */
     public function setWorkspaceMemberActive(AuthenticatedUser $actor, int $memberId, array $body): array
@@ -265,6 +267,7 @@ final class AuthService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{id: int, workspace_id: int, name: string, email: string, role: string, is_active: bool, created_at: string}
      */
     public function setWorkspaceMemberRole(AuthenticatedUser $actor, int $memberId, array $body): array
@@ -327,6 +330,7 @@ final class AuthService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{id: int|string, workspace_id: int|string, account_id: int|string, name: string, email: string, role: string, is_active: bool|int|string, created_at: string}
      */
     public function createDeveloper(AuthenticatedUser $actor, array $body): array

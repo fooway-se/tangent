@@ -42,7 +42,10 @@ final class CredentialService
     ) {
     }
 
-    /** @return array{id: int, email: string, name: string, role: string, project_ids: list<int>, expires_at: string} */
+    /**
+     * @param array<string, mixed> $body
+     * @return array{id: int, email: string, name: string, role: string, project_ids: list<int>, expires_at: string}
+     */
     public function createInvite(AuthenticatedUser $actor, array $body, string $remoteAddress): array
     {
         $this->requireAdmin($actor);

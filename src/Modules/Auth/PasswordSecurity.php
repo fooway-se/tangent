@@ -12,6 +12,7 @@ final class PasswordSecurity
     public const MIN_LENGTH = 15;
     public const MAX_LENGTH = 128;
 
+    /** @var non-empty-array<lowercase-string, bool>|null */
     private static ?array $commonPasswords = null;
 
     private readonly ?Closure $hibpLookup;
@@ -24,6 +25,7 @@ final class PasswordSecurity
         self::$commonPasswords ??= $this->loadCommonPasswords();
     }
 
+    /** @param array<string, mixed> $context */
     public function validate(string $password, array $context = []): ?string
     {
         $normalized = self::normalize($password);
@@ -110,6 +112,7 @@ final class PasswordSecurity
         return $base !== $candidate && isset(self::$commonPasswords[$base]);
     }
 
+    /** @param array<string, mixed> $context */
     private function matchesContext(string $password, array $context): bool
     {
         $candidate = self::canonicalVariant($password);

@@ -140,6 +140,7 @@ final class TokenRepository
         );
     }
 
+    /** @return list<array<string, mixed>> */
     public function listForUser(int $workspaceId, int $userId): array
     {
         $statement = $this->pdo->prepare(
@@ -154,7 +155,9 @@ final class TokenRepository
             'user_id' => $userId,
             'token_type' => 'api',
         ]);
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        /** @var list<array<string, mixed>> $tokens */
+        $tokens = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return $tokens;
     }
 
     public function findOwner(int $workspaceId, int $tokenId): ?int
