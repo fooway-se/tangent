@@ -7,6 +7,10 @@ namespace Tangent\Modules\Issues;
 use PDO;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
+/**
+ * @phpstan-type DiscussionMessageDbRow array{id: mixed, issue_id: mixed, parent_id: mixed, author_id: mixed, author_agent_id: mixed, author_name: mixed, body: mixed, parent_author_name: mixed, parent_body: mixed, created_at: mixed}
+ * @phpstan-type DiscussionMessage array{id: int, issue_id: int, parent_id: int|null, author_id: int, author_agent_id: int|null, author_name: mixed, body: mixed, parent_author_name: mixed, parent_body: mixed, created_at: mixed}
+ */
 final class IssueDiscussionRepository
 {
     public function flattenProjectThreads(int $workspaceId, int $projectId): void
@@ -33,6 +37,7 @@ final class IssueDiscussionRepository
     {
     }
 
+    /** @return list<DiscussionMessage> */
     public function listForIssue(int $workspaceId, int $issueId): array
     {
         $statement = $this->pdo->prepare(
@@ -55,10 +60,12 @@ final class IssueDiscussionRepository
              ORDER BY messages.id ASC'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId]);
-        return array_map(self::normalize(...), $statement->fetchAll(PDO::FETCH_ASSOC));
+        /** @var list<DiscussionMessageDbRow> $messages */
+        $messages = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(self::normalize(...), $messages);
     }
 
-    /** @return array{author_id: int, author_agent_id: int|null, ...<string, mixed>}|null */
+    /** @return DiscussionMessage|null */
     public function find(int $workspaceId, int $issueId, int $messageId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -81,10 +88,11 @@ final class IssueDiscussionRepository
              LIMIT 1'
         );
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId, 'id' => $messageId]);
+        /** @var DiscussionMessageDbRow|false $message */
         $message = $statement->fetch(PDO::FETCH_ASSOC);
         if ($message === false) return null;
         $message = self::normalize($message);
-        /** @var array{author_id: int, author_agent_id: int|null, ...<string, mixed>} $message */
+        /** @var DiscussionMessage $message */
         return $message;
     }
 
@@ -119,6 +127,7 @@ final class IssueDiscussionRepository
         return (bool) $statement->fetchColumn();
     }
 
+    /** @return array<string, mixed> */
     public function updateBody(int $workspaceId, int $issueId, int $messageId, string $body): array
     {
         $statement = $this->pdo->prepare(
@@ -144,6 +153,7 @@ final class IssueDiscussionRepository
         $statement->execute(['workspace_id' => $workspaceId, 'issue_id' => $issueId, 'id' => $messageId]);
     }
 
+    /** @return array<string, mixed> */
     public function create(
         int $workspaceId,
         int $issueId,
@@ -168,6 +178,10 @@ final class IssueDiscussionRepository
         return $this->find($workspaceId, $issueId, (int) $this->pdo->lastInsertId()) ?? [];
     }
 
+    /**
+     * @param DiscussionMessageDbRow $message
+     * @return DiscussionMessage
+     */
     private static function normalize(array $message): array
     {
         foreach (['id', 'issue_id', 'author_id'] as $field) {

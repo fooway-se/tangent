@@ -850,6 +850,7 @@ final class IssueRepository
         ];
     }
 
+    /** @return list<array{id: int, title: mixed, description: mixed}> */
     public function pendingSharedApprovals(int $workspaceId, int $projectId): array
     {
         $statement = $this->pdo->prepare(

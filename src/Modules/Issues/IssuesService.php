@@ -117,6 +117,7 @@ final class IssuesService
         return $this->issues->statusHistory($user->workspaceId, $issueId);
     }
 
+    /** @return list<array<string, mixed>> */
     public function discussion(AuthenticatedUser $user, int $issueId): array
     {
         $issue = $this->issues->find($user->workspaceId, $issueId);
@@ -125,6 +126,10 @@ final class IssuesService
         return $this->discussion->listForIssue($user->workspaceId, $issueId);
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function addDiscussionMessage(AuthenticatedUser $user, int $issueId, array $input): array
     {
         $issue = $this->issues->find($user->workspaceId, $issueId);
@@ -159,6 +164,10 @@ final class IssuesService
         }
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function editDiscussionMessage(
         AuthenticatedUser $user,
         int $issueId,
@@ -242,6 +251,7 @@ final class IssuesService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return non-empty-array<string, bool|int|string|null>
      */
     public function create(AuthenticatedUser $user, int $projectId, array $input): array
@@ -359,6 +369,7 @@ final class IssuesService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array<string, bool|int|string|null>
      */
     public function update(AuthenticatedUser $user, int $issueId, array $input): array
@@ -547,6 +558,7 @@ final class IssuesService
         }
     }
 
+    /** @param array<string, mixed> $input */
     public function moveUnassignedToMilestone(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.share');
@@ -612,6 +624,7 @@ final class IssuesService
         }
     }
 
+    /** @param array<string, mixed> $input */
     public function bulkAssign(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.update');
@@ -672,6 +685,7 @@ final class IssuesService
         }
     }
 
+    /** @param array<string, mixed> $input */
     public function bulkSetShared(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.share');
@@ -767,6 +781,7 @@ final class IssuesService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array<string, bool|int|string|null>
      */
     public function move(AuthenticatedUser $user, int $issueId, array $input): array
@@ -870,6 +885,7 @@ final class IssuesService
         return $value;
     }
 
+    /** @param array<string, mixed> $input */
     private static function issueBriefText(array $input, string $field, string $current = ''): string
     {
         if (!array_key_exists($field, $input)) return $current;

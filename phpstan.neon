@@ -26,9 +26,6 @@ parameters:
     # Database sets ERRMODE_EXCEPTION, but PHPStan's PDO stub also models false.
     ignoreErrors:
         -
-            identifier: missingType.iterableValue
-            path: src/Modules/Issues/*
-        -
             identifier: method.nonObject
             message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
             path: src/*
