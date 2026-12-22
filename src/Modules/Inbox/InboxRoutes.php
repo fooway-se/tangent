@@ -47,11 +47,13 @@ final class InboxRoutes
         });
     }
 
+    /** @param list<non-empty-array<string, bool|int|string|null>> $items */
     private static function conditionalListResponse(Request $request, string $key, array $items): Response
     {
         return self::conditionalResponse($request, [$key => $items]);
     }
 
+    /** @param array<string, mixed> $body */
     private static function conditionalResponse(Request $request, array $body): Response
     {
         $etag = '"' . hash('sha256', json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) . '"';

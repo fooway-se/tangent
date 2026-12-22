@@ -18,6 +18,7 @@ final class InboxEventRepository
     {
     }
 
+    /** @param list<int> $recipientIds */
     public function record(
         int $workspaceId,
         array $recipientIds,
@@ -190,9 +191,11 @@ final class InboxEventRepository
         return ['unread' => (int) ($counts['unread_count'] ?? 0), 'mentions' => (int) ($counts['mention_count'] ?? 0)];
     }
 
-    /** @param list<int> $projectIds @return InboxEvent|null */
-    /** @param list<int> $projectIds @return InboxEvent|null
-     *  @return non-empty-array<string, bool|int|string|null>|null */
+    /**
+     * @param array<string, mixed> $changes
+     * @param list<int> $projectIds
+     * @return non-empty-array<string, bool|int|string|null>|null
+     */
     public function updateForUser(int $workspaceId, int $userId, int $eventId, array $changes, array $projectIds): ?array
     {
         if ($projectIds === []) return null;

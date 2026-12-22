@@ -57,6 +57,7 @@ final class InboxEvents
     }
 
     /**
+     * @param array<string, mixed> $changes
      * @return non-empty-array<string, bool|int|string|null>
      */
     public function update(AuthenticatedUser $user, int $eventId, array $changes): array
@@ -93,7 +94,10 @@ final class InboxEvents
         $this->events->removeForIssue($workspaceId, $issueId);
     }
 
-    /** @param array{id: int, body: string} $message @param list<int> $threadParticipantIds */
+    /**
+     * @param array{id: int, body: string} $message
+     * @param array<int, int> $threadParticipantIds
+     */
     public function recordMessage(
         int $workspaceId,
         int $projectId,
@@ -174,6 +178,7 @@ final class InboxEvents
         $this->events->recordAssignedBatch($workspaceId, $projectId, $actorId, $recipientId, $issues);
     }
 
+    /** @param array<int, int|null> $recipientIds */
     public function recordStatus(int $workspaceId, int $projectId, int $actorId, array $recipientIds, int $issueId, string $title, string $status): void
     {
         $this->record($workspaceId, $projectId, array_map('intval', array_filter($recipientIds)), $actorId, 'status', $issueId, null, 'changed issue status to ' . $status, $title);
@@ -230,6 +235,7 @@ final class InboxEvents
         );
     }
 
+    /** @param array<int, int> $recipientIds */
     private function record(
         int $workspaceId,
         int $projectId,
