@@ -27,9 +27,6 @@ parameters:
     ignoreErrors:
         -
             identifier: missingType.iterableValue
-            path: src/Modules/Chat/*
-        -
-            identifier: missingType.iterableValue
             path: src/Modules/Issues/*
         -
             identifier: method.nonObject

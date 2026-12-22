@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * @phpstan-type ChatFeed array{messages: list<array<string, mixed>>, etag: string, not_modified: bool}
- * @phpstan-type EventFeed array{events: array, etag: string, not_modified: bool}
+ * @phpstan-type EventFeed array{events: list<array<string, mixed>>, etag: string, not_modified: bool}
  * @phpstan-type ThreadRoot array{id: int, is_client_visible: bool, depth: int, over_depth: bool}
  */
 final class ChatService
@@ -86,6 +86,7 @@ final class ChatService
         ];
     }
 
+    /** @return array{conversations: list<array<string, mixed>>} */
     public function loungeDms(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'lounge.read')) {
@@ -126,6 +127,10 @@ final class ChatService
         ];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function sendLoungeDmMessage(AuthenticatedUser $user, int $recipientId, array $input): array
     {
         if (!Permissions::can($user, 'lounge.send')) {
@@ -169,6 +174,7 @@ final class ChatService
         }
     }
 
+    /** @return array{members: list<array{id: int, name: mixed, email: mixed}>} */
     public function loungeMembers(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'lounge.read')) {
@@ -177,6 +183,7 @@ final class ChatService
         return ['members' => $this->chat->listLoungeMembers($user->workspaceId)];
     }
 
+    /** @return array{members: list<array{id: int, name: mixed}>} */
     public function heartbeatLoungePresence(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'lounge.read')) {
@@ -185,6 +192,7 @@ final class ChatService
         return ['members' => $this->chat->heartbeatLoungePresence($user->workspaceId, $user->id)];
     }
 
+    /** @return array{members: list<array{id: int, name: mixed}>} */
     public function loungePresence(AuthenticatedUser $user): array
     {
         if (!Permissions::can($user, 'lounge.read')) {
@@ -193,6 +201,10 @@ final class ChatService
         return ['members' => $this->chat->listActiveLoungePresence($user->workspaceId)];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function sendLoungeMessage(AuthenticatedUser $user, array $input): array
     {
         if (!Permissions::can($user, 'lounge.send')) {
@@ -215,6 +227,7 @@ final class ChatService
         return $this->chat->createMessage($user->workspaceId, $channelId, $user->id, $parentId, $body);
     }
 
+    /** @return array<string, mixed> */
     public function message(AuthenticatedUser $user, int $projectId, int $messageId): array
     {
         $channelId = $this->visibleProjectChannel($user, $projectId);
@@ -249,6 +262,7 @@ final class ChatService
         ];
     }
 
+    /** @return list<array{id: int, parent_id: int|null, author_id: int, author_name: mixed, body: mixed, created_at: mixed}> */
     public function clientConversationMessages(AuthenticatedUser $user, int $projectId): array
     {
         $channelId = $this->visibleProjectChannel($user, $projectId, 'client_view.read');
@@ -324,6 +338,7 @@ final class ChatService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{id: int, body: string}
      */
     public function sendMessage(AuthenticatedUser $user, int $projectId, array $input): array
@@ -371,6 +386,7 @@ final class ChatService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{id: int}
      */
     public function sendClientComment(AuthenticatedUser $user, int $projectId, array $input): array
