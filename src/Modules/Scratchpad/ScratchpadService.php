@@ -25,6 +25,7 @@ final class ScratchpadService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{body: string, updated_at: string|null}
      */
     public function save(AuthenticatedUser $user, array $input): array

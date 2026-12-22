@@ -22,12 +22,42 @@ parameters:
     checkBenevolentUnionTypes: true
     reportNonIntStringArrayKey: true
 
-    # Keep array annotations optional in modules; require them in operational entrypoints.
+    # Keep the exemption only in modules whose iterable types have not been audited yet.
     # Database sets ERRMODE_EXCEPTION, but PHPStan's PDO stub also models false.
     ignoreErrors:
         -
             identifier: missingType.iterableValue
-            path: src/*
+            path: src/Core/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Agents/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Auth/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Chat/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/EmailNotifications/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/GitHub/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Inbox/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Installer/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Issues/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Projects/*
+        -
+            identifier: missingType.iterableValue
+            path: src/Modules/Workspaces/*
         -
             identifier: method.nonObject
             message: '#^Cannot call method .* on PDOStatement[|]false[.]$#'
