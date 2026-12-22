@@ -29,6 +29,10 @@ final class AgentRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /**
+     * @param list<int> $projectIds
+     * @param list<string> $capabilities
+     */
     public function create(
         int $workspaceId,
         int $ownerUserId,

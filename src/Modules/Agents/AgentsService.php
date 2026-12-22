@@ -43,6 +43,7 @@ final class AgentsService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{agent: non-empty-array<string, bool|int|list<int>|list<string>|string|null>|null, token: non-empty-string, expires_at: string}
      */
     public function create(AuthenticatedUser $actor, array $input, string $remoteAddress): array
@@ -82,6 +83,7 @@ final class AgentsService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{agent_id: int, token: non-empty-string, expires_at: string}
      */
     public function rotateToken(AuthenticatedUser $actor, int $agentId, array $input, string $remoteAddress): array
@@ -175,6 +177,10 @@ final class AgentsService
         return ['issue' => $issue];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array{message: array<string, mixed>}
+     */
     public function addComment(AuthenticatedUser $agent, int $issueId, array $input): array
     {
         $issue = $this->issues->findForAgent($agent->workspaceId, $issueId);
@@ -210,6 +216,7 @@ final class AgentsService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{issue: array<string, bool|int|string|null>}
      */
     public function updateStatus(AuthenticatedUser $agent, int $issueId, array $input): array

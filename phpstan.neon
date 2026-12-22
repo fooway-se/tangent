@@ -30,9 +30,6 @@ parameters:
             path: src/Core/*
         -
             identifier: missingType.iterableValue
-            path: src/Modules/Agents/*
-        -
-            identifier: missingType.iterableValue
             path: src/Modules/Auth/*
         -
             identifier: missingType.iterableValue
