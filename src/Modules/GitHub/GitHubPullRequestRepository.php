@@ -12,6 +12,7 @@ use Tangent\Core\ApiException;
 /**
  * @phpstan-type ConnectedRepository array{id: int, installation_id: int, owner: string, name: string, full_name: string, ...<string, mixed>}
  * @phpstan-type PullRequestInput array{number: int, title: string, html_url: string, state: string, is_draft: bool, author_login: string, updated_at: string}
+ * @phpstan-type PullRequest array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, check_runs: list<array<string, mixed>>, ...<string, mixed>}
  * @phpstan-type PullRequestDbRow array{id: mixed, github_repository_id: mixed, repository_full_name: mixed, pull_number: mixed, title: mixed, html_url: mixed, state: mixed, is_draft: mixed, author_login: mixed, github_updated_at: mixed, linked_at: mixed, ...<string, mixed>}
  */
 final class GitHubPullRequestRepository
@@ -31,6 +32,7 @@ final class GitHubPullRequestRepository
     /**
      * @param ConnectedRepository $repository
      * @param PullRequestInput $pullRequest
+     * @return array<string, mixed>
      */
     public function create(int $workspaceId, int $projectId, int $issueId, ?int $userId, array $repository, array $pullRequest): array
     {
@@ -126,7 +128,7 @@ final class GitHubPullRequestRepository
         }
     }
 
-    /** @return list<array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, ...<string, mixed>}> */
+    /** @return list<PullRequest> */
     public function listForIssue(int $workspaceId, int $issueId): array
     {
         $statement = $this->pdo->prepare(
@@ -140,7 +142,7 @@ final class GitHubPullRequestRepository
         /** @var list<PullRequestDbRow> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $pullRequests = array_map(self::normalize(...), $rows);
-        /** @var list<array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, ...<string, mixed>}> $pullRequests */
+        /** @var list<PullRequest> $pullRequests */
         return $pullRequests;
     }
 
@@ -239,6 +241,7 @@ final class GitHubPullRequestRepository
         return $statement->rowCount() === 1;
     }
 
+    /** @return PullRequest|null */
     private function findById(int $workspaceId, int $id): ?array
     {
         $statement = $this->pdo->prepare(
@@ -252,7 +255,10 @@ final class GitHubPullRequestRepository
         return $row === false ? null : self::normalize($row);
     }
 
-    /** @param PullRequestDbRow $pullRequest @return array{id: int, github_repository_id: int, pull_number: int, is_draft: bool, check_runs: list<array{}>, ...<string, mixed>} */
+    /**
+     * @param PullRequestDbRow $pullRequest
+     * @return PullRequest
+     */
     private static function normalize(array $pullRequest): array
     {
         $pullRequest['id'] = (int) $pullRequest['id'];

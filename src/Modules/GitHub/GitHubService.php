@@ -23,6 +23,7 @@ use Tangent\Modules\Projects\ProjectTransferSnapshot;
  * @phpstan-import-type Issue from IssueRepository
  * @phpstan-import-type Project from ProjectRepository
  * @phpstan-import-type GithubRepository from ProjectRepository
+ * @phpstan-import-type PullRequest from GitHubPullRequestRepository
  * @phpstan-type PullRequestUrlTarget array{owner: string, repository: string, number: int}
  * @phpstan-type WebhookPayload array{...<string, mixed>}
  */
@@ -210,6 +211,7 @@ final class GitHubService
         return $repository;
     }
 
+    /** @param GithubRepository $repository */
     public function revalidateRepositoryConnection(int $workspaceId, array $repository): void
     {
         $installationId = (int) ($repository['installation_id'] ?? 0);
@@ -242,6 +244,7 @@ final class GitHubService
             && $this->installations->isConnectedForWorkspaceForUpdate($destinationId, (int) $repository['installation_id']);
     }
 
+    /** @return list<PullRequest> */
     public function listPullRequests(AuthenticatedUser $user, int $issueId): array
     {
         $this->requireInternalUser($user);
@@ -271,6 +274,10 @@ final class GitHubService
         return $this->commits->listForIssue($user->workspaceId, $issueId);
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     public function linkPullRequest(AuthenticatedUser $user, int $issueId, array $input): array
     {
         $this->requireInternalUser($user);

@@ -33,9 +33,6 @@ parameters:
             path: src/Modules/Chat/*
         -
             identifier: missingType.iterableValue
-            path: src/Modules/GitHub/*
-        -
-            identifier: missingType.iterableValue
             path: src/Modules/Issues/*
         -
             identifier: missingType.iterableValue

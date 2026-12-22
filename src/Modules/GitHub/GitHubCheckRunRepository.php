@@ -61,7 +61,10 @@ final class GitHubCheckRunRepository
         return $changed;
     }
 
-    /** @param list<array{id: int, ...<string, mixed>}> $pullRequests */
+    /**
+     * @param list<array{id: int, ...<string, mixed>}> $pullRequests
+     * @return array<int, list<array{id: int, name: mixed, html_url: mixed, status: mixed, conclusion: mixed, started_at: mixed, completed_at: mixed, github_updated_at: mixed}>>
+     */
     public function listForPullRequests(array $pullRequests): array
     {
         /** @var array<int, list<array{id: int, name: mixed, html_url: mixed, status: mixed, conclusion: mixed, started_at: mixed, completed_at: mixed, github_updated_at: mixed}>> $runsByPullRequest */

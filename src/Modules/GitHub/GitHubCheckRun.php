@@ -62,6 +62,7 @@ final class GitHubCheckRun
             && isset($parts['path']);
     }
 
+    /** @param array<string, mixed> $checkRun */
     private static function optionalTimestamp(array $checkRun, string $field): string|false|null
     {
         if (!array_key_exists($field, $checkRun) || $checkRun[$field] === null) return null;

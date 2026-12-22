@@ -61,6 +61,7 @@ final class GitHubAppClient implements GitHubApiClient
         return false;
     }
 
+    /** @return array<string, mixed> */
     public function verifyInstallation(int $installationId): array
     {
         return $this->request('GET', '/app/installations/' . $installationId, $this->appJwt());
@@ -122,6 +123,7 @@ final class GitHubAppClient implements GitHubApiClient
         ];
     }
 
+    /** @return array<string, mixed> */
     public function pullRequest(
         int $installationId,
         int $repositoryId,
@@ -204,6 +206,10 @@ final class GitHubAppClient implements GitHubApiClient
         return $message . '.' . self::base64Url($signature);
     }
 
+    /**
+     * @param array<string, mixed> $body
+     * @return array<string, mixed>
+     */
     private function request(string $method, string $path, string $token, array $body = []): array
     {
         $headers = [
