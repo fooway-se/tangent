@@ -233,7 +233,9 @@ final class GitHubService
         $this->pullRequests->captureForMove($snapshot);
         $this->commits->captureForMove($snapshot);
         $this->checkRuns->captureForMove($snapshot);
-        foreach (array_merge($snapshot->rows('issue_pull_requests'), $snapshot->rows('issue_commits')) as $record) {
+        $historyRows = array_merge($snapshot->rows('issue_pull_requests'), $snapshot->rows('issue_commits'));
+        /** @var array{repository_full_name: mixed, ...<string, mixed>} $record */
+        foreach ($historyRows as $record) {
             if (!$this->repositoryAllowed($destinationId, (string) $record['repository_full_name'])) {
                 throw new ApiException(409, 'project_move_github_scope', 'The destination workspace must allow the repositories in this project’s GitHub history.');
             }

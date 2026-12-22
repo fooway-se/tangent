@@ -93,6 +93,7 @@ final class ProjectMove
         });
     }
 
+    /** @return Project */
     public function move(AuthenticatedUser $user, int $projectId, mixed $destinationId): array
     {
         $this->requireProjectAdmin($user);
@@ -104,6 +105,7 @@ final class ProjectMove
         });
     }
 
+    /** @param list<int> $projectIds */
     public function returnProjects(AuthenticatedUser $user, int $sourceId, int $destinationId, array $projectIds): int
     {
         $result = $this->withLockedDestination($user, $sourceId, $destinationId, function (int $source, int $target) use ($projectIds, $user): array {

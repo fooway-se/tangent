@@ -21,6 +21,7 @@ final class ProjectDeletion
     ) {
     }
 
+    /** @return array{id: int, name: string, purge_after: string} */
     public function schedule(AuthenticatedUser $user, int $projectId, mixed $name): array
     {
         $this->requirePermission($user, 'projects.delete');

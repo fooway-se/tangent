@@ -8,10 +8,14 @@ use PDO;
 use Tangent\Modules\Agents\AgentRepository;
 use Tangent\Modules\Auth\UserRepository;
 
+/** @phpstan-type ProjectTransferRow array{...<string, mixed>} */
 final class ProjectTransferSnapshot
 {
+    /** @var array<string, list<ProjectTransferRow>> */
     private array $tables = [];
+    /** @var array<string, list<string>> */
     private array $userFields = [];
+    /** @var array<string, array<string, string>> */
     private array $agentFields = [];
 
     public function __construct(
@@ -22,20 +26,28 @@ final class ProjectTransferSnapshot
     ) {
     }
 
+    /**
+     * @param list<string> $userFields
+     * @param array<string, string> $agentFields
+     */
     public function capture(string $table, string $sql, array $userFields = [], array $agentFields = []): void
     {
         $statement = $this->pdo->prepare($sql . ' FOR UPDATE');
         $statement->execute(['workspace_id' => $this->sourceId, 'project_id' => $this->projectId]);
-        $this->tables[$table] = $statement->fetchAll(PDO::FETCH_ASSOC);
+        /** @var list<ProjectTransferRow> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $this->tables[$table] = $rows;
         $this->userFields[$table] = $userFields;
         $this->agentFields[$table] = $agentFields;
     }
 
+    /** @return list<ProjectTransferRow> */
     public function rows(string $table): array
     {
         return $this->tables[$table] ?? [];
     }
 
+    /** @param list<ProjectTransferRow> $rows */
     public function replaceRows(string $table, array $rows): void
     {
         $this->tables[$table] = $rows;
@@ -50,11 +62,13 @@ final class ProjectTransferSnapshot
         // @phpstan-ignore offsetAccess.notFound
         foreach ($this->tables['project_memberships'] as $row) {
             // @phpstan-ignore offsetAccess.notFound
-            $membership = $directory[(int) $row['user_id']];
+            $sourceUserId = (int) $row['user_id'];
+            // @phpstan-ignore offsetAccess.notFound
+            $membership = $directory[$sourceUserId];
             if (!$membership['source_active'] || !$membership['target_active']
                 || $membership['source_role'] !== $membership['target_role']) continue;
             if ($membership['target_role'] !== 'guest') {
-                $activeAssignments[(int) $row['user_id']] = (int) $membership['target_id'];
+                $activeAssignments[$sourceUserId] = (int) $membership['target_id'];
             }
             $retainedMembers[] = [...$row, 'user_id' => (int) $membership['target_id']];
         }
@@ -65,6 +79,7 @@ final class ProjectTransferSnapshot
                 // Captured tables and their key maps are populated together by repositories.
                 // @phpstan-ignore offsetAccess.notFound
                 foreach ($this->userFields[$table] as $field) {
+                    // @phpstan-ignore offsetAccess.notFound
                     if ($row[$field] === null) continue;
                     $sourceUserId = (int) $row[$field];
                     if ($field === 'assignee_id') {
@@ -79,10 +94,13 @@ final class ProjectTransferSnapshot
                 // Captured tables and their agent key maps are populated together by repositories.
                 // @phpstan-ignore offsetAccess.notFound
                 foreach ($this->agentFields[$table] as $field => $ownerField) {
+                    // @phpstan-ignore offsetAccess.notFound
                     if ($row[$field] === null) continue;
                     $sourceAgentId = (int) $row[$field];
+                    // @phpstan-ignore offsetAccess.notFound
+                    $ownerId = (int) $row[$ownerField];
                     $agentIds[$sourceAgentId] ??= $agents->copyInactiveProjectAuthor(
-                        $this->sourceId, $sourceAgentId, $this->destinationId, (int) $row[$ownerField],
+                        $this->sourceId, $sourceAgentId, $this->destinationId, $ownerId,
                     );
                     $row[$field] = $agentIds[$sourceAgentId];
                 }

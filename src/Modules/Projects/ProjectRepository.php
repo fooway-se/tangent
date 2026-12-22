@@ -207,7 +207,8 @@ final class ProjectRepository
     }
 
     /**
-     * @return array<int>
+     * @param list<int> $projectIds
+     * @return list<int>
      */
     public function eligibleProjectIdsForUpdate(int $workspaceId, array $projectIds): array
     {
@@ -228,7 +229,9 @@ final class ProjectRepository
              ORDER BY id FOR UPDATE"
         );
         $statement->execute($parameters);
-        return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        /** @var list<int> $eligibleProjectIds */
+        $eligibleProjectIds = array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        return $eligibleProjectIds;
     }
 
     /** @return list<array{id: int, name: string, status: string}> */
@@ -271,7 +274,10 @@ final class ProjectRepository
         ], $rows);
     }
 
-    /** @return Project */
+    /**
+     * @param GithubRepository|null $githubRepository
+     * @return Project
+     */
     public function create(
         int $workspaceId,
         string $name,
@@ -377,13 +383,16 @@ final class ProjectRepository
         return $statement->rowCount() === 1;
     }
 
+    /** @return list<array{workspace_id: mixed, id: mixed}> */
     public function expiredDeletions(): array
     {
         $statement = $this->pdo->prepare(
             'SELECT workspace_id, id FROM projects WHERE purge_after <= UTC_TIMESTAMP() ORDER BY purge_after, id'
         );
         $statement->execute();
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        /** @var list<array{workspace_id: mixed, id: mixed}> $deletions */
+        $deletions = $statement->fetchAll(PDO::FETCH_ASSOC);
+        return $deletions;
     }
 
     public function lockExpiredDeletion(int $workspaceId, int $projectId): bool

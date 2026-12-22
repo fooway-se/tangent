@@ -107,6 +107,7 @@ final class ProjectService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{notes: string, updated_at: string|null}
      */
     public function saveNotes(AuthenticatedUser $user, int $projectId, array $body): array
@@ -123,6 +124,10 @@ final class ProjectService
         return $this->projects->saveNotes($user->workspaceId, $projectId, $user->id, $body['notes']);
     }
 
+    /**
+     * @param array<string, mixed> $body
+     * @return Project
+     */
     public function create(AuthenticatedUser $user, array $body): array
     {
         if (!Permissions::can($user, 'projects.create')) {
@@ -171,6 +176,10 @@ final class ProjectService
         }
     }
 
+    /**
+     * @param array<string, mixed> $body
+     * @return array{}|Project
+     */
     public function update(AuthenticatedUser $user, int $projectId, array $body): array
     {
         if ($this->projects->find($user->workspaceId, $projectId) === null) {
@@ -355,6 +364,7 @@ final class ProjectService
     }
 
     /**
+     * @param array<string, mixed> $body
      * @return array{project_ids: list<int>}
      */
     public function updateGuestProjectAccess(AuthenticatedUser $actor, int $memberId, array $body): array
@@ -449,7 +459,10 @@ final class ProjectService
         return $project;
     }
 
-    /** @return GithubRepository|null */
+    /**
+     * @param array<string, mixed> $body
+     * @return GithubRepository|null
+     */
     private function githubRepositoryFromInput(AuthenticatedUser $user, array $body): ?array
     {
         $repositoryId = $body['github_repository_id'] ?? null;

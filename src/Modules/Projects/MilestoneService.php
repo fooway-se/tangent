@@ -33,6 +33,7 @@ final class MilestoneService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{}|array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}
      */
     public function create(AuthenticatedUser $user, int $projectId, array $input): array
@@ -44,6 +45,7 @@ final class MilestoneService
     }
 
     /**
+     * @param array<string, mixed> $input
      * @return array{}|array{id: int, workspace_id: int, project_id: int, name: string, due_date: string|null, archived_at: string|null, created_at: string}
      */
     public function update(AuthenticatedUser $user, int $projectId, int $milestoneId, array $input): array
@@ -93,7 +95,10 @@ final class MilestoneService
         }
     }
 
-    /** @return array{0: string, 1: string|null} */
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: string, 1: string|null}
+     */
     private static function fields(array $input, ?string $currentName, ?string $currentDate, bool $partial): array
     {
         if ($partial && !array_intersect(['name', 'due_date', 'archived'], array_keys($input))) {
