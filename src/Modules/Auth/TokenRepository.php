@@ -112,6 +112,7 @@ final class TokenRepository
                  WHERE workspace_id = :workspace_id AND agent_id = :agent_id ORDER BY project_id'
             );
             $projects->execute(['workspace_id' => $workspaceId, 'agent_id' => $agentId]);
+            /** @var list<int> $agentProjects */
             $agentProjects = array_map('intval', $projects->fetchAll(PDO::FETCH_COLUMN));
 
             $capabilities = $this->pdo->prepare(
@@ -119,6 +120,7 @@ final class TokenRepository
                  WHERE workspace_id = :workspace_id AND agent_id = :agent_id ORDER BY capability'
             );
             $capabilities->execute(['workspace_id' => $workspaceId, 'agent_id' => $agentId]);
+            /** @var list<string> $agentCapabilities */
             $agentCapabilities = array_map('strval', $capabilities->fetchAll(PDO::FETCH_COLUMN));
         }
 

@@ -6,6 +6,9 @@ namespace Tangent\Core;
 
 final class AppConfig
 {
+    /**
+     * @param array<string, mixed>|null $githubRepositoryAllowlist
+     */
     public function __construct(
         public readonly int $workspaceId,
         public readonly bool $cookieSecure = true,
@@ -27,6 +30,7 @@ final class AppConfig
     ) {
     }
 
+    /** @param array<string, mixed> $fileConfig */
     public static function fromEnvironment(array $fileConfig = []): self
     {
         $maxConnections = getenv('TANGENT_SSE_MAX_CONNECTIONS');

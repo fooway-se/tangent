@@ -6,6 +6,10 @@ namespace Tangent\Core;
 
 final class AuthenticatedUser
 {
+    /**
+     * @param list<int> $agentProjectIds
+     * @param list<string> $agentCapabilities
+     */
     public function __construct(
         public readonly int $id,
         public readonly int $workspaceId,

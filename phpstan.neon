@@ -27,9 +27,6 @@ parameters:
     ignoreErrors:
         -
             identifier: missingType.iterableValue
-            path: src/Core/*
-        -
-            identifier: missingType.iterableValue
             path: src/Modules/Chat/*
         -
             identifier: missingType.iterableValue
