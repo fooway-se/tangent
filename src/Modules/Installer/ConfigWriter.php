@@ -8,6 +8,7 @@ use RuntimeException;
 
 final class ConfigWriter
 {
+    /** @param array<string, mixed> $config */
     public function write(string $path, array $config): void
     {
         $directory = dirname($path);

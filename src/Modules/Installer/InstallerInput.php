@@ -17,7 +17,10 @@ use Tangent\Modules\Auth\UserRepository;
  */
 final class InstallerInput
 {
-    /** @return InstallInput */
+    /**
+     * @param array<string, mixed> $input
+     * @return InstallInput
+     */
     public static function validate(array $input): array
     {
         $host = self::text($input, 'db_host', 'Database host', 255);
@@ -116,6 +119,7 @@ final class InstallerInput
         ];
     }
 
+    /** @param array<string, mixed> $input */
     private static function text(array $input, string $key, string $label, int $maximum): string
     {
         $value = trim(self::string($input, $key));
@@ -126,6 +130,7 @@ final class InstallerInput
         return $value;
     }
 
+    /** @param array<string, mixed> $input */
     private static function string(array $input, string $key): string
     {
         $value = $input[$key] ?? null;

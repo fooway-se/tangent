@@ -8,7 +8,11 @@ final class InstallRequirements
 {
     private const REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'iconv', 'intl'];
 
-    /** @return list<string> */
+    /**
+     * @param list<string>|null $extensions
+     * @param list<string>|null $passwordAlgorithms
+     * @return list<string>
+     */
     public static function check(
         ?string $phpVersion = null,
         ?array $extensions = null,

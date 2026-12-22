@@ -17,6 +17,7 @@ final class InstallService
     ) {
     }
 
+    /** @param array<string, mixed> $rawInput */
     public function install(array $rawInput, string $providedKey): int
     {
         if (!InstallerKey::matches($this->keyPath, $providedKey)) {

@@ -42,9 +42,6 @@ parameters:
             path: src/Modules/Inbox/*
         -
             identifier: missingType.iterableValue
-            path: src/Modules/Installer/*
-        -
-            identifier: missingType.iterableValue
             path: src/Modules/Issues/*
         -
             identifier: missingType.iterableValue
