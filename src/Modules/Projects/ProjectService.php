@@ -12,6 +12,7 @@ use Tangent\Core\Permissions;
 use Tangent\Core\Slug;
 use Tangent\Modules\Auth\UserRepository;
 use Tangent\Modules\Chat\ChatService;
+use Tangent\Modules\Issues\IssueRepository;
 use Tangent\Modules\Issues\IssuesService;
 use Tangent\Modules\GitHub\GitHubService;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
@@ -29,6 +30,7 @@ final class ProjectService
         private readonly PDO $pdo,
         private readonly ChatService $chat,
         private readonly IssuesService $issues,
+        private readonly IssueRepository $issueRepository,
         private readonly WorkspaceRepository $workspaces,
         private readonly GitHubService $github,
     ) {
@@ -249,7 +251,7 @@ final class ProjectService
                 throw new ApiException(404, 'not_found', 'The project was not found.');
             }
             if ($updated['name'] !== $project['name']) {
-                $this->issues->bumpTaskCollectionRevision($user->workspaceId, $projectId);
+                $this->issueRepository->bumpTaskCollectionRevision($user->workspaceId, $projectId);
             }
         });
         return $this->projects->find($user->workspaceId, $projectId) ?? [];

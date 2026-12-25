@@ -153,7 +153,16 @@ final class Application
             $config,
             $realtimeFeed,
         );
-        $projects = new ProjectService($projectRepository, $users, $pdo, $chat, $issues, $workspaceRepository, $github);
+        $projects = new ProjectService(
+            $projectRepository,
+            $users,
+            $pdo,
+            $chat,
+            $issues,
+            $issueRepository,
+            $workspaceRepository,
+            $github,
+        );
         $projectMove = new ProjectMove($pdo, $projectRepository, $workspaceRepository, $users, $chatRepository,
             $issueRepository, $issueDiscussionRepository, $agentRepository, $github, $realtimeFeed);
         $inbox = new InboxService($issueRepository, $projects);

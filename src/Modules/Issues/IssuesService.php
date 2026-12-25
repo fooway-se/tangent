@@ -99,11 +99,6 @@ final class IssuesService
         return $this->issues->projectListRevision($user->workspaceId, $projectId);
     }
 
-    public function bumpTaskCollectionRevision(int $workspaceId, int $projectId): void
-    {
-        $this->issues->bumpTaskCollectionRevision($workspaceId, $projectId);
-    }
-
     /**
      * @return list<array{id: int, from_status: string|null, to_status: string, actor_name: string, created_at: string}>
      */
