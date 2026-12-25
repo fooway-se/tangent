@@ -1,5 +1,7 @@
+import { requireElements } from './dom-helpers.js';
 export function initIssueStatusPickerUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'issue status picker');
     const issueStatusPicker = required('#issue-status-picker');
     const issueStatusPickerClose = required('#issue-status-picker-close');
     const issueStatusPickerDescription = required('#issue-status-picker-description');
@@ -9,12 +11,6 @@ export function initIssueStatusPickerUi(options) {
     let returnFocus = null;
     let selectedOptionIndex = 0;
     let visibleOptions = [];
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing issue status picker element: ${selector}`);
-        return element;
-    }
     function focusOption(index) {
         const buttons = Array.from(issueStatusPickerOptions.querySelectorAll('.issue-status-option'));
         if (buttons.length === 0)

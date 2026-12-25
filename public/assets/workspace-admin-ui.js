@@ -1,6 +1,8 @@
+import { requireElements } from './dom-helpers.js';
 import { api } from './api.js';
 export function initWorkspaceAdminUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'workspace administration');
     const request = options.request ?? api;
     const tabs = required('#workspace-admin-tabs');
     const membersTab = required('#workspace-admin-members-tab');
@@ -67,12 +69,6 @@ export function initWorkspaceAdminUi(options) {
     let roleChangeTarget = null;
     let guestProjectsTarget = null;
     let agentRevokeTarget = null;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing workspace administration element: ${selector}`);
-        return element;
-    }
     function switchTab(tab) {
         if (tab === 'workspaces')
             renameWorkspaceName.value = options.getWorkspace()?.name ?? '';

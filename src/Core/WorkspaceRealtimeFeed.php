@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tangent\Core;
 
 use PDO;
-use Throwable;
 
 final class WorkspaceRealtimeFeed
 {
@@ -15,9 +14,7 @@ final class WorkspaceRealtimeFeed
 
     public function notifyWorkspace(int $workspaceId): int
     {
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($workspaceId): int {
             $ensure = $this->pdo->prepare(
                 'INSERT INTO workspace_realtime_cursors (workspace_id, last_cursor)
                  VALUES (:workspace_id, 0)
@@ -35,12 +32,8 @@ final class WorkspaceRealtimeFeed
                 'UPDATE workspace_realtime_cursors SET last_cursor = :last_cursor WHERE workspace_id = :workspace_id'
             );
             $update->execute(['last_cursor' => $cursor, 'workspace_id' => $workspaceId]);
-            if ($ownsTransaction) $this->pdo->commit();
             return $cursor;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function currentCursor(int $workspaceId): int
@@ -56,9 +49,7 @@ final class WorkspaceRealtimeFeed
     {
         if ($maxConnections < 1) return null;
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($workspaceId, $userId, $maxConnections): ?string {
             $this->pdo->exec('INSERT IGNORE INTO workspace_realtime_stream_mutex (id) VALUES (1)');
             $lock = $this->pdo->query(
                 'SELECT id FROM workspace_realtime_stream_mutex WHERE id = 1 FOR UPDATE'
@@ -101,12 +92,8 @@ final class WorkspaceRealtimeFeed
                 ]);
             }
 
-            if ($ownsTransaction) $this->pdo->commit();
             return $leaseId;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function releaseStreamLease(string $leaseId): void

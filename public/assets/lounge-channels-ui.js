@@ -1,4 +1,4 @@
-import { ApiFailure, api, apiBaseUrl } from './api.js';
+import { ApiFailure, api, apiBaseUrl, fetchConditional } from './api.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
 import { addUnreadChatEvents, latestChatFeedCursor, markChatChannelRead, parseLoungeChannelUnreadState, } from './lounge-channel-state.js';
 const MAX_POLL_DELAY_MS = 10_000;
@@ -141,14 +141,8 @@ export function initLoungeChannelsUi(options) {
         }, delay);
     }
     async function fetchEvents(cursor) {
-        const headers = new Headers();
-        if (etag !== null)
-            headers.set('If-None-Match', etag);
-        const response = await fetcher(`${apiBaseUrl}/events?cursor=${cursor}`, {
-            headers,
-            credentials: 'same-origin',
-        });
-        if (response.status === 304)
+        const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl}/events?cursor=${cursor}`, etag);
+        if (notModified)
             return { events: [], etag: response.headers.get('ETag') ?? etag };
         const payload = await response.json();
         if (!response.ok) {

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tangent\Modules\Workspaces;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AppConfig;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
+use Tangent\Core\Slug;
 use Tangent\Modules\Auth\TokenRepository;
 use Tangent\Modules\Auth\UserRepository;
 
@@ -74,28 +75,16 @@ final class WorkspaceService
         }
         $name = self::validatedName($body);
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) {
-            $this->pdo->beginTransaction();
-        }
-        try {
-            $workspace = $this->workspaces->create($name, self::slug($name) . '-' . bin2hex(random_bytes(3)));
+        return Database::transaction($this->pdo, function () use ($user, $name): array {
+            $workspace = $this->workspaces->create($name, Slug::fromName($name, 'workspace', 90) . '-' . bin2hex(random_bytes(3)));
             $this->users->copyAdminMembership(
                 $user->workspaceId,
                 $user->id,
                 $workspace['id'],
                 $user->accountId,
             );
-            if ($ownsTransaction) {
-                $this->pdo->commit();
-            }
             return [...$workspace, 'role' => 'admin'];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -172,13 +161,5 @@ final class WorkspaceService
             throw new ApiException(422, 'validation_failed', 'Workspace name must be between 2 and 120 characters.');
         }
         return $name;
-    }
-
-    private static function slug(string $name): string
-    {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
-        $source = is_string($ascii) ? $ascii : $name;
-        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $source), '-'));
-        return mb_substr($slug === '' ? 'workspace' : $slug, 0, 90, 'UTF-8');
     }
 }

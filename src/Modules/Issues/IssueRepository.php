@@ -7,6 +7,7 @@ namespace Tangent\Modules\Issues;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
+use Tangent\Core\Database;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 /**
@@ -196,7 +197,7 @@ final class IssueRepository
         $changed = $statement->rowCount() > 0;
         if ($changed) {
             $projectId = $this->projectIdForIssue($workspaceId, $issueId);
-            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         }
         return $changed;
     }
@@ -255,7 +256,7 @@ final class IssueRepository
     public function taskCollectionRevision(int $workspaceId, array $projectIds): int
     {
         if ($projectIds === []) return 0;
-        [$filter, $parameters] = self::idFilter($projectIds, 'task_project');
+        [$filter, $parameters] = Database::integerList($projectIds, 'task_project');
         $statement = $this->pdo->prepare(
             'SELECT COALESCE(SUM(task_revision), 0) FROM project_issue_revisions
              WHERE workspace_id = :workspace_id AND project_id IN (' . $filter . ')'
@@ -324,7 +325,7 @@ final class IssueRepository
             'UPDATE issues SET sort_order = :sort_order WHERE workspace_id = :workspace_id AND id = :id'
         );
         $rank->execute(['workspace_id' => $workspaceId, 'id' => $issueId, 'sort_order' => $sortOrder]);
-        $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         // Keep the existing fallback in case the inserted row cannot be selected again.
         // @phpstan-ignore return.type
         return $this->find($workspaceId, $issueId) ?? [];
@@ -356,7 +357,7 @@ final class IssueRepository
     public function findManyForProjectForUpdate(int $workspaceId, int $projectId, array $issueIds): array
     {
         if ($issueIds === []) return [];
-        [$idFilter, $idParameters] = self::idFilter($issueIds, 'issue_id');
+        [$idFilter, $idParameters] = Database::integerList($issueIds, 'issue_id');
         $statement = $this->pdo->prepare(
             'SELECT id, title, assignee_id, is_shared, is_ongoing, milestone_id
              FROM issues
@@ -433,7 +434,7 @@ final class IssueRepository
 
         if ($statement->rowCount() > 0) {
             $projectId = $this->projectIdForIssue($workspaceId, $issueId);
-            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
             return true;
         }
 
@@ -450,7 +451,7 @@ final class IssueRepository
     public function bulkSetShared(int $workspaceId, int $projectId, array $issueIds, bool $isShared): int
     {
         if ($issueIds === []) return 0;
-        [$idFilter, $idParameters] = self::idFilter($issueIds, 'issue_id');
+        [$idFilter, $idParameters] = Database::integerList($issueIds, 'issue_id');
         $statement = $this->pdo->prepare(
             'UPDATE issues SET is_shared = :is_shared
              WHERE workspace_id = :workspace_id AND project_id = :project_id
@@ -464,7 +465,7 @@ final class IssueRepository
             'current_is_shared' => $isShared ? 1 : 0,
             ...$idParameters,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         return $statement->rowCount();
     }
 
@@ -472,7 +473,7 @@ final class IssueRepository
     public function bulkAssignToMember(int $workspaceId, int $projectId, array $issueIds, ?int $assigneeId): int
     {
         if ($issueIds === []) return 0;
-        [$idFilter, $idParameters] = self::idFilter($issueIds, 'issue_id');
+        [$idFilter, $idParameters] = Database::integerList($issueIds, 'issue_id');
         $statement = $this->pdo->prepare(
             'UPDATE issues SET assignee_id = :assignee_id
              WHERE workspace_id = :workspace_id AND project_id = :project_id AND deleted_at IS NULL
@@ -486,7 +487,7 @@ final class IssueRepository
             'current_assignee_id' => $assigneeId,
             ...$idParameters,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         return $statement->rowCount();
     }
 
@@ -499,7 +500,7 @@ final class IssueRepository
         int $firstSortOrder,
     ): int {
         if ($issueIds === []) return 0;
-        [$idFilter, $idParameters] = self::idFilter($issueIds, 'issue_id');
+        [$idFilter, $idParameters] = Database::integerList($issueIds, 'issue_id');
         $sortOrderCases = [];
         $caseParameters = [];
         foreach (array_values($issueIds) as $index => $issueId) {
@@ -523,7 +524,7 @@ final class IssueRepository
             ...$idParameters,
             ...$caseParameters,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         return $statement->rowCount();
     }
 
@@ -588,7 +589,7 @@ final class IssueRepository
             'id' => (int) $neighbor['id'],
             'sort_order' => (int) $current['sort_order'],
         ]);
-        $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
     }
 
     public function recordStatusTransition(
@@ -792,7 +793,7 @@ final class IssueRepository
             'target_project_id' => $projectId,
             'target_milestone_id' => $milestoneId,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
     }
 
     /** @return list<array{id: int, title: string, description: string, status: string, milestone_id: int|null, milestone_name: string|null}> */
@@ -984,7 +985,7 @@ final class IssueRepository
         $changed = $statement->rowCount() === 1;
         if ($changed) {
             $projectId = $this->projectIdForIssue($workspaceId, $issueId);
-            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+            if ($projectId !== null) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         }
         return $changed;
     }
@@ -996,7 +997,7 @@ final class IssueRepository
         $statement = $this->pdo->prepare('DELETE FROM issues WHERE workspace_id = :workspace_id AND id = :id');
         $statement->execute(['workspace_id' => $workspaceId, 'id' => $issueId]);
         $deleted = $statement->rowCount() > 0;
-        if ($deleted) $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        if ($deleted) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
         return $deleted;
     }
 
@@ -1011,17 +1012,17 @@ final class IssueRepository
             'project_id' => $projectId,
             'user_id' => $userId,
         ]);
-        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, true, true, true);
+        if ($statement->rowCount() > 0) $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
     }
 
     public function bumpDiscussionRevision(int $workspaceId, int $projectId): void
     {
-        $this->bumpProjectRevisions($workspaceId, $projectId, true, false, true);
+        $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
     }
 
     public function bumpTaskCollectionRevision(int $workspaceId, int $projectId): void
     {
-        $this->bumpProjectRevisions($workspaceId, $projectId, false, false, true);
+        $this->bumpProjectRevisions($workspaceId, $projectId, active: false);
     }
 
     private function projectIdForIssue(int $workspaceId, int $issueId): ?int
@@ -1038,41 +1039,20 @@ final class IssueRepository
         int $workspaceId,
         int $projectId,
         bool $active,
-        bool $deleted,
-        bool $tasks,
     ): void {
         $statement = $this->pdo->prepare(
             'INSERT INTO project_issue_revisions
-                (workspace_id, project_id, active_revision, deleted_revision, task_revision)
-             VALUES (:workspace_id, :project_id, :active_revision, :deleted_revision, :task_revision)
+                (workspace_id, project_id, active_revision, task_revision)
+             VALUES (:workspace_id, :project_id, :active_revision, 1)
              ON DUPLICATE KEY UPDATE
                 active_revision = active_revision + VALUES(active_revision),
-                deleted_revision = deleted_revision + VALUES(deleted_revision),
-                task_revision = task_revision + VALUES(task_revision)'
+                task_revision = task_revision + 1'
         );
         $statement->execute([
             'workspace_id' => $workspaceId,
             'project_id' => $projectId,
             'active_revision' => $active ? 1 : 0,
-            'deleted_revision' => $deleted ? 1 : 0,
-            'task_revision' => $tasks ? 1 : 0,
         ]);
-    }
-
-    /**
-     * @param array<array-key, int> $ids
-     * @return array{string, array<string, int>}
-     */
-    private static function idFilter(array $ids, string $prefix): array
-    {
-        $placeholders = [];
-        $parameters = [];
-        foreach (array_values($ids) as $index => $id) {
-            $name = $prefix . '_' . $index;
-            $placeholders[] = ':' . $name;
-            $parameters[$name] = $id;
-        }
-        return [implode(', ', $placeholders), $parameters];
     }
 
     /**

@@ -1,10 +1,13 @@
-import { ApiFailure, api, apiBaseUrl } from './api.js';
+import { renderChatReplyCount } from './chat-reply-ui.js';
+import { requireElements } from './dom-helpers.js';
+import { ApiFailure, api, apiBaseUrl, fetchConditional } from './api.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
-import { filterMentionMembers, findMentionQuery, mentionEmptyMessage, replaceMentionQuery, splitMentions, } from './chat-mentions.js';
-import { handleMentionKeydown as handleMentionKeydownUi } from './chat-mentions-ui.js';
+import { splitMentions } from './chat-mentions.js';
+import { initChatMentionsUi } from './chat-mentions-ui.js';
 import { formatChatTimestamp } from './chat-time.js';
 export function initLoungeChatUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'Lounge');
     const request = options.request ?? api;
     const fetcher = options.fetcher ?? fetch;
     const loungeView = required('#lounge-view');
@@ -26,16 +29,16 @@ export function initLoungeChatUi(options) {
     let members = [];
     const messages = new Map();
     let replyParent = null;
-    let mentionQuery = null;
-    let mentionMatches = [];
-    let mentionSelectedIndex = 0;
-    let mentionDismissed = false;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing Lounge element: ${selector}`);
-        return element;
-    }
+    const mentions = initChatMentionsUi({
+        doc,
+        input: loungeInput,
+        list: loungeMentionList,
+        getMembers: () => members,
+        getUserId: options.getUserId,
+        optionPrefix: 'lounge-mention-option',
+        scope: 'workspace',
+        signal: listeners.signal,
+    });
     function isActive() {
         return active;
     }
@@ -48,10 +51,9 @@ export function initLoungeChatUi(options) {
         pollTimer = null;
         options.presence.stopLoungePolling();
         members = [];
-        mentionDismissed = false;
         clearReplyParent();
         messages.clear();
-        hideMentionSuggestions();
+        mentions.reset();
         loungeMessageList.replaceChildren(loungeEmptyState);
         loungeEmptyState.hidden = false;
         loungeLatestButton.hidden = true;
@@ -84,79 +86,6 @@ export function initLoungeChatUi(options) {
             if (active)
                 void pollNow();
         }, delay);
-    }
-    function updateMentionSuggestions() {
-        if (mentionDismissed)
-            return;
-        const query = findMentionQuery(loungeInput.value, loungeInput.selectionStart);
-        if (query === null) {
-            hideMentionSuggestions();
-            return;
-        }
-        const matchingMembers = filterMentionMembers(members, query.query, options.getUserId());
-        if (matchingMembers.length === 0) {
-            mentionQuery = query;
-            mentionMatches = [];
-            mentionSelectedIndex = 0;
-            const empty = doc.createElement('div');
-            empty.className = 'chat-mention-empty';
-            empty.setAttribute('role', 'option');
-            empty.setAttribute('aria-disabled', 'true');
-            empty.setAttribute('aria-selected', 'false');
-            empty.textContent = mentionEmptyMessage(members, query.query, options.getUserId(), 'workspace');
-            loungeMentionList.replaceChildren(empty);
-            loungeMentionList.hidden = false;
-            loungeInput.setAttribute('aria-expanded', 'true');
-            loungeInput.removeAttribute('aria-activedescendant');
-            return;
-        }
-        mentionQuery = query;
-        mentionMatches = matchingMembers;
-        mentionSelectedIndex = Math.min(mentionSelectedIndex, matchingMembers.length - 1);
-        loungeMentionList.replaceChildren(...matchingMembers.map((member, index) => {
-            const option = doc.createElement('button');
-            option.type = 'button';
-            option.id = `lounge-mention-option-${index}`;
-            option.className = 'chat-mention-option';
-            option.setAttribute('role', 'option');
-            option.setAttribute('aria-selected', String(index === mentionSelectedIndex));
-            const name = doc.createElement('strong');
-            name.textContent = member.name;
-            const email = doc.createElement('span');
-            email.textContent = member.email;
-            option.append(name, email);
-            option.addEventListener('mousedown', (event) => event.preventDefault());
-            option.addEventListener('click', () => selectMention(member));
-            return option;
-        }));
-        loungeMentionList.hidden = false;
-        loungeInput.setAttribute('aria-expanded', 'true');
-        loungeInput.setAttribute('aria-activedescendant', `lounge-mention-option-${mentionSelectedIndex}`);
-    }
-    function hideMentionSuggestions() {
-        mentionQuery = null;
-        mentionMatches = [];
-        mentionSelectedIndex = 0;
-        loungeMentionList.hidden = true;
-        loungeMentionList.replaceChildren();
-        loungeInput.setAttribute('aria-expanded', 'false');
-        loungeInput.removeAttribute('aria-activedescendant');
-    }
-    function selectMention(member) {
-        if (mentionQuery === null)
-            return;
-        const insertion = replaceMentionQuery(loungeInput.value, mentionQuery, member.name);
-        loungeInput.value = insertion.value;
-        loungeInput.setSelectionRange(insertion.cursor, insertion.cursor);
-        mentionDismissed = true;
-        hideMentionSuggestions();
-        loungeInput.focus();
-    }
-    function handleMentionKeydown(event) {
-        return handleMentionKeydownUi(event, loungeInput, loungeMentionList, mentionMatches, mentionSelectedIndex, (index) => { mentionSelectedIndex = index; }, selectMention, () => {
-            mentionDismissed = true;
-            hideMentionSuggestions();
-        });
     }
     function appendMessage(message, scrollToBottom = false) {
         if (loungeMessageList.querySelector(`[data-message-id="${message.id}"]`) !== null)
@@ -244,38 +173,7 @@ export function initLoungeChatUi(options) {
             updateLatestButton();
     }
     function updateMessageReplyCount(message) {
-        const item = loungeMessageList.querySelector(`.chat-message[data-message-id="${message.id}"]`);
-        if (item === null)
-            return;
-        const replies = Array.from(messages.values()).filter((candidate) => candidate.parent_id === message.id);
-        const replyCount = Math.max(message.reply_count ?? 0, replies.length);
-        const loadedFirstReplyId = replies.reduce((firstId, reply) => firstId === null || reply.id < firstId ? reply.id : firstId, null);
-        const firstReplyId = message.first_reply_id === null || message.first_reply_id === undefined
-            ? loadedFirstReplyId
-            : loadedFirstReplyId === null ? message.first_reply_id : Math.min(message.first_reply_id, loadedFirstReplyId);
-        message.reply_count = replyCount;
-        message.first_reply_id = firstReplyId;
-        const existing = item.querySelector('.chat-message-reply-count');
-        if (replyCount === 0 || firstReplyId === null) {
-            existing?.remove();
-            return;
-        }
-        const button = existing ?? doc.createElement('button');
-        button.className = 'chat-message-reply-count';
-        button.type = 'button';
-        button.dataset.firstReplyId = String(firstReplyId);
-        const label = `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
-        button.textContent = label;
-        button.title = `Show ${label} to ${message.author_name}'s message`;
-        button.setAttribute('aria-label', `Jump to the first of ${label} to ${message.author_name}'s message`);
-        if (existing === null) {
-            button.addEventListener('click', () => {
-                const firstReplyId = Number(button.dataset.firstReplyId);
-                if (Number.isSafeInteger(firstReplyId))
-                    void focusMessageById(firstReplyId);
-            });
-            item.append(button);
-        }
+        renderChatReplyCount(doc, loungeMessageList, messages.values(), message, focusMessageById);
     }
     function setReplyParent(message) {
         replyParent = { id: message.id, name: message.author_name, body: message.body };
@@ -372,17 +270,11 @@ export function initLoungeChatUi(options) {
             schedulePoll();
             return;
         }
-        const headers = new Headers();
-        if (etag !== null)
-            headers.set('If-None-Match', etag);
         try {
-            const response = await fetcher(`${apiBaseUrl}/lounge/messages?since=${cursor}`, {
-                headers,
-                credentials: 'same-origin',
-            });
+            const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl}/lounge/messages?since=${cursor}`, etag);
             if (!active)
                 return;
-            if (response.status === 304) {
+            if (notModified) {
                 pollDelay = Math.min(10_000, pollDelay * 1.5);
             }
             else {
@@ -437,8 +329,7 @@ export function initLoungeChatUi(options) {
             appendMessage(result.message, true);
             loungeInput.value = '';
             clearReplyParent();
-            mentionDismissed = false;
-            hideMentionSuggestions();
+            mentions.reset();
             etag = null;
             pollDelay = 1000;
             schedulePoll(0);
@@ -471,16 +362,8 @@ export function initLoungeChatUi(options) {
     loungeLatestButton.addEventListener('click', scrollToLatest, { signal: listeners.signal });
     loungeForm.addEventListener('submit', (event) => void sendMessage(event), { signal: listeners.signal });
     loungeCancelReply.addEventListener('click', clearReplyParent, { signal: listeners.signal });
-    loungeInput.addEventListener('input', () => {
-        mentionDismissed = false;
-        updateMentionSuggestions();
-    }, { signal: listeners.signal });
-    loungeInput.addEventListener('click', updateMentionSuggestions, { signal: listeners.signal });
-    loungeInput.addEventListener('select', updateMentionSuggestions, { signal: listeners.signal });
-    loungeInput.addEventListener('keyup', updateMentionSuggestions, { signal: listeners.signal });
-    loungeInput.addEventListener('blur', hideMentionSuggestions, { signal: listeners.signal });
     loungeInput.addEventListener('keydown', (event) => {
-        if (!handleMentionKeydown(event))
+        if (!mentions.onKeydown(event))
             options.submitFormOnEnter(event, loungeForm);
     }, { signal: listeners.signal });
     const unbindRealtime = bindRealtimePolling({

@@ -1,7 +1,9 @@
+import { requireElements } from './dom-helpers.js';
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER, } from './types.js';
 import { parseGitHubRepositorySelection } from './github-repository-selection.js';
 export function initProjectListUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'project list');
     const projectList = required('#project-list');
     const projectSidebarList = required('#project-sidebar-list');
     const emptyProjects = required('#empty-projects');
@@ -12,15 +14,6 @@ export function initProjectListUi(options) {
     const cancelProjectFormButton = required('#cancel-project-form');
     const githubRepositorySelect = required('#project-github-repository');
     const listeners = new AbortController();
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing project list element: ${selector}`);
-        return element;
-    }
-    function projectStatusLabel(status) {
-        return PROJECT_STATUS_LABELS[status];
-    }
     function updateEmptyStates(projects) {
         const isEmpty = projects.length === 0;
         const hasPinnedProjects = projects.some((project) => project.is_pinned === true);
@@ -86,7 +79,7 @@ export function initProjectListUi(options) {
             actions.className = 'project-card-actions';
             const state = doc.createElement('span');
             state.className = 'project-status';
-            state.textContent = projectStatusLabel(project.status);
+            state.textContent = PROJECT_STATUS_LABELS[project.status];
             state.classList.toggle('is-paused', project.status === 'paused');
             state.classList.toggle('is-read-only', project.status === 'completed' || project.status === 'archived');
             const pin = doc.createElement('button');
@@ -128,7 +121,7 @@ export function initProjectListUi(options) {
                 sidebarButton.dataset.projectId = String(project.id);
                 sidebarButton.classList.toggle('is-active', options.getActiveProjectId() === project.id);
                 sidebarButton.textContent = project.name;
-                sidebarButton.setAttribute('aria-label', `${project.name}, ${projectStatusLabel(project.status)}`);
+                sidebarButton.setAttribute('aria-label', `${project.name}, ${PROJECT_STATUS_LABELS[project.status]}`);
                 sidebarButton.addEventListener('click', () => options.openProject(project.id));
                 sidebarItem.append(sidebarButton);
                 projectSidebarList.append(sidebarItem);

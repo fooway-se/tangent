@@ -6,9 +6,9 @@ namespace Tangent\Modules\Projects;
 
 use DateTimeImmutable;
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Issues\IssueRepository;
 
@@ -58,9 +58,7 @@ final class MilestoneService
             throw new ApiException(422, 'validation_failed', 'Milestone archived must be a boolean.');
         }
         [$name, $dueDate] = self::fields($input, $current['name'], $current['due_date'], true);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $projectId, $milestoneId, $input, $current, $name, $dueDate): void {
             $this->milestones->update($user->workspaceId, $projectId, $milestoneId, $name, $dueDate);
             if ($name !== $current['name'] || $dueDate !== $current['due_date']) {
                 $this->issues->bumpTaskCollectionRevision($user->workspaceId, $projectId);
@@ -68,12 +66,8 @@ final class MilestoneService
             if (array_key_exists('archived', $input)) {
                 $this->milestones->setArchived($user->workspaceId, $projectId, $milestoneId, $input['archived']);
             }
-            if ($ownsTransaction) $this->pdo->commit();
-            return $this->milestones->find($user->workspaceId, $projectId, $milestoneId) ?? [];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
+        return $this->milestones->find($user->workspaceId, $projectId, $milestoneId) ?? [];
     }
 
     public function delete(AuthenticatedUser $user, int $projectId, int $milestoneId): void
@@ -83,16 +77,10 @@ final class MilestoneService
         if ($this->milestones->find($user->workspaceId, $projectId, $milestoneId) === null) {
             throw new ApiException(404, 'not_found', 'The milestone was not found.');
         }
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $projectId, $milestoneId): void {
             $this->issues->unlinkMilestone($user->workspaceId, $projectId, $milestoneId);
             $this->milestones->delete($user->workspaceId, $projectId, $milestoneId);
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**

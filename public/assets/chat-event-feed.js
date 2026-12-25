@@ -1,9 +1,7 @@
+import { fetchConditional } from './api.js';
 export async function pollProjectChatEvents(fetcher, apiBaseUrl, projectId, cursorQuery, currentEtag, currentDelay) {
-    const headers = new Headers();
-    if (currentEtag !== null)
-        headers.set('If-None-Match', currentEtag);
-    const response = await fetcher(`${apiBaseUrl.replace(/\/$/, '')}/projects/${projectId}/events${cursorQuery}`, { headers, credentials: 'same-origin' });
-    if (response.status === 304) {
+    const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl.replace(/\/$/, '')}/projects/${projectId}/events${cursorQuery}`, currentEtag);
+    if (notModified) {
         return {
             status: response.status,
             notModified: true,

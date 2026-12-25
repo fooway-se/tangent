@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 import { formatIssueMarkdown, formatIssuePrompt } from './issue-export.js';
 import type { Issue } from './types.js';
@@ -18,6 +19,7 @@ export function initIssueAiPromptUi(options: {
   doc?: Document;
 }): IssueAiPromptUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'issue AI prompt');
   const request = options.request ?? api;
   const issueAiPromptButton = required<HTMLButtonElement>('#issue-ai-prompt-button');
   const issueAiPromptDialog = required<HTMLDialogElement>('#issue-ai-prompt-dialog');
@@ -45,12 +47,6 @@ export function initIssueAiPromptUi(options: {
   const listeners = new AbortController();
   let stepIndex = 0;
   let returnFocus: HTMLElement | null = null;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing issue AI prompt element: ${selector}`);
-    return element;
-  }
 
   function draftIssue(issue: Issue): Issue {
     return {

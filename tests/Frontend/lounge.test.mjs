@@ -144,13 +144,16 @@ test('Lounge can be opened with the workspace g-l shortcut', () => {
 
 test('Lounge composer uses the project chat mention autocomplete for workspace members', () => {
   assert.match(html, /id="lounge-mention-suggestions"[^>]*role="listbox"/);
-  assert.match(loungeChatUi, /function updateMentionSuggestions\(/);
+  assert.match(loungeChatUi, /initChatMentionsUi\(\{[\s\S]*?input: loungeInput,[\s\S]*?list: loungeMentionList,[\s\S]*?scope: 'workspace'/);
+  assert.match(mentionsUi, /function updateMentionSuggestions\(/);
   assert.match(loungeChatUi, /request<\{ members: LoungeMentionMember\[\] \}>\('\/lounge\/members'\)/);
-  assert.match(loungeChatUi, /filterMentionMembers\(members, query\.query/);
-  assert.match(loungeChatUi, /replaceMentionQuery\(loungeInput\.value, mentionQuery, member\.name\)/);
-  assert.match(loungeChatUi, /function handleMentionKeydown\(/);
-  assert.match(loungeChatUi, /handleMentionKeydownUi\([\s\S]{0,100}event,\s*loungeInput,\s*loungeMentionList/);
-  assert.match(projectChatUi, /return handleMentionKeydown\([\s\S]{0,100}event,\s*input,\s*mentionList/);
+  assert.match(mentionsUi, /filterMentionMembers\(members, query\.query/);
+  assert.match(mentionsUi, /replaceMentionQuery\(input\.value, activeQuery, member\.name\)/);
+  assert.match(mentionsUi, /function handleMentionKeydown[<(]/);
+  assert.match(loungeChatUi, /mentions\.onKeydown\(event\)/);
+  assert.match(projectChatUi, /initChatMentionsUi\(\{[\s\S]*?input,[\s\S]*?list: mentionList,[\s\S]*?scope: 'project'/);
+  assert.match(projectChatUi, /mentions\.onKeydown\(event\)/);
+  assert.match(mentionsUi, /return handleMentionKeydown\(\s*event,\s*input,\s*list/);
   assert.match(loungeChatUi, /splitMentions\(message\.body, members\)/);
   assert.match(loungeChatUi, /chat-message-mention/);
   assert.match(mentionsUi, /event\.key === 'ArrowDown'/);

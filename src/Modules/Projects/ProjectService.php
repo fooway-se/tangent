@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tangent\Modules\Projects;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
+use Tangent\Core\Slug;
 use Tangent\Modules\Auth\UserRepository;
 use Tangent\Modules\Chat\ChatService;
 use Tangent\Modules\Issues\IssuesService;
@@ -148,13 +149,8 @@ final class ProjectService
             $githubRepository = $this->githubRepositoryFromInput($user, $body);
         }
 
-        $slug = self::slug($name);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) {
-            $this->pdo->beginTransaction();
-        }
-
-        try {
+        $slug = Slug::fromName($name, 'project', 140);
+        return Database::transaction($this->pdo, function () use ($user, $name, $description, $githubRepository, $slug): array {
             $workspace = $this->workspaces->stateForUpdate($user->workspaceId);
             if ($workspace === null || $workspace['purge_after'] !== null) {
                 throw new ApiException(409, 'workspace_pending_deletion', 'This workspace is unavailable.');
@@ -164,16 +160,8 @@ final class ProjectService
             }
             $project = $this->projects->create($user->workspaceId, $name, $slug, $description, $user->id, $githubRepository);
             $this->chat->createProjectChannel($user->workspaceId, (int) $project['id']);
-            if ($ownsTransaction) {
-                $this->pdo->commit();
-            }
             return $project;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -194,9 +182,7 @@ final class ProjectService
             $requestedGitHubRepository = $this->githubRepositoryFromInput($user, $body);
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $projectId, $body, $requestedGitHubRepository): void {
             $project = $this->projects->find($user->workspaceId, $projectId, true);
             if ($project === null) {
                 throw new ApiException(404, 'not_found', 'The project was not found.');
@@ -265,12 +251,8 @@ final class ProjectService
             if ($updated['name'] !== $project['name']) {
                 $this->issues->bumpTaskCollectionRevision($user->workspaceId, $projectId);
             }
-            if ($ownsTransaction) $this->pdo->commit();
-            return $this->projects->find($user->workspaceId, $projectId) ?? [];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
+        return $this->projects->find($user->workspaceId, $projectId) ?? [];
 
     }
 
@@ -307,25 +289,12 @@ final class ProjectService
         if ($member === null) {
             throw new ApiException(404, 'not_found', 'The user was not found.');
         }
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) {
-            $this->pdo->beginTransaction();
-        }
-
-        try {
+        Database::transaction($this->pdo, function () use ($user, $projectId, $userId): void {
             if (!$this->projects->removeMember($user->workspaceId, $projectId, $userId)) {
                 throw new ApiException(404, 'not_found', 'The project membership was not found.');
             }
             $this->issues->unassignRemovedMember($user, $projectId, $userId);
-            if ($ownsTransaction) {
-                $this->pdo->commit();
-            }
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -384,9 +353,7 @@ final class ProjectService
         }
         $projectIds = array_values(array_unique($projectIds));
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($actor, $memberId, $projectIds): void {
             $this->workspaces->lockForMemberUpdate($actor->workspaceId);
             $currentActor = $this->users->findById($actor->workspaceId, $actor->id);
             if ($currentActor === null || !(bool) $currentActor['is_active'] || $currentActor['role'] !== 'admin') {
@@ -419,15 +386,11 @@ final class ProjectService
                 $this->projects->addMember($actor->workspaceId, (int) $projectId, $memberId);
             }
 
-            if ($ownsTransaction) $this->pdo->commit();
-            return ['project_ids' => array_column(
-                $this->projects->guestProjectMemberships($actor->workspaceId, $memberId),
-                'id',
-            )];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
+        return ['project_ids' => array_column(
+            $this->projects->guestProjectMemberships($actor->workspaceId, $memberId),
+            'id',
+        )];
     }
 
     private function requireWorkspaceAdmin(AuthenticatedUser $actor): void
@@ -495,13 +458,5 @@ final class ProjectService
             $owner,
             $repositoryName,
         );
-    }
-
-    private static function slug(string $name): string
-    {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
-        $source = is_string($ascii) ? $ascii : $name;
-        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $source), '-'));
-        return $slug === '' ? 'project' : mb_substr($slug, 0, 140, 'UTF-8');
     }
 }

@@ -47,10 +47,11 @@ final class IssuesRoutes
             /** @var array{id: string} $params */
             $projectId = PositiveId::parse($params['id']);
             $revision = $this->service->listRevision($user, $projectId);
-            return IssueListResponse::conditional(
-                $request,
-                IssueListResponse::etagForRevision($user->workspaceId . ':' . $projectId . ':active:' . $revision),
-                fn (): array => $this->service->list($user, $projectId),
+            $etag = Response::etag($user->workspaceId . ':' . $projectId . ':active:' . $revision);
+            return Response::conditionalJson(
+                $etag,
+                $request->matchesIfNoneMatch($etag),
+                fn (): array => ['issues' => $this->service->list($user, $projectId)],
             );
         });
 
@@ -62,11 +63,11 @@ final class IssuesRoutes
             /** @var array{id: string} $params */
             $projectId = PositiveId::parse($params['id']);
             $revision = $this->service->statisticsRevision($user, $projectId);
-            return IssueListResponse::conditional(
-                $request,
-                IssueListResponse::etagForRevision($user->workspaceId . ':' . $projectId . ':stats:' . $revision),
-                fn (): array => $this->service->statistics($user, $projectId),
-                'stats',
+            $etag = Response::etag($user->workspaceId . ':' . $projectId . ':stats:' . $revision);
+            return Response::conditionalJson(
+                $etag,
+                $request->matchesIfNoneMatch($etag),
+                fn (): array => ['stats' => $this->service->statistics($user, $projectId)],
             );
         });
 

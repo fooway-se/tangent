@@ -9,9 +9,10 @@ use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AppConfig;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
+use Tangent\Core\Mailer;
 use Tangent\Core\Permissions;
 use Tangent\Core\Request;
-use Tangent\Core\Mailer;
 use Tangent\Modules\Projects\ProjectRepository;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
 
@@ -49,7 +50,7 @@ final class CredentialService
     public function createInvite(AuthenticatedUser $actor, array $body, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
-        $this->limitAdminInvites($actor, $remoteAddress);
+        $this->limitAdminCredentialRequests($actor, $remoteAddress, 'Too many invite requests. Try again later.');
         $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
         $email = is_string($body['email'] ?? null) ? UserRepository::normalizeEmail($body['email']) : '';
         $role = is_string($body['role'] ?? null) ? $body['role'] : 'developer';
@@ -70,10 +71,16 @@ final class CredentialService
 
         $plainToken = bin2hex(random_bytes(32));
         $expiresAt = gmdate('Y-m-d H:i:s', time() + self::INVITE_LIFETIME_SECONDS);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
-            $inviteId = $this->credentialTokens->createInvite(
+        $inviteId = Database::transaction($this->pdo, function () use (
+            $actor,
+            $name,
+            $email,
+            $role,
+            $projectIds,
+            $plainToken,
+            $expiresAt,
+        ): int {
+            return $this->credentialTokens->createInvite(
                 $actor->workspaceId,
                 $actor->id,
                 $name,
@@ -84,11 +91,7 @@ final class CredentialService
                 null,
                 $expiresAt,
             );
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
 
         $inviteUrl = $this->credentialUrl('invite', $plainToken);
         if (!$this->sendWorkspaceInvite($email, $name, $actor->workspaceId, $role, $inviteUrl, $expiresAt)) {
@@ -121,10 +124,8 @@ final class CredentialService
     public function resendInvite(AuthenticatedUser $actor, int $inviteId, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
-        $this->limitAdminInvites($actor, $remoteAddress);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        $this->limitAdminCredentialRequests($actor, $remoteAddress, 'Too many invite requests. Try again later.');
+        [$invite, $plainToken, $expiresAt, $projectIds] = Database::transaction($this->pdo, function () use ($actor, $inviteId): array {
             $invite = $this->credentialTokens->findInvite($actor->workspaceId, $inviteId, true);
             if ($invite === null) throw new ApiException(404, 'not_found', 'The invite was not found.');
             if ($this->users->findByEmail($actor->workspaceId, (string) $invite['email']) !== null) {
@@ -143,11 +144,8 @@ final class CredentialService
             )) {
                 throw new ApiException(404, 'not_found', 'The invite was not found.');
             }
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+            return [$invite, $plainToken, $expiresAt, $projectIds];
+        });
 
         $inviteUrl = $this->credentialUrl('invite', $plainToken);
         if (!$this->sendWorkspaceInvite(
@@ -206,9 +204,7 @@ final class CredentialService
     {
         $this->limitPublicTokenRequest('invite-accept:' . $request->remoteAddress);
         $token = $this->rawToken($request->body['token'] ?? null);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($request, $token): array {
             $invite = $this->credentialTokens->findValid(hash('sha256', $token), 'invite', true);
             if ($invite === null) throw $this->invalidToken();
             $workspaceId = (int) $invite['workspace_id'];
@@ -268,19 +264,15 @@ final class CredentialService
                 throw $this->invalidToken();
             }
             $session = $this->auth->createSessionForMember($workspaceId, (int) $member['id']);
-            if ($ownsTransaction) $this->pdo->commit();
             return $session;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @return array{expires_at: string} */
     public function generatePasswordResetLink(AuthenticatedUser $actor, int $memberId, string $remoteAddress): array
     {
         $this->requireAdmin($actor);
-        $this->limitAdminCredentialLinks($actor, $remoteAddress);
+        $this->limitAdminCredentialRequests($actor, $remoteAddress, 'Too many credential links. Try again later.');
         $member = $this->users->findById($actor->workspaceId, $memberId);
         if ($member === null || !(bool) $member['is_active']) {
             throw new ApiException(404, 'not_found', 'The workspace member was not found.');
@@ -289,10 +281,8 @@ final class CredentialService
         $plainToken = bin2hex(random_bytes(32));
         $expiresAt = gmdate('Y-m-d H:i:s', time() + self::RESET_LIFETIME_SECONDS);
         $resetUrl = $this->credentialUrl('reset', $plainToken);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
-            $tokenId = $this->credentialTokens->createPasswordReset(
+        $tokenId = Database::transaction($this->pdo, function () use ($actor, $member, $plainToken, $expiresAt): int {
+            return $this->credentialTokens->createPasswordReset(
                 $actor->workspaceId,
                 (int) $member['account_id'],
                 (string) $member['email'],
@@ -300,11 +290,7 @@ final class CredentialService
                 hash('sha256', $plainToken),
                 $expiresAt,
             );
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
 
         if (!$this->sendPasswordResetEmail(
             (string) $member['email'],
@@ -324,9 +310,7 @@ final class CredentialService
         $this->limitPublicTokenRequest('password-reset-complete:' . $request->remoteAddress);
         $token = $this->rawToken($request->body['token'] ?? null);
         $password = is_string($request->body['password'] ?? null) ? $request->body['password'] : '';
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($token, $password): void {
             $credential = $this->credentialTokens->findValid(hash('sha256', $token), 'password_reset', true);
             if ($credential === null || $credential['account_id'] === null) throw $this->invalidToken();
             $reason = $this->passwords->validate($password, [
@@ -343,11 +327,7 @@ final class CredentialService
                 throw $this->invalidToken();
             }
             $this->credentialTokens->revokeOtherPasswordResets($accountId, (int) $credential['id']);
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @return list<int> */
@@ -431,17 +411,10 @@ final class CredentialService
         }
     }
 
-    private function limitAdminInvites(AuthenticatedUser $actor, string $remoteAddress): void
+    private function limitAdminCredentialRequests(AuthenticatedUser $actor, string $remoteAddress, string $message): void
     {
         if (!$this->rateLimiter->allow($actor->workspaceId, 'credential-admin:' . $actor->id . ':' . $remoteAddress, 20, 3600)) {
-            throw new ApiException(429, 'rate_limited', 'Too many invite requests. Try again later.');
-        }
-    }
-
-    private function limitAdminCredentialLinks(AuthenticatedUser $actor, string $remoteAddress): void
-    {
-        if (!$this->rateLimiter->allow($actor->workspaceId, 'credential-admin:' . $actor->id . ':' . $remoteAddress, 20, 3600)) {
-            throw new ApiException(429, 'rate_limited', 'Too many credential links. Try again later.');
+            throw new ApiException(429, 'rate_limited', $message);
         }
     }
 

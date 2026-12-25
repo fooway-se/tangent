@@ -36,3 +36,10 @@ function cookie(name: string): string | null {
   const entry = document.cookie.split(';').map((value) => value.trim()).find((value) => value.startsWith(`${name}=`));
   return entry === undefined ? null : decodeURIComponent(entry.slice(name.length + 1));
 }
+
+export async function fetchConditional(fetcher: typeof fetch, url: string, etag: string | null) {
+  const headers = new Headers();
+  if (etag !== null) headers.set('If-None-Match', etag);
+  const response = await fetcher(url, { headers, credentials: 'same-origin' });
+  return { response, notModified: response.status === 304 };
+}

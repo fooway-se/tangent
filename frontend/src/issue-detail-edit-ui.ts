@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import type { Issue } from './types.js';
 
 export interface IssueDetailEditUiController {
@@ -23,6 +24,7 @@ export function initIssueDetailEditUi(options: {
   doc?: Document;
 }): IssueDetailEditUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'issue detail editor');
   const form = required<HTMLFormElement>('#issue-detail-edit-form');
   const display = required<HTMLElement>('#issue-detail-display');
   const editButton = required<HTMLButtonElement>('#issue-detail-edit-button');
@@ -41,12 +43,6 @@ export function initIssueDetailEditUi(options: {
   const blockedInput = required<HTMLInputElement>('#issue-detail-blocked-input');
   const blockingReasonInput = required<HTMLInputElement>('#issue-detail-blocking-reason-input');
   const listeners = new AbortController();
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing issue detail editor element: ${selector}`);
-    return element;
-  }
 
   function reset(): void {
     form.reset();

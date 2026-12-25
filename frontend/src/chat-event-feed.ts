@@ -1,3 +1,5 @@
+import { fetchConditional } from './api.js';
+
 export interface ChatFeedEvent {
   id: number;
   feed_cursor: number;
@@ -21,14 +23,13 @@ export async function pollProjectChatEvents(
   currentEtag: string | null,
   currentDelay: number,
 ): Promise<ProjectChatPollResult> {
-  const headers = new Headers();
-  if (currentEtag !== null) headers.set('If-None-Match', currentEtag);
-  const response = await fetcher(
+  const { response, notModified } = await fetchConditional(
+    fetcher,
     `${apiBaseUrl.replace(/\/$/, '')}/projects/${projectId}/events${cursorQuery}`,
-    { headers, credentials: 'same-origin' },
+    currentEtag,
   );
 
-  if (response.status === 304) {
+  if (notModified) {
     return {
       status: response.status,
       notModified: true,

@@ -7,6 +7,7 @@ namespace Tangent\Modules\Projects;
 use PDO;
 use PDOException;
 use Tangent\Core\ApiException;
+use Tangent\Core\Database;
 
 /**
  * @phpstan-type ProjectDbRow array{
@@ -215,20 +216,14 @@ final class ProjectRepository
         $projectIds = array_values(array_unique(array_map('intval', $projectIds)));
         if ($projectIds === []) return [];
 
-        $placeholders = [];
-        $parameters = ['workspace_id' => $workspaceId];
-        foreach ($projectIds as $index => $projectId) {
-            $placeholder = 'project_id_' . $index;
-            $placeholders[] = ':' . $placeholder;
-            $parameters[$placeholder] = $projectId;
-        }
+        [$placeholders, $parameters] = Database::integerList($projectIds, 'project_id');
         $statement = $this->pdo->prepare(
             "SELECT id FROM projects
              WHERE workspace_id = :workspace_id AND purge_after IS NULL AND status IN ('active', 'paused')
-               AND id IN (" . implode(', ', $placeholders) . ")
+               AND id IN (" . $placeholders . ")
              ORDER BY id FOR UPDATE"
         );
-        $statement->execute($parameters);
+        $statement->execute(['workspace_id' => $workspaceId, ...$parameters]);
         /** @var list<int> $eligibleProjectIds */
         $eligibleProjectIds = array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
         return $eligibleProjectIds;

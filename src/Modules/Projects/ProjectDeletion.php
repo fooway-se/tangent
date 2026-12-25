@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tangent\Modules\Projects;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Chat\ChatRepository;
 use Tangent\Modules\Issues\IssueDiscussionRepository;
@@ -25,7 +25,7 @@ final class ProjectDeletion
     public function schedule(AuthenticatedUser $user, int $projectId, mixed $name): array
     {
         $this->requirePermission($user, 'projects.delete');
-        return $this->transaction(function () use ($user, $projectId, $name): array {
+        return Database::transaction($this->pdo, function () use ($user, $projectId, $name): array {
             $project = $this->projects->find($user->workspaceId, $projectId, forUpdate: true);
             if ($project === null) {
                 throw new ApiException(404, 'not_found', 'The project was not found.');
@@ -68,7 +68,7 @@ final class ProjectDeletion
         foreach ($this->projects->expiredDeletions() as $project) {
             $workspaceId = (int) $project['workspace_id'];
             $id = (int) $project['id'];
-            $purged += (int) $this->transaction(function () use ($workspaceId, $id, $chat, $discussions, $issues): bool {
+            $purged += (int) Database::transaction($this->pdo, function () use ($workspaceId, $id, $chat, $discussions, $issues): bool {
                 if (!$this->projects->lockExpiredDeletion($workspaceId, $id)) return false;
 
                 $discussions->flattenProjectThreads($workspaceId, $id);
@@ -85,20 +85,6 @@ final class ProjectDeletion
     {
         if (!Permissions::can($user, $action)) {
             throw new ApiException(403, 'forbidden', 'Project deletion and recovery require a workspace admin browser session.');
-        }
-    }
-
-    private function transaction(callable $work): mixed
-    {
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
-            $result = $work();
-            if ($ownsTransaction) $this->pdo->commit();
-            return $result;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
         }
     }
 }

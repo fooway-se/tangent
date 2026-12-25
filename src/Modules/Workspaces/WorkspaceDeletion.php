@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tangent\Modules\Workspaces;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Agents\AgentRepository;
 use Tangent\Modules\Auth\CredentialTokenRepository;
@@ -41,7 +41,7 @@ final class WorkspaceDeletion
             throw new ApiException(403, 'forbidden', 'Only a workspace admin can delete the active workspace from a browser session.');
         }
 
-        return $this->transaction(function () use ($user, $workspaceId, $name, $projectMove, $destinationId): array {
+        return Database::transaction($this->pdo, function () use ($user, $workspaceId, $name, $projectMove, $destinationId): array {
             $lockedWorkspaces = $this->workspaces->lockDeletionWorkspaces($user->accountId, $workspaceId);
             // lockDeletionWorkspaces always includes the requested workspace ID.
             // @phpstan-ignore offsetAccess.notFound
@@ -83,7 +83,7 @@ final class WorkspaceDeletion
                 'workspace_requires_another_admin_workspace',
                 'You must be an admin of another active workspace to delete this one.',
             );
-        });
+        }, 'workspace_deletion');
     }
 
     /**
@@ -125,7 +125,7 @@ final class WorkspaceDeletion
             throw new ApiException(422, 'validation_failed', 'The project recovery option must be true or false.');
         }
 
-        return $this->transaction(function () use ($user, $workspaceId, $projectMove, $moveProjectsBack): array {
+        return Database::transaction($this->pdo, function () use ($user, $workspaceId, $projectMove, $moveProjectsBack): array {
             $originalMoves = $moveProjectsBack ? $this->workspaces->deletionProjectMoves($workspaceId) : null;
             $lockIds = $originalMoves === null ? [$workspaceId] : [$workspaceId, $originalMoves['destination_id']];
             sort($lockIds, SORT_NUMERIC);
@@ -149,7 +149,7 @@ final class WorkspaceDeletion
             }
             $this->workspaces->clearDeletionProjectMoves($workspaceId);
             return $result;
-        });
+        }, 'workspace_deletion');
     }
 
     private function requireRecoverySession(AuthenticatedUser $user): void
@@ -170,7 +170,7 @@ final class WorkspaceDeletion
         $rateLimiter = new RateLimiter($this->pdo);
         $purged = 0;
         foreach ($this->workspaces->expiredIds() as $id) {
-            $purged += (int) $this->transaction(function () use ($id, $tokens, $credentials, $chat, $github, $agents, $users, $rateLimiter): bool {
+            $purged += (int) Database::transaction($this->pdo, function () use ($id, $tokens, $credentials, $chat, $github, $agents, $users, $rateLimiter): bool {
                 $state = $this->workspaces->stateForUpdate($id);
                 if ($state === null || !(bool) $state['purge_due'] || $this->projects->hasAnyForUpdate($id)) {
                     return false;
@@ -187,27 +187,8 @@ final class WorkspaceDeletion
                     throw new \RuntimeException('Workspace deletion deadline changed during purge.');
                 }
                 return true;
-            });
+            }, 'workspace_deletion');
         }
         return $purged;
-    }
-
-    private function transaction(callable $work): mixed
-    {
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        else $this->pdo->exec('SAVEPOINT workspace_deletion');
-        try {
-            $result = $work();
-            if ($ownsTransaction) $this->pdo->commit();
-            else $this->pdo->exec('RELEASE SAVEPOINT workspace_deletion');
-            return $result;
-        } catch (Throwable $exception) {
-            if ($this->pdo->inTransaction()) {
-                if ($ownsTransaction) $this->pdo->rollBack();
-                else $this->pdo->exec('ROLLBACK TO SAVEPOINT workspace_deletion');
-            }
-            throw $exception;
-        }
     }
 }

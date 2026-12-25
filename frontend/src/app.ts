@@ -1,5 +1,6 @@
+import { placeNodeAtPosition } from './dom-helpers.js';
 import type { InboxEvent } from './inbox-events.js';
-import { api, apiBaseUrl, ApiFailure } from './api.js';
+import { api, apiBaseUrl, ApiFailure, fetchConditional } from './api.js';
 import { initRealtimeTransport } from './realtime-transport.js';
 import {
   ISSUE_STATUS_OPTIONS, ISSUE_TYPE_OPTIONS, PROJECT_STATUS_LABELS,
@@ -268,14 +269,9 @@ const projectStatsUi = initProjectStatsUi({
   view: document.querySelector<HTMLElement>('#project-stats-view')!,
   getProject: () => activeProject,
   loadStats: async (projectId, etag) => {
-    const headers = new Headers();
-    if (etag !== null) headers.set('If-None-Match', etag);
-    const response = await fetch(`${apiBaseUrl}/projects/${projectId}/stats`, {
-      headers,
-      credentials: 'same-origin',
-    });
+    const { response, notModified } = await fetchConditional(fetch, `${apiBaseUrl}/projects/${projectId}/stats`, etag);
     const responseEtag = response.headers.get('ETag') ?? etag;
-    if (response.status === 304) return { stats: null, etag: responseEtag };
+    if (notModified) return { stats: null, etag: responseEtag };
 
     const payload = await response.json() as { stats?: ProjectStats; error?: { message?: string } };
     if (!response.ok) {
@@ -454,7 +450,7 @@ const issueStatusPickerUi = initIssueStatusPickerUi({
   isIssueDetailVisible: () => !issueDetailView.hidden,
   getOptions: issueStatusOptions,
   statusLabel: issueStatusLabel,
-  onSelect: updateIssueStatus,
+  onSelect: (issue, status) => issueActions.updateStatus(issue, status),
   focusIssueTitle: focusIssueTitleButton,
   focusIssuesTab: () => issuesTabButton.focus(),
   focusIssueDetailStatus: () => issueDetailStatus.focus(),
@@ -484,7 +480,7 @@ const issueBulkActions = initIssueBulkActions({
     issueList.querySelector<HTMLDetailsElement>(`:scope > .issue-group[data-group-key="milestone:${milestoneId}"]`)
       ?.querySelector<HTMLElement>(':scope > summary')?.focus();
   },
-  syncAssignControls: syncIssueBulkAssignControls,
+  syncAssignControls: () => issueBulkUi.syncAssignControls(),
   renderBoard: renderProjectIssueBoard,
   renderDetail: renderIssueDetail,
   focusAssignToggle: () => issueBulkAssignToggle.focus(),
@@ -536,10 +532,10 @@ const issueRowUi = createIssueRowUi({
   issueAssigneeLabel,
   isReadOnly: () => activeProject !== null && projectStatusIsReadOnly(activeProject.status),
   createStatusButton: (issue) => issueStatusPickerUi.createButton(issue),
-  createBulkMoveCheckbox: createIssueBulkSelectCheckbox,
-  createBulkAssignCheckbox: createIssueBulkAssignCheckbox,
+  createBulkMoveCheckbox: issueBulkUi.createMoveCheckbox,
+  createBulkAssignCheckbox: issueBulkUi.createAssignCheckbox,
   openIssue,
-  moveIssue,
+  moveIssue: (issue, direction, button) => issueActions.move(issue, direction, button),
 });
 const issueBoardUi = initIssueBoardUi({
   issueList,
@@ -561,8 +557,8 @@ const issueBoardUi = initIssueBoardUi({
   issueAssigneeLabel,
   createIssueRow: (issue, reorder, allowBulkMoveSelection, allowBulkAssignSelection) =>
     issueRowUi.create(issue, reorder, allowBulkMoveSelection, allowBulkAssignSelection),
-  createBulkMoveToolbar: createIssueBulkMoveToolbar,
-  syncBulkMoveToolbar: syncIssueBulkMoveToolbar,
+  createBulkMoveToolbar: issueBulkUi.createMoveToolbar,
+  syncBulkMoveToolbar: issueBulkUi.syncMoveToolbar,
   setTextContentIfChanged,
   placeNodeAtPosition,
   replaceIssueRowPreservingFocus,
@@ -588,7 +584,7 @@ const issueBoardView = initIssueBoardView({
   getSelectedBulkAssignIssueIds: () => selectedBulkAssignIssueIds,
   setVisibleBulkAssignIssueIds: (ids) => { visibleBulkAssignIssueIds = ids; },
   clearBulkMoveSelection,
-  syncBulkAssignControls: syncIssueBulkAssignControls,
+  syncBulkAssignControls: issueBulkUi.syncAssignControls,
   issueBoardUi,
   setTextContentIfChanged,
 });
@@ -996,7 +992,7 @@ function showSignedOut(): void {
   issueQuickAddSourceMessageId = null;
   issueQuickAddSourceProjectId = null;
   issueQuickAddReturnFocus = null;
-  stopIssuePolling();
+  issuePollingController.stop();
   issueDiscussionUi.clear();
   inboxUi.reset();
   workspacePickerUi.resetPendingSwitch();
@@ -1055,7 +1051,7 @@ function showSignedIn(user: User): void {
   projectMoveUi.close();
   workspaceRecoveryPanel.hidden = user.workspace_pending_deletion !== true;
   if (user.workspace_pending_deletion) {
-    stopIssuePolling();
+    issuePollingController.stop();
     projectChatUi.stop();
     inboxUi.reset();
     guestUi.reset();
@@ -1150,7 +1146,7 @@ function showWorkspaceView(view: 'projects' | 'roadmap' | 'inbox' | 'lounge' | '
   if (view !== 'project') {
     if (activeProject !== null) projectReturnFocusId = activeProject.id;
     projectChatUi.stop();
-    stopIssuePolling();
+    issuePollingController.stop();
     issueDiscussionUi.clear();
     activeProject = null;
     activeProjectMembers = [];
@@ -1300,22 +1296,6 @@ function goBackWorkspaceView(): void {
   }
 }
 
-function pauseIssuePolling(): void {
-  issuePollingController.pause();
-}
-
-function stopIssuePolling(resetState = true): void {
-  issuePollingController.stop(resetState);
-}
-
-function resumeDeferredIssuePolling(): void {
-  issuePollingController.resumeDeferred();
-}
-
-function issuePollingIsActive(projectId: number): boolean {
-  return issuePollingController.isActive(projectId);
-}
-
 function issueUpdatesAreDeferred(): boolean {
   const dialogOpen = issueStatusPickerUi.isOpen() || issueDeleteUi.isOpen()
     || projectMembersUi.hasOpenDialog() || workspaceAdminUi.hasOpenDialog() || workspaceDeletionUi.isOpen() || projectDeletionUi.isOpen() || projectMoveUi.isOpen()
@@ -1332,24 +1312,15 @@ async function fetchConditionalIssueList(
   projectId: number,
   etag: string | null,
 ): Promise<ConditionalIssueList> {
-  const headers = new Headers();
-  if (etag !== null) headers.set('If-None-Match', etag);
-  const response = await fetch(`${apiBaseUrl}/projects/${projectId}/issues`, {
-    headers,
-    credentials: 'same-origin',
-  });
+  const { response, notModified } = await fetchConditional(fetch, `${apiBaseUrl}/projects/${projectId}/issues`, etag);
   const responseEtag = response.headers.get('ETag') ?? etag;
-  if (response.status === 304) return { issues: null, etag: responseEtag };
+  if (notModified) return { issues: null, etag: responseEtag };
 
   const payload = await response.json() as { issues?: Issue[]; error?: { message?: string } };
   if (!response.ok) {
     throw new ApiFailure(payload.error?.message ?? 'Could not load project issues.', response.status);
   }
   return { issues: payload.issues ?? [], etag: responseEtag };
-}
-
-function scheduleIssuePoll(delay?: number): void {
-  issuePollingController.schedule(delay);
 }
 
 function selectedProjectButton(): HTMLButtonElement | null {
@@ -1980,7 +1951,7 @@ function cancelIssueQuickAdd(): void {
   updateIssueQuickAddApproval();
   focusIssueQuickAddReturnTarget();
   issueQuickAddReturnFocus = null;
-  resumeDeferredIssuePolling();
+  issuePollingController.resumeDeferred();
 }
 
 function issueQuickAddHasDraft(): boolean {
@@ -2032,7 +2003,7 @@ function applyEditedProject(project: Project): void {
   projectHeading.textContent = project.name;
   projectDescription.textContent = project.description;
   projectDescription.hidden = project.description.trim() === '';
-  projectState.textContent = projectStatusLabel(project.status);
+  projectState.textContent = PROJECT_STATUS_LABELS[project.status];
   projectState.classList.toggle('is-paused', project.status === 'paused');
   projectState.classList.toggle('is-read-only', project.status === 'completed' || project.status === 'archived');
   updateProjectReadOnlyNotice(project.status);
@@ -2197,19 +2168,19 @@ document.addEventListener('visibilitychange', () => {
     void loungePresenceUi.pollLoungePresence();
   }
   if (!document.hidden && !loungeActive) void loungePresenceUi.pollWorkspacePresence();
-  if (!document.hidden && activeProject !== null && issuePollingIsActive(activeProject.id)) {
+  if (!document.hidden && activeProject !== null && issuePollingController.isActive(activeProject.id)) {
     issuePollingController.resetDelay();
     if (realtimeTransport.isConnected()) {
       void issuePollingController.poll(activeProject.id);
       if (!issueDetailView.hidden && selectedIssue !== null) {
         void issueDiscussionUi.load(selectedIssue.id, false);
       }
-    } else scheduleIssuePoll(0);
+    } else issuePollingController.schedule(0);
   }
   if (!document.hidden && inboxUi.isPollingActive()) inboxUi.resumePolling();
 });
 document.addEventListener('focusout', () => {
-  window.setTimeout(resumeDeferredIssuePolling, 0);
+  window.setTimeout(issuePollingController.resumeDeferred, 0);
   window.setTimeout(() => inboxUi.resumeDeferredUpdates(), 0);
 });
 
@@ -2319,11 +2290,11 @@ issueBulkAssignSelectVisible.addEventListener('click', () => {
 });
 issueBulkAssignTarget.addEventListener('change', () => {
   bulkAssignTargetValue = issueBulkAssignTarget.value;
-  syncIssueBulkAssignControls();
+  issueBulkUi.syncAssignControls();
 });
-issueBulkAssignApply.addEventListener('click', () => void assignSelectedIssues());
-issueBulkShareApply.addEventListener('click', () => void updateSelectedIssuesSharing(true));
-issueBulkUnshareApply.addEventListener('click', () => void updateSelectedIssuesSharing(false));
+issueBulkAssignApply.addEventListener('click', () => void issueBulkActions.assignSelectedIssues());
+issueBulkShareApply.addEventListener('click', () => void issueBulkActions.updateSelectedIssuesSharing(true));
+issueBulkUnshareApply.addEventListener('click', () => void issueBulkActions.updateSelectedIssuesSharing(false));
 issueBulkAssignCancel.addEventListener('click', () => {
   if (bulkSelectionActionPending) return;
   clearBulkAssignSelection();
@@ -2385,10 +2356,6 @@ issueForm.addEventListener('submit', async (event) => {
     report(error instanceof Error ? error.message : 'Could not create the issue.', true);
   }
 });
-
-function projectStatusLabel(status: Project['status']): string {
-  return PROJECT_STATUS_LABELS[status];
-}
 
 function createScrollMoreIndicator(): HTMLSpanElement {
   const indicator = document.createElement('span');
@@ -2537,7 +2504,7 @@ async function loadProjectDetail(
   const previousLocation = currentWorkspaceLocation();
   if (milestoneUi.managerDialog.open) milestoneUi.close();
   projectChatUi.stop();
-  stopIssuePolling();
+  issuePollingController.stop();
   if (issueQuickAddSourceProjectId !== null && issueQuickAddSourceProjectId !== projectId) {
     issueForm.reset();
     updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone);
@@ -2578,7 +2545,7 @@ async function loadProjectDetail(
         });
         projectDescription.textContent = result.project.description;
         projectDescription.hidden = result.project.description.trim() === '';
-        projectState.textContent = projectStatusLabel(result.project.status);
+        projectState.textContent = PROJECT_STATUS_LABELS[result.project.status];
         projectState.classList.toggle('is-paused', result.project.status === 'paused');
         projectState.classList.toggle('is-read-only', result.project.status === 'completed' || result.project.status === 'archived');
         updateProjectReadOnlyNotice(result.project.status);
@@ -2681,7 +2648,7 @@ function switchProjectTab(tab: 'issues' | 'members' | 'notes' | 'stats', returnF
   membersTabButton.tabIndex = tab === 'members' ? 0 : -1;
   notesTabButton.tabIndex = tab === 'notes' ? 0 : -1;
   statsTabButton.tabIndex = tab === 'stats' ? 0 : -1;
-  if (tab !== 'issues') pauseIssuePolling();
+  if (tab !== 'issues') issuePollingController.pause();
   if (tab === 'issues') {
     if (showingIssueDetail && selectedIssue !== null) issueDiscussionUi.schedulePoll(selectedIssue.id);
     if (!showingIssueDetail && loadIssues) {
@@ -2715,7 +2682,7 @@ function switchProjectTab(tab: 'issues' | 'members' | 'notes' | 'stats', returnF
 }
 
 async function loadProjectIssues(projectId: number): Promise<void> {
-  pauseIssuePolling();
+  issuePollingController.pause();
   const requestVersion = ++issueLoadRequestVersion;
   issueLoadingProjectId = issueLoadedProjectId === projectId ? null : projectId;
   issueLoadFailedProjectId = null;
@@ -2731,7 +2698,7 @@ async function loadProjectIssues(projectId: number): Promise<void> {
     issuePollingController.clearDeferredChanges();
     issuePollingController.resetDelay();
     renderProjectIssueBoard();
-    scheduleIssuePoll();
+    issuePollingController.schedule();
   } catch (error) {
     if (requestVersion === issueLoadRequestVersion && activeProject?.id === projectId && !issuesView.hidden) {
       issueLoadingProjectId = null;
@@ -2778,42 +2745,14 @@ function clearBulkAssignSelection(): void {
   bulkAssignTargetValue = '';
 }
 
-function syncIssueBulkAssignControls(): void {
-  issueBulkUi.syncAssignControls();
-}
-
 function renderProjectIssueBoard(): void {
   issueBoardView.render();
-}
-
-function createIssueBulkMoveToolbar(issues: Issue[]): HTMLDivElement {
-  return issueBulkUi.createMoveToolbar(issues);
-}
-
-function syncIssueBulkMoveToolbar(toolbar: HTMLDivElement, issues: Issue[]): void {
-  issueBulkUi.syncMoveToolbar(toolbar, issues);
-}
-
-async function assignSelectedIssues(): Promise<void> {
-  await issueBulkActions.assignSelectedIssues();
-}
-
-async function updateSelectedIssuesSharing(isShared: boolean): Promise<void> {
-  await issueBulkActions.updateSelectedIssuesSharing(isShared);
-}
-
-async function moveSelectedIssuesToMilestone(): Promise<void> {
-  await issueBulkActions.moveSelectedIssuesToMilestone();
 }
 
 function setTextContentIfChanged(element: HTMLElement, value: string): void {
   if (element.textContent !== value) element.textContent = value;
 }
 
-function placeNodeAtPosition(parent: Element, node: Element, index: number): void {
-  if (parent.children.item(index) === node) return;
-  parent.insertBefore(node, parent.children.item(index));
-}
 
 function replaceIssueRowPreservingFocus(previous: HTMLLIElement, next: HTMLLIElement): void {
   const focused = document.activeElement;
@@ -2872,22 +2811,6 @@ function openIssue(issue: Issue): void {
   void issueDiscussionUi.load(issue.id);
   switchProjectTab('issues');
   issueBackButton.focus();
-}
-
-function updateIssueStatus(issue: Issue, nextStatus: IssueStatus): Promise<void> {
-  return issueActions.updateStatus(issue, nextStatus);
-}
-
-function createIssueBulkSelectCheckbox(issue: Issue): HTMLInputElement {
-  return issueBulkUi.createMoveCheckbox(issue);
-}
-
-function createIssueBulkAssignCheckbox(issue: Issue): HTMLInputElement {
-  return issueBulkUi.createAssignCheckbox(issue);
-}
-
-function moveIssue(issue: Issue, direction: 'up' | 'down', button: HTMLButtonElement): Promise<void> {
-  return issueActions.move(issue, direction, button);
 }
 
 issueDetailDeleteButton.addEventListener('click', () => issueDeleteUi.open(selectedIssue));

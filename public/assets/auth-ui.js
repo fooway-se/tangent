@@ -1,7 +1,9 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 import { credentialNeedsConfirmation, inviteCredentialPresentation } from './credential-flow.js';
 export function initAuthUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'authentication');
     const request = options.request ?? api;
     const loginForm = required('#login-form');
     const loginAdminHelp = required('#login-admin-help');
@@ -22,12 +24,6 @@ export function initAuthUi(options) {
     const listeners = new AbortController();
     let credentialFragment = null;
     let invitePreview = null;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing authentication element: ${selector}`);
-        return element;
-    }
     function consumeCredentialFragment() {
         const currentLocation = options.readLocation?.() ?? location;
         const fragment = new URLSearchParams(currentLocation.hash.slice(1));

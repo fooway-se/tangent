@@ -1,8 +1,10 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
 import { shouldSubmitOnEnter } from './shortcuts.js';
 export function initIssueDiscussionUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'issue discussion');
     const request = options.request ?? api;
     const issueDiscussionHeading = required('#issue-discussion-heading');
     const issueDiscussionCount = required('#issue-discussion-count');
@@ -23,12 +25,6 @@ export function initIssueDiscussionUi(options) {
     let issueDiscussionParent = null;
     let editingIssueDiscussionMessageId = null;
     let confirmingIssueDiscussionDeleteId = null;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing issue discussion element: ${selector}`);
-        return element;
-    }
     function stopIssueDiscussionPolling() {
         if (issueDiscussionPollTimer !== null)
             window.clearTimeout(issueDiscussionPollTimer);

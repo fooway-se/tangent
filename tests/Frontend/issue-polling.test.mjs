@@ -12,6 +12,8 @@ const pollingController = await readFile(new URL('../../frontend/src/issue-polli
 const issueBoardUi = await readFile(new URL('../../frontend/src/issue-board-ui.ts', import.meta.url), 'utf8');
 const issueBoardView = await readFile(new URL('../../frontend/src/issue-board-view.ts', import.meta.url), 'utf8');
 const html = await readFile(new URL('../../public/app.html', import.meta.url), 'utf8');
+const apiSource = await readFile(new URL('../../frontend/src/api.ts', import.meta.url), 'utf8');
+const domHelpers = await readFile(new URL('../../frontend/src/dom-helpers.ts', import.meta.url), 'utf8');
 
 test('issue collection diff identifies only added, changed, and removed issues', () => {
   const before = [
@@ -56,7 +58,8 @@ test('issue updates wait while the user is editing issue controls', () => {
 });
 
 test('issue polling is conditional and board rendering keeps unchanged issue rows', () => {
-  assert.match(app, /headers\.set\('If-None-Match', etag\)/);
+  assert.match(app, /fetchConditional\(fetch, `\$\{apiBaseUrl\}\/projects\/\$\{projectId\}\/issues`, etag\)/);
+  assert.match(apiSource, /headers\.set\('If-None-Match', etag\)/);
   assert.match(pollingController, /fetchConditionalIssueList\(projectId, currentActiveEtag\)/);
   assert.doesNotMatch(pollingController, /deletedEtag|DeletedIssues/);
   assert.match(pollingController, /hasDeferredChanges/);
@@ -66,7 +69,8 @@ test('issue polling is conditional and board rendering keeps unchanged issue row
   const renderer = issueBoardView;
   assert.match(renderer, /issueBoardUi\.render/);
   assert.doesNotMatch(renderer, /issueList\.replaceChildren\(/);
-  assert.match(app, /function placeNodeAtPosition\(/);
+  assert.match(app, /import \{ placeNodeAtPosition \} from '\.\/dom-helpers\.js'/);
+  assert.match(domHelpers, /function placeNodeAtPosition\(/);
   assert.doesNotMatch(app, /rows\.append\(row\)/);
   assert.doesNotMatch(app, /issueList\.append\(details\)/);
 });

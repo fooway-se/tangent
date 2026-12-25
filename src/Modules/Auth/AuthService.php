@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tangent\Modules\Auth;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AppConfig;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Core\Request;
 use Tangent\Modules\Workspaces\WorkspaceRepository;
@@ -69,9 +69,7 @@ final class AuthService
             throw new ApiException(401, 'invalid_credentials', 'Email or password is incorrect.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($password, $account): array {
             $credential = $this->users->findAccountPasswordForUpdate((int) $account['account_id']);
             if ($credential === null || !$this->passwords->verify($password, (string) $credential['password_hash'])) {
                 throw new ApiException(401, 'invalid_credentials', 'Email or password is incorrect.');
@@ -100,12 +98,8 @@ final class AuthService
 
             $session = $this->createSessionForMember((int) $member['workspace_id'], (int) $member['id']);
             if ($pending) $session['user']['workspace_pending_deletion'] = true;
-            if ($ownsTransaction) $this->pdo->commit();
             return $session;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @return SessionData */
@@ -221,9 +215,7 @@ final class AuthService
         }
 
         $isActive = $body['is_active'];
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($actor, $memberId, $isActive): array {
             $this->workspaces->lockForMemberUpdate($actor->workspaceId);
             $this->assertCurrentWorkspaceAdmin($actor);
             $member = $this->users->findById($actor->workspaceId, $memberId);
@@ -250,7 +242,6 @@ final class AuthService
             if ($updatedMember === null) {
                 throw new ApiException(404, 'not_found', 'The workspace member was not found.');
             }
-            if ($ownsTransaction) $this->pdo->commit();
             return [
                 'id' => (int) $updatedMember['id'],
                 'workspace_id' => (int) $updatedMember['workspace_id'],
@@ -260,10 +251,7 @@ final class AuthService
                 'is_active' => (bool) $updatedMember['is_active'],
                 'created_at' => (string) $updatedMember['created_at'],
             ];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -280,9 +268,7 @@ final class AuthService
             throw new ApiException(422, 'validation_failed', 'Role must be admin, developer, or guest.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($actor, $memberId, $role): array {
             $this->workspaces->lockForMemberUpdate($actor->workspaceId);
             $this->assertCurrentWorkspaceAdmin($actor);
             $member = $this->users->findById($actor->workspaceId, $memberId);
@@ -305,7 +291,6 @@ final class AuthService
             if ($updatedMember === null) {
                 throw new ApiException(404, 'not_found', 'The workspace member was not found.');
             }
-            if ($ownsTransaction) $this->pdo->commit();
             return [
                 'id' => (int) $updatedMember['id'],
                 'workspace_id' => (int) $updatedMember['workspace_id'],
@@ -315,10 +300,7 @@ final class AuthService
                 'is_active' => (bool) $updatedMember['is_active'],
                 'created_at' => (string) $updatedMember['created_at'],
             ];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     private function assertCurrentWorkspaceAdmin(AuthenticatedUser $actor): void

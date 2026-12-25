@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 export interface PaletteCommand {
   label: string;
   detail: string;
@@ -17,6 +18,7 @@ export interface CommandPaletteUiController {
 
 export function initCommandPaletteUi(options: { doc?: Document } = {}): CommandPaletteUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'command palette');
   const commandPalette = required<HTMLDialogElement>('#command-palette');
   const commandPaletteClose = required<HTMLButtonElement>('#command-palette-close');
   const commandSearch = required<HTMLInputElement>('#command-search');
@@ -28,12 +30,6 @@ export function initCommandPaletteUi(options: { doc?: Document } = {}): CommandP
   let paletteCommands: PaletteCommand[] = [];
   let visibleCommands: PaletteCommand[] = [];
   let activeCommandIndex = 0;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing command palette element: ${selector}`);
-    return element;
-  }
 
   function renderResults(): void {
     const query = commandSearch.value.trim().toLocaleLowerCase();

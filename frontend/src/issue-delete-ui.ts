@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 import type { Issue } from './types.js';
 import type { IssueStatus } from './issue-board.js';
@@ -19,6 +20,7 @@ export function initIssueDeleteUi(options: {
   doc?: Document;
 }): IssueDeleteUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'issue delete');
   const request = options.request ?? api;
   const issueDeleteConfirmation = required<HTMLDialogElement>('#issue-delete-confirmation');
   const issueDeleteDescription = required<HTMLElement>('#issue-delete-description');
@@ -27,12 +29,6 @@ export function initIssueDeleteUi(options: {
   const issueDeleteConfirm = required<HTMLButtonElement>('#issue-delete-confirm');
   const listeners = new AbortController();
   let targetIssue: Issue | null = null;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing issue delete element: ${selector}`);
-    return element;
-  }
 
   function clearDialogState(): void {
     targetIssue = null;

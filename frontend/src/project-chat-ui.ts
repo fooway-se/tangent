@@ -1,18 +1,11 @@
+import { renderChatReplyCount } from './chat-reply-ui.js';
 import { ApiFailure, api, apiBaseUrl } from './api.js';
 import { ChatEventFeed, pollProjectChatEvents } from './chat-event-feed.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
 import type { RealtimeUpdates } from './realtime-transport.js';
 import { formatChatTimestamp } from './chat-time.js';
 import { applyPresenceState, type PresenceState } from './presence-indicator.js';
-import {
-  filterMentionMembers,
-  findMentionQuery,
-  mentionEmptyMessage,
-  replaceMentionQuery,
-  type MentionMember,
-  type MentionQuery,
-} from './chat-mentions.js';
-import { handleMentionKeydown } from './chat-mentions-ui.js';
+import { initChatMentionsUi } from './chat-mentions-ui.js';
 import type { ChatEvent, ChatMessage, Member, Project, User } from './types.js';
 
 const PROJECT_PRESENCE_INTERVAL_MS = 15_000;
@@ -82,11 +75,6 @@ export function initProjectChatUi(options: {
   let emptyState: HTMLElement | null = null;
   let initialHistorySettled = false;
   let input: HTMLTextAreaElement | null = null;
-  let mentionList: HTMLDivElement | null = null;
-  let mentionQuery: MentionQuery | null = null;
-  let mentionMatches: Member[] = [];
-  let mentionSelectedIndex = 0;
-  let mentionDismissed = false;
   const messages = new Map<number, ChatMessage>();
   let replyHint: HTMLElement | null = null;
   let cancelReply: HTMLButtonElement | null = null;
@@ -122,11 +110,6 @@ export function initProjectChatUi(options: {
     latestButton = null;
     emptyState = null;
     input = null;
-    mentionList = null;
-    mentionQuery = null;
-    mentionMatches = [];
-    mentionSelectedIndex = 0;
-    mentionDismissed = false;
     replyHint = null;
     cancelReply = null;
     sendButton = null;
@@ -372,39 +355,7 @@ export function initProjectChatUi(options: {
   }
 
   function updateMessageReplyCount(message: ChatMessage): void {
-    const item = messageListElement?.querySelector<HTMLElement>(`.chat-message[data-message-id="${message.id}"]`);
-    if (item === null || item === undefined) return;
-    const replies = Array.from(messages.values()).filter((candidate) =>
-      candidate.id > 0 && candidate.parent_id === message.id,
-    );
-    const replyCount = Math.max(message.reply_count ?? 0, replies.length);
-    const loadedFirstReplyId = replies.reduce<number | null>((firstId, reply) =>
-      firstId === null || reply.id < firstId ? reply.id : firstId, null);
-    const firstReplyId = message.first_reply_id === null || message.first_reply_id === undefined
-      ? loadedFirstReplyId
-      : loadedFirstReplyId === null ? message.first_reply_id : Math.min(message.first_reply_id, loadedFirstReplyId);
-    message.reply_count = replyCount;
-    message.first_reply_id = firstReplyId;
-    const existing = item.querySelector<HTMLButtonElement>('.chat-message-reply-count');
-    if (replyCount === 0 || firstReplyId === null) {
-      existing?.remove();
-      return;
-    }
-    const button = existing ?? doc.createElement('button');
-    button.className = 'chat-message-reply-count';
-    button.type = 'button';
-    button.dataset.firstReplyId = String(firstReplyId);
-    const label = `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
-    button.textContent = label;
-    button.title = `Show ${label} to ${message.author_name}'s message`;
-    button.setAttribute('aria-label', `Jump to the first of ${label} to ${message.author_name}'s message`);
-    if (existing === null) {
-      button.addEventListener('click', () => {
-        const firstReplyId = Number(button.dataset.firstReplyId);
-        if (Number.isSafeInteger(firstReplyId)) void focusMessageById(firstReplyId);
-      });
-      item.append(button);
-    }
+    renderChatReplyCount(doc, messageListElement, messages.values(), message, focusMessageById, true);
   }
 
   function isNearBottom(): boolean {
@@ -506,94 +457,6 @@ export function initProjectChatUi(options: {
     if (cancelReply !== null) cancelReply.hidden = true;
   }
 
-  function updateMentionSuggestions(): void {
-    if (input === null || mentionList === null || mentionDismissed) return;
-    const query = findMentionQuery(input.value, input.selectionStart);
-    if (query === null) {
-      hideMentionSuggestions();
-      return;
-    }
-    const members = chatMembers;
-    const matches = filterMentionMembers(members, query.query, options.getUser()?.id ?? null);
-    if (matches.length === 0) {
-      mentionQuery = query;
-      mentionMatches = [];
-      mentionSelectedIndex = 0;
-      const empty = doc.createElement('div');
-      empty.className = 'chat-mention-empty';
-      empty.setAttribute('role', 'option');
-      empty.setAttribute('aria-disabled', 'true');
-      empty.setAttribute('aria-selected', 'false');
-      empty.textContent = mentionEmptyMessage(members, query.query, options.getUser()?.id ?? null);
-      mentionList.replaceChildren(empty);
-      mentionList.hidden = false;
-      input.setAttribute('aria-expanded', 'true');
-      input.removeAttribute('aria-activedescendant');
-      return;
-    }
-    mentionQuery = query;
-    mentionMatches = matches;
-    mentionSelectedIndex = Math.min(mentionSelectedIndex, matches.length - 1);
-    mentionList.replaceChildren(...matches.map((member, index) => {
-      const option = doc.createElement('button');
-      option.type = 'button';
-      option.id = `chat-mention-option-${index}`;
-      option.className = 'chat-mention-option';
-      option.setAttribute('role', 'option');
-      option.setAttribute('aria-selected', String(index === mentionSelectedIndex));
-      const name = doc.createElement('strong');
-      name.textContent = member.name;
-      const email = doc.createElement('span');
-      email.textContent = member.email;
-      option.append(name, email);
-      option.addEventListener('mousedown', (event) => event.preventDefault());
-      option.addEventListener('click', () => selectMention(member));
-      return option;
-    }));
-    mentionList.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    input.setAttribute('aria-activedescendant', `chat-mention-option-${mentionSelectedIndex}`);
-  }
-
-  function hideMentionSuggestions(): void {
-    mentionQuery = null;
-    mentionMatches = [];
-    mentionSelectedIndex = 0;
-    if (mentionList !== null) {
-      mentionList.hidden = true;
-      mentionList.replaceChildren();
-    }
-    input?.setAttribute('aria-expanded', 'false');
-    input?.removeAttribute('aria-activedescendant');
-  }
-
-  function selectMention(member: MentionMember): void {
-    if (input === null || mentionQuery === null) return;
-    const insertion = replaceMentionQuery(input.value, mentionQuery, member.name);
-    input.value = insertion.value;
-    input.setSelectionRange(insertion.cursor, insertion.cursor);
-    mentionDismissed = true;
-    hideMentionSuggestions();
-    input.focus();
-  }
-
-  function handleChatMentionKeydown(event: KeyboardEvent): boolean {
-    if (mentionList === null || mentionList.hidden || input === null) return false;
-    return handleMentionKeydown(
-      event,
-      input,
-      mentionList,
-      mentionMatches,
-      mentionSelectedIndex,
-      (index) => { mentionSelectedIndex = index; },
-      selectMention,
-      () => {
-        mentionDismissed = true;
-        hideMentionSuggestions();
-      },
-    );
-  }
-
   function create(projectId: number, context?: ProjectChatContext): HTMLElement {
     if (activeId === null) stopPresencePolling();
     else stop();
@@ -663,7 +526,7 @@ export function initProjectChatUi(options: {
 
     const form = doc.createElement('form');
     form.className = 'chat-composer form-stack';
-    mentionList = doc.createElement('div');
+    const mentionList = doc.createElement('div');
     mentionList.id = `chat-mention-suggestions-${projectId}`;
     mentionList.className = 'chat-mention-suggestions';
     mentionList.setAttribute('role', 'listbox');
@@ -682,16 +545,17 @@ export function initProjectChatUi(options: {
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', mentionList.id);
     input.setAttribute('aria-expanded', 'false');
-    input.addEventListener('input', () => {
-      mentionDismissed = false;
-      updateMentionSuggestions();
+    const mentions = initChatMentionsUi({
+      doc,
+      input,
+      list: mentionList,
+      getMembers: () => chatMembers,
+      getUserId: () => options.getUser()?.id ?? null,
+      optionPrefix: 'chat-mention-option',
+      scope: 'project',
     });
-    input.addEventListener('click', updateMentionSuggestions);
-    input.addEventListener('select', updateMentionSuggestions);
-    input.addEventListener('keyup', updateMentionSuggestions);
-    input.addEventListener('blur', hideMentionSuggestions);
     input.addEventListener('keydown', (event) => {
-      if (!handleChatMentionKeydown(event)) options.submitFormOnEnter(event, form);
+      if (!mentions.onKeydown(event)) options.submitFormOnEnter(event, form);
     });
     label.append(input);
     replyHint = doc.createElement('p');
@@ -746,8 +610,7 @@ export function initProjectChatUi(options: {
           scrollToBottom();
           options.selectMessage(result.message.id, false);
           if (input !== null) input.value = '';
-          mentionDismissed = false;
-          hideMentionSuggestions();
+          mentions.reset();
           clearReplyParent();
           etag = null;
           pollDelay = 1000;

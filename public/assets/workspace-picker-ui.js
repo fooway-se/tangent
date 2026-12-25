@@ -1,5 +1,7 @@
+import { requireElements } from './dom-helpers.js';
 export function initWorkspacePickerUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'workspace picker');
     const workspaceSwitcher = required('#workspace-switcher');
     const workspaceSwitcherLabel = required('#workspace-switcher-label');
     const workspacePicker = required('#workspace-picker');
@@ -13,12 +15,6 @@ export function initWorkspacePickerUi(options) {
     const listeners = new AbortController();
     let pendingId = null;
     let optionIndex = 0;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing workspace picker element: ${selector}`);
-        return element;
-    }
     function isOpen() {
         return workspacePicker.open;
     }

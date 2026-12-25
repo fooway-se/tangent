@@ -6,6 +6,7 @@ namespace Tangent\Modules\Issues;
 
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Chat\ChatService;
 use Tangent\Modules\Inbox\InboxEvents;
@@ -13,7 +14,6 @@ use Tangent\Modules\Projects\MilestoneRepository;
 use Tangent\Modules\Projects\ProjectLifecycle;
 use Tangent\Modules\Projects\ProjectRepository;
 use PDO;
-use Throwable;
 
 /** @phpstan-import-type IssueUpdate from IssueRepository */
 final class IssuesService
@@ -145,9 +145,7 @@ final class IssuesService
             $parentId = $input['parent_id'];
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($user, $issueId, $issue, $body, $parentId): array {
             if (!$this->discussion->lockIssue($user->workspaceId, $issueId)) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
             }
@@ -156,12 +154,8 @@ final class IssuesService
             }
             $message = $this->discussion->create($user->workspaceId, $issueId, $user->id, $parentId, $body);
             $this->issues->bumpDiscussionRevision($user->workspaceId, (int) $issue['project_id']);
-            if ($ownsTransaction) $this->pdo->commit();
             return $message;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -179,9 +173,7 @@ final class IssuesService
         $this->requireProjectAccess($user, $issue['project_id'], 'issues.update');
         $body = self::discussionBody($input['body'] ?? null);
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($user, $issueId, $messageId, $issue, $body): array {
             if (!$this->discussion->lockIssue($user->workspaceId, $issueId)) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
             }
@@ -192,12 +184,8 @@ final class IssuesService
 
             $updated = $this->discussion->updateBody($user->workspaceId, $issueId, $messageId, $body);
             $this->issues->bumpDiscussionRevision($user->workspaceId, (int) $issue['project_id']);
-            if ($ownsTransaction) $this->pdo->commit();
             return $updated;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function deleteDiscussionMessage(AuthenticatedUser $user, int $issueId, int $messageId): void
@@ -206,9 +194,7 @@ final class IssuesService
         if ($issue === null) throw new ApiException(404, 'not_found', 'The issue was not found.');
         $this->requireProjectAccess($user, $issue['project_id'], 'issues.update');
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $issueId, $messageId, $issue): void {
             if (!$this->discussion->lockIssue($user->workspaceId, $issueId)) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
             }
@@ -219,11 +205,7 @@ final class IssuesService
 
             $this->discussion->delete($user->workspaceId, $issueId, $messageId);
             $this->issues->bumpDiscussionRevision($user->workspaceId, (int) $issue['project_id']);
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     private static function discussionBody(mixed $value): string
@@ -313,9 +295,25 @@ final class IssuesService
             $sourceMessageId = $sourceContext['root_message_id'];
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use (
+            $user,
+            $projectId,
+            $title,
+            $description,
+            $type,
+            $priority,
+            $dueDate,
+            $context,
+            $expectedOutcome,
+            $acceptanceCriteria,
+            $assigneeId,
+            $milestoneId,
+            $isOngoing,
+            $isShared,
+            $approvalRequested,
+            $sourceChannelId,
+            $sourceMessageId,
+        ): array {
             $issue = $this->issues->create(
                 $user->workspaceId,
                 $projectId,
@@ -337,12 +335,8 @@ final class IssuesService
                 $acceptanceCriteria,
             );
             $this->inboxEvents->recordAssigned($user->workspaceId, $projectId, $user->id, $assigneeId, (int) $issue['id'], $title);
-            if ($ownsTransaction) $this->pdo->commit();
             return $issue;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -374,9 +368,7 @@ final class IssuesService
      */
     public function update(AuthenticatedUser $user, int $issueId, array $input): array
     {
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $issueId, $input): void {
             $issue = $this->issues->find($user->workspaceId, $issueId, true);
             if ($issue === null) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
@@ -550,52 +542,29 @@ final class IssuesService
                     $updated['status'],
                 );
             }
-            if ($ownsTransaction) $this->pdo->commit();
-            return $this->issues->find($user->workspaceId, $issueId) ?? [];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
+        return $this->issues->find($user->workspaceId, $issueId) ?? [];
     }
 
     /** @param array<string, mixed> $input */
     public function moveUnassignedToMilestone(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.share');
-        $issueIds = $input['issue_ids'] ?? null;
-        if (!is_array($issueIds) || $issueIds === [] || count($issueIds) > 500) {
-            throw new ApiException(422, 'validation_failed', 'Select between 1 and 500 issues to move.');
-        }
-        $seen = [];
-        foreach ($issueIds as $issueId) {
-            if (!is_int($issueId) || $issueId < 1) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids must contain positive integers.');
-            }
-            if (isset($seen[$issueId])) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids cannot contain duplicates.');
-            }
-            $seen[$issueId] = true;
-        }
-        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
+        $issueIds = self::bulkIssueIds($input['issue_ids'] ?? null, 'Select between 1 and 500 issues to move.');
 
         $milestoneId = $input['milestone_id'] ?? null;
         if (!is_int($milestoneId) || $milestoneId < 1) {
             throw new ApiException(422, 'validation_failed', 'milestone_id must be a positive integer.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($user, $projectId, $issueIds, $milestoneId): int {
             $milestone = $this->milestones->findForUpdate($user->workspaceId, $projectId, $milestoneId);
             if ($milestone === null) throw new ApiException(404, 'not_found', 'The milestone was not found.');
             if ($milestone['archived_at'] !== null) {
                 throw new ApiException(422, 'validation_failed', 'Issues can only be moved to an active milestone.');
             }
 
-            $issues = $this->issues->findManyForProjectForUpdate($user->workspaceId, $projectId, $issueIds);
-            if (count($issues) !== count($issueIds)) {
-                throw new ApiException(404, 'not_found', 'One or more issues were not found in this project.');
-            }
+            $issues = $this->lockBulkIssues($user->workspaceId, $projectId, $issueIds);
             foreach ($issues as $issue) {
                 if ($issue['milestone_id'] !== null) {
                     throw new ApiException(409, 'issue_already_planned', 'One or more selected issues already belong to a milestone. Refresh and try again.');
@@ -616,46 +585,23 @@ final class IssuesService
             if ($movedCount !== count($issueIds)) {
                 throw new ApiException(409, 'issue_already_planned', 'One or more selected issues changed. Refresh and try again.');
             }
-            if ($ownsTransaction) $this->pdo->commit();
             return $movedCount;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @param array<string, mixed> $input */
     public function bulkAssign(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.update');
-        $issueIds = $input['issue_ids'] ?? null;
-        if (!is_array($issueIds) || $issueIds === [] || count($issueIds) > 500) {
-            throw new ApiException(422, 'validation_failed', 'Select between 1 and 500 issues to assign.');
-        }
-        $seen = [];
-        foreach ($issueIds as $issueId) {
-            if (!is_int($issueId) || $issueId < 1) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids must contain positive integers.');
-            }
-            if (isset($seen[$issueId])) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids cannot contain duplicates.');
-            }
-            $seen[$issueId] = true;
-        }
-        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
+        $issueIds = self::bulkIssueIds($input['issue_ids'] ?? null, 'Select between 1 and 500 issues to assign.');
         if (!array_key_exists('assignee_id', $input)) {
             throw new ApiException(422, 'validation_failed', 'assignee_id must be a project member or null.');
         }
         $assigneeId = self::assigneeId($input['assignee_id']);
         $this->requireProjectMemberAssignee($user->workspaceId, $projectId, $assigneeId);
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
-            $issues = $this->issues->findManyForProjectForUpdate($user->workspaceId, $projectId, $issueIds);
-            if (count($issues) !== count($issueIds)) {
-                throw new ApiException(404, 'not_found', 'One or more issues were not found in this project.');
-            }
+        return Database::transaction($this->pdo, function () use ($user, $projectId, $issueIds, $assigneeId): int {
+            $issues = $this->lockBulkIssues($user->workspaceId, $projectId, $issueIds);
             $changedIssues = array_values(array_filter(
                 $issues,
                 static fn (array $issue): bool => $issue['assignee_id'] !== $assigneeId,
@@ -677,45 +623,22 @@ final class IssuesService
                 $assigneeId,
                 $changedIssues,
             );
-            if ($ownsTransaction) $this->pdo->commit();
             return count($issues);
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @param array<string, mixed> $input */
     public function bulkSetShared(AuthenticatedUser $user, int $projectId, array $input): int
     {
         $this->requireProjectAccess($user, $projectId, 'issues.share');
-        $issueIds = $input['issue_ids'] ?? null;
-        if (!is_array($issueIds) || $issueIds === [] || count($issueIds) > 500) {
-            throw new ApiException(422, 'validation_failed', 'Select between 1 and 500 issues to update sharing on.');
-        }
-        $seen = [];
-        foreach ($issueIds as $issueId) {
-            if (!is_int($issueId) || $issueId < 1) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids must contain positive integers.');
-            }
-            if (isset($seen[$issueId])) {
-                throw new ApiException(422, 'validation_failed', 'issue_ids cannot contain duplicates.');
-            }
-            $seen[$issueId] = true;
-        }
-        /** @var non-empty-array<array-key, int<1, max>> $issueIds */
+        $issueIds = self::bulkIssueIds($input['issue_ids'] ?? null, 'Select between 1 and 500 issues to update sharing on.');
         $isShared = $input['is_shared'] ?? null;
         if (!is_bool($isShared)) {
             throw new ApiException(422, 'validation_failed', 'is_shared must be a boolean.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
-            $issues = $this->issues->findManyForProjectForUpdate($user->workspaceId, $projectId, $issueIds);
-            if (count($issues) !== count($issueIds)) {
-                throw new ApiException(404, 'not_found', 'One or more issues were not found in this project.');
-            }
+        return Database::transaction($this->pdo, function () use ($user, $projectId, $issueIds, $isShared): int {
+            $issues = $this->lockBulkIssues($user->workspaceId, $projectId, $issueIds);
             $changedIssueIds = array_column(array_values(array_filter(
                 $issues,
                 static fn (array $issue): bool => $issue['is_shared'] !== $isShared,
@@ -729,12 +652,8 @@ final class IssuesService
             if ($updatedCount !== count($changedIssueIds)) {
                 throw new ApiException(409, 'issue_changed', 'One or more selected issues changed. Refresh and try again.');
             }
-            if ($ownsTransaction) $this->pdo->commit();
             return $updatedCount;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function approve(AuthenticatedUser $user, int $issueId): void
@@ -754,9 +673,7 @@ final class IssuesService
         }
         if ($issue['approved_at'] !== null) throw new ApiException(409, 'already_approved', 'This issue has already been approved.');
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $issueId, $issue): void {
             if (!$this->issues->approve($user->workspaceId, $issueId, $user->id)) {
                 $current = $this->issues->approvalIssue($user->workspaceId, $issueId);
                 if ($current !== null && $current['is_shared'] && $current['approval_requested_at'] !== null
@@ -773,11 +690,7 @@ final class IssuesService
                 $issueId,
                 $issue['title'],
             );
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -799,9 +712,7 @@ final class IssuesService
             throw new ApiException(422, 'validation_failed', 'Only open issues can be reordered.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $issueId, $issue, $direction): void {
             $project = $this->projects->find($user->workspaceId, $issue['project_id'], true);
             if ($project === null) throw new ApiException(404, 'not_found', 'The project was not found.');
             ProjectLifecycle::requireWritable($project['status']);
@@ -813,19 +724,13 @@ final class IssuesService
                 $direction,
                 $issue['is_ongoing'],
             );
-            if ($ownsTransaction) $this->pdo->commit();
-            return $this->issues->find($user->workspaceId, $issueId) ?? [];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
+        return $this->issues->find($user->workspaceId, $issueId) ?? [];
     }
 
     public function delete(AuthenticatedUser $user, int $issueId): void
     {
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($user, $issueId): void {
             $issue = $this->issues->find($user->workspaceId, $issueId, true);
             if ($issue === null) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
@@ -835,11 +740,7 @@ final class IssuesService
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
             }
             $this->inboxEvents->removeForIssue($user->workspaceId, $issueId);
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function unassignRemovedMember(AuthenticatedUser $user, int $projectId, int $userId): void
@@ -849,6 +750,38 @@ final class IssuesService
         }
         $this->requireProjectAccess($user, $projectId, 'issues.update', false);
         $this->issues->unassignMember($user->workspaceId, $projectId, $userId);
+    }
+
+    /** @return non-empty-array<array-key, int<1, max>> */
+    private static function bulkIssueIds(mixed $issueIds, string $selectionError): array
+    {
+        if (!is_array($issueIds) || $issueIds === [] || count($issueIds) > 500) {
+            throw new ApiException(422, 'validation_failed', $selectionError);
+        }
+        $seen = [];
+        foreach ($issueIds as $issueId) {
+            if (!is_int($issueId) || $issueId < 1) {
+                throw new ApiException(422, 'validation_failed', 'issue_ids must contain positive integers.');
+            }
+            if (isset($seen[$issueId])) {
+                throw new ApiException(422, 'validation_failed', 'issue_ids cannot contain duplicates.');
+            }
+            $seen[$issueId] = true;
+        }
+        return $issueIds;
+    }
+
+    /**
+     * @param non-empty-array<array-key, int<1, max>> $issueIds
+     * @return list<array{id: int, assignee_id: ?int, milestone_id: ?int, is_ongoing: bool, is_shared: bool, title: string}>
+     */
+    private function lockBulkIssues(int $workspaceId, int $projectId, array $issueIds): array
+    {
+        $issues = $this->issues->findManyForProjectForUpdate($workspaceId, $projectId, $issueIds);
+        if (count($issues) !== count($issueIds)) {
+            throw new ApiException(404, 'not_found', 'One or more issues were not found in this project.');
+        }
+        return $issues;
     }
 
     private function requireProjectMemberAssignee(int $workspaceId, int $projectId, ?int $assigneeId): void

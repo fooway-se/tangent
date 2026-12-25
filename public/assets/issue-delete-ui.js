@@ -1,6 +1,8 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 export function initIssueDeleteUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'issue delete');
     const request = options.request ?? api;
     const issueDeleteConfirmation = required('#issue-delete-confirmation');
     const issueDeleteDescription = required('#issue-delete-description');
@@ -9,12 +11,6 @@ export function initIssueDeleteUi(options) {
     const issueDeleteConfirm = required('#issue-delete-confirm');
     const listeners = new AbortController();
     let targetIssue = null;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing issue delete element: ${selector}`);
-        return element;
-    }
     function clearDialogState() {
         targetIssue = null;
         issueDeleteError.textContent = '';

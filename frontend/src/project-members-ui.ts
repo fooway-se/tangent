@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import type { User } from './types.js';
 
 export interface ProjectMembersUiController {
@@ -20,6 +21,7 @@ export function initProjectMembersUi(options: {
   doc?: Document;
 }): ProjectMembersUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'project member');
   const memberList = required<HTMLUListElement>('#member-list');
   const memberForm = required<HTMLFormElement>('#member-form');
   const memberAddControls = required<HTMLElement>('#member-add-controls');
@@ -33,12 +35,6 @@ export function initProjectMembersUi(options: {
   const membersView = required<HTMLElement>('#members-view');
   const listeners = new AbortController();
   let removalTarget: { member: User; button: HTMLButtonElement } | null = null;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing project member element: ${selector}`);
-    return element;
-  }
 
   function updatePanelTabIndex(): void {
     const hasFocusableContent = Array.from(membersView.querySelectorAll<HTMLElement>(

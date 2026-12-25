@@ -1,4 +1,5 @@
-import { ApiFailure, api, apiBaseUrl } from './api.js';
+import { placeNodeAtPosition } from './dom-helpers.js';
+import { ApiFailure, api, apiBaseUrl, fetchConditional } from './api.js';
 import {
   INBOX_TABS,
   createEventRow,
@@ -150,14 +151,9 @@ export function initInboxUi(options: {
     key: 'issues' | 'events',
     etag: string | null,
   ): Promise<ConditionalInboxCollection<T>> {
-    const headers = new Headers();
-    if (etag !== null) headers.set('If-None-Match', etag);
-    const response = await fetcher(`${apiBaseUrl}${path}`, {
-      headers,
-      credentials: 'same-origin',
-    });
+    const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl}${path}`, etag);
     const responseEtag = response.headers.get('ETag') ?? etag;
-    if (response.status === 304) return { items: null, etag: responseEtag };
+    if (notModified) return { items: null, etag: responseEtag };
 
     const payload = await response.json() as Record<string, unknown> & {
       error?: { message?: string };
@@ -321,10 +317,6 @@ export function initInboxUi(options: {
     inboxLoadMoreButton.disabled = inboxMorePageLoading;
   }
 
-  function placeNodeAtPosition(parent: Element, node: Element, index: number): void {
-    if (parent.children.item(index) === node) return;
-    parent.insertBefore(node, parent.children.item(index));
-  }
 
   function reconcileInboxRows<T extends { id: number }>(
     list: HTMLUListElement,

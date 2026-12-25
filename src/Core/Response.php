@@ -50,6 +50,18 @@ final class Response
         return new self(304, [], $normalized);
     }
 
+    public static function etag(string $value): string
+    {
+        return '"' . hash('sha256', $value) . '"';
+    }
+
+    /** @param callable(): array<array-key, mixed> $loadBody */
+    public static function conditionalJson(string $etag, bool $notModified, callable $loadBody): self
+    {
+        $headers = ['ETag' => $etag, 'Cache-Control' => 'no-cache'];
+        return $notModified ? self::notModified($headers) : self::json(200, $loadBody(), $headers);
+    }
+
     /** @param array<string, mixed> $headers */
     public static function stream(callable $streamer, array $headers = []): self
     {

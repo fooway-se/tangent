@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tangent\Modules\Inbox;
 
 use PDO;
+use Tangent\Core\Database;
 
 /**
  * @phpstan-type InboxEventDbRow array{id: mixed, type: mixed, actor_name: string, summary: string, detail: string|null, project_id: mixed, project_name: string, issue_id: mixed, message_id: mixed, read: mixed, done: mixed, created_at: string}
@@ -112,7 +113,7 @@ final class InboxEventRepository
     public function listForUser(int $workspaceId, int $userId, array $projectIds): array
     {
         if ($projectIds === []) return [];
-        [$filter, $parameters] = self::idFilter($projectIds, 'project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'project');
         $statement = $this->pdo->prepare(
             'SELECT e.id, e.event_type AS type, COALESCE(actor.name, \'\') AS actor_name,
                     e.summary, e.detail, e.project_id, p.name AS project_name, e.issue_id, e.message_id,
@@ -139,7 +140,7 @@ final class InboxEventRepository
         if ($projectIds === []) {
             return ['events' => [], 'has_more' => false, 'next_cursor' => null, 'counts' => ['unread' => 0, 'mentions' => 0]];
         }
-        [$filter, $parameters] = self::idFilter($projectIds, 'project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'project');
         $tabFilter = match ($tab) {
             'unread' => 'e.read_at IS NULL AND e.done_at IS NULL',
             'all' => 'e.done_at IS NULL',
@@ -177,7 +178,7 @@ final class InboxEventRepository
      *  @return array{unread: int, mentions: int} */
     private function countsForUser(int $workspaceId, int $userId, array $projectIds): array
     {
-        [$filter, $parameters] = self::idFilter($projectIds, 'count_project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'count_project');
         $statement = $this->pdo->prepare(
             'SELECT COALESCE(SUM(e.read_at IS NULL AND e.done_at IS NULL), 0) AS unread_count,
                     COALESCE(SUM(e.event_type = \'mention\' AND e.done_at IS NULL), 0) AS mention_count
@@ -199,7 +200,7 @@ final class InboxEventRepository
     public function updateForUser(int $workspaceId, int $userId, int $eventId, array $changes, array $projectIds): ?array
     {
         if ($projectIds === []) return null;
-        [$filter, $parameters] = self::idFilter($projectIds, 'project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'project');
         $sets = [];
         if (array_key_exists('read', $changes)) $sets[] = 'read_at = IF(:read_value = 1, COALESCE(read_at, CURRENT_TIMESTAMP), NULL)';
         if (array_key_exists('done', $changes)) $sets[] = 'done_at = IF(:done_value = 1, COALESCE(done_at, CURRENT_TIMESTAMP), NULL)';
@@ -219,7 +220,7 @@ final class InboxEventRepository
     public function markAllRead(int $workspaceId, int $userId, array $projectIds): void
     {
         if ($projectIds === []) return;
-        [$filter, $parameters] = self::idFilter($projectIds, 'project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'project');
         $statement = $this->pdo->prepare(
             'UPDATE inbox_events FORCE INDEX (ix_inbox_unread_by_project) SET read_at = CURRENT_TIMESTAMP
              WHERE workspace_id = :workspace_id AND recipient_id = :recipient_id AND read_at IS NULL
@@ -233,7 +234,7 @@ final class InboxEventRepository
      *  @return non-empty-array<string, bool|int|string|null>|null */
     private function findForUser(int $workspaceId, int $userId, int $eventId, array $projectIds): ?array
     {
-        [$filter, $parameters] = self::idFilter($projectIds, 'project');
+        [$filter, $parameters] = Database::integerList(array_unique($projectIds), 'project');
         $statement = $this->pdo->prepare(
             'SELECT e.id, e.event_type AS type, COALESCE(actor.name, \'\') AS actor_name,
                     e.summary, e.detail, e.project_id, p.name AS project_name, e.issue_id, e.message_id,
@@ -249,22 +250,6 @@ final class InboxEventRepository
         /** @var InboxEventDbRow|false $event */
         $event = $statement->fetch(PDO::FETCH_ASSOC);
         return $event === false ? null : self::normalize($event);
-    }
-
-    /**
-     * @param list<int> $ids
-     * @return array{0: string, 1: array<string, int>}
-     */
-    private static function idFilter(array $ids, string $prefix): array
-    {
-        $placeholders = [];
-        $parameters = [];
-        foreach (array_values(array_unique($ids)) as $index => $id) {
-            $name = $prefix . '_' . $index;
-            $placeholders[] = ':' . $name;
-            $parameters[$name] = $id;
-        }
-        return [implode(', ', $placeholders), $parameters];
     }
 
     /**

@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import { ApiFailure, api } from './api.js';
 import { issueBranchName } from './issue-branch-name.js';
 import type { Issue, IssueStatusTransition, LinkedCommit, LinkedPullRequest, Project, User } from './types.js';
@@ -30,6 +31,7 @@ export function initIssueRelatedUi(options: {
   doc?: Document;
 }): IssueRelatedUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'issue relation');
   const request = options.request ?? api;
   const issuePullRequests = required<HTMLElement>('#issue-pull-requests');
   const issuePullRequestsList = required<HTMLUListElement>('#issue-pull-requests-list');
@@ -57,12 +59,6 @@ export function initIssueRelatedUi(options: {
   let pullRequestsRequestVersion = 0;
   let commitsRequestVersion = 0;
   let statusHistoryRequestVersion = 0;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing issue relation element: ${selector}`);
-    return element;
-  }
 
   function renderPullRequests(message = ''): void {
     const issue = options.getIssue();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tangent\Modules\Chat;
 
 use PDO;
+use Tangent\Core\Database;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 /**
@@ -480,7 +481,7 @@ final class ChatRepository
     public function eventCursorAtMessageId(int $workspaceId, array $projectIds, int $messageId): int
     {
         if ($messageId <= 0 || $projectIds === []) return 0;
-        [$projectFilter, $projectParameters] = self::projectFilter($projectIds);
+        [$projectFilter, $projectParameters] = Database::integerList($projectIds, 'project');
         $statement = $this->pdo->prepare(
             'SELECT COALESCE(MAX(m.feed_cursor), 0)
              FROM messages m
@@ -504,7 +505,7 @@ final class ChatRepository
         if ($projectIds === []) {
             return 0;
         }
-        [$projectFilter, $projectParameters] = self::projectFilter($projectIds);
+        [$projectFilter, $projectParameters] = Database::integerList($projectIds, 'project');
         $statement = $this->pdo->prepare(
             'SELECT COALESCE(MAX(m.feed_cursor), 0)
              FROM messages m FORCE INDEX (ix_messages_workspace_feed_cursor)
@@ -529,7 +530,7 @@ final class ChatRepository
         if ($projectIds === []) {
             return [];
         }
-        [$projectFilter, $projectParameters] = self::projectFilter($projectIds);
+        [$projectFilter, $projectParameters] = Database::integerList($projectIds, 'project');
         $statement = $this->pdo->prepare(
             'WITH RECURSIVE event_messages AS (
                 SELECT m.id, m.feed_cursor, c.project_id, m.channel_id, m.parent_id, m.author_id, m.body,
@@ -884,19 +885,4 @@ final class ChatRepository
         return $message;
     }
 
-    /**
-     * @param list<int> $projectIds
-     * @return array{0: string, 1: array<string, int>}
-     */
-    private static function projectFilter(array $projectIds): array
-    {
-        $placeholders = [];
-        $parameters = [];
-        foreach (array_values($projectIds) as $index => $projectId) {
-            $name = 'project_' . $index;
-            $placeholders[] = ':' . $name;
-            $parameters[$name] = $projectId;
-        }
-        return [implode(', ', $placeholders), $parameters];
-    }
 }

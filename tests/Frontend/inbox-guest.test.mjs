@@ -18,6 +18,7 @@ const guestSource = await readFile(new URL('../../frontend/src/guest-view.ts', i
 const guestUi = await readFile(new URL('../../frontend/src/guest-ui.ts', import.meta.url), 'utf8');
 
 const event = (id, type, read, done) => ({ id, type, read, done, actor_name: 'a', summary: 's', detail: null, project_id: 1, project_name: 'P', issue_id: null, message_id: null, created_at: '2026-11-17T10:00:00Z' });
+const chatReplyUi = await readFile(new URL('../../frontend/src/chat-reply-ui.ts', import.meta.url), 'utf8');
 
 test('inbox tabs filter events', () => {
   const list = [event(1, 'mention', false, false), event(2, 'status', false, false), event(3, 'reply', true, false), event(4, 'mention', true, true)];
@@ -125,10 +126,11 @@ test('project chat replies quote their parent and can jump back to it', () => {
 });
 
 test('project chat shows reply counts that jump to the first reply', () => {
-  assert.match(projectChatUi, /reply_count/);
-  assert.match(projectChatUi, /first_reply_id/);
-  assert.match(projectChatUi, /chat-message-reply-count/);
-  assert.match(projectChatUi, /focusMessageById\(firstReplyId\)/);
+  assert.match(projectChatUi, /renderChatReplyCount\(doc, messageListElement, messages\.values\(\), message, focusMessageById, true\)/);
+  assert.match(chatReplyUi, /reply_count/);
+  assert.match(chatReplyUi, /first_reply_id/);
+  assert.match(chatReplyUi, /chat-message-reply-count/);
+  assert.match(chatReplyUi, /focusMessageById\(firstReplyId\)/);
   assert.match(css, /\.chat-message-reply-count\s*\{/);
 });
 

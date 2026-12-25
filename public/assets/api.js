@@ -35,3 +35,10 @@ function cookie(name) {
     const entry = document.cookie.split(';').map((value) => value.trim()).find((value) => value.startsWith(`${name}=`));
     return entry === undefined ? null : decodeURIComponent(entry.slice(name.length + 1));
 }
+export async function fetchConditional(fetcher, url, etag) {
+    const headers = new Headers();
+    if (etag !== null)
+        headers.set('If-None-Match', etag);
+    const response = await fetcher(url, { headers, credentials: 'same-origin' });
+    return { response, notModified: response.status === 304 };
+}

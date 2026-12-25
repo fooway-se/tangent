@@ -1,4 +1,4 @@
-import { ApiFailure, api, apiBaseUrl } from './api.js';
+import { ApiFailure, api, apiBaseUrl, fetchConditional } from './api.js';
 import { bindRealtimePolling, shouldUsePolling } from './realtime-polling.js';
 import type { RealtimeUpdates } from './realtime-transport.js';
 import {
@@ -174,13 +174,8 @@ export function initLoungeChannelsUi(options: {
   }
 
   async function fetchEvents(cursor: number): Promise<{ events: LoungeChatChannelEvent[]; etag: string | null }> {
-    const headers = new Headers();
-    if (etag !== null) headers.set('If-None-Match', etag);
-    const response = await fetcher(`${apiBaseUrl}/events?cursor=${cursor}`, {
-      headers,
-      credentials: 'same-origin',
-    });
-    if (response.status === 304) return { events: [], etag: response.headers.get('ETag') ?? etag };
+    const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl}/events?cursor=${cursor}`, etag);
+    if (notModified) return { events: [], etag: response.headers.get('ETag') ?? etag };
     const payload = await response.json() as {
       events?: LoungeChatChannelEvent[];
       error?: { message?: string };

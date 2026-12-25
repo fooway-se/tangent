@@ -53,17 +53,11 @@ final class ChatRoutes
                 self::sinceId($request),
                 $request->header('If-None-Match'),
             );
-            if ($result['not_modified']) {
-                return Response::notModified([
-                    'ETag' => $result['etag'],
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
-
-            return Response::json(200, ['messages' => $result['messages']], [
-                'ETag' => $result['etag'],
-                'Cache-Control' => 'no-cache',
-            ]);
+            return Response::conditionalJson(
+                $result['etag'],
+                $result['not_modified'],
+                fn (): array => ['messages' => $result['messages']],
+            );
         });
 
         $router->add('POST', '/api/v1/lounge/messages', function (
@@ -96,17 +90,11 @@ final class ChatRoutes
                 self::sinceId($request),
                 $request->header('If-None-Match'),
             );
-            if ($result['not_modified']) {
-                return Response::notModified([
-                    'ETag' => $result['etag'],
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
-
-            return Response::json(200, ['messages' => $result['messages']], [
-                'ETag' => $result['etag'],
-                'Cache-Control' => 'no-cache',
-            ]);
+            return Response::conditionalJson(
+                $result['etag'],
+                $result['not_modified'],
+                fn (): array => ['messages' => $result['messages']],
+            );
         });
 
         $router->add('POST', '/api/v1/lounge/dms/{userId}/messages', function (
@@ -146,17 +134,11 @@ final class ChatRoutes
                 self::sinceId($request),
                 $request->header('If-None-Match'),
             );
-            if ($result['not_modified']) {
-                return Response::notModified([
-                    'ETag' => $result['etag'],
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
-
-            return Response::json(200, ['events' => $result['events']], [
-                'ETag' => $result['etag'],
-                'Cache-Control' => 'no-cache',
-            ]);
+            return Response::conditionalJson(
+                $result['etag'],
+                $result['not_modified'],
+                fn (): array => ['events' => $result['events']],
+            );
         });
 
         $router->add('GET', '/api/v1/projects/{id}/events', function (
@@ -172,17 +154,11 @@ final class ChatRoutes
                 self::sinceId($request),
                 $request->header('If-None-Match'),
             );
-            if ($result['not_modified']) {
-                return Response::notModified([
-                    'ETag' => $result['etag'],
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
-
-            return Response::json(200, ['events' => $result['events']], [
-                'ETag' => $result['etag'],
-                'Cache-Control' => 'no-cache',
-            ]);
+            return Response::conditionalJson(
+                $result['etag'],
+                $result['not_modified'],
+                fn (): array => ['events' => $result['events']],
+            );
         });
 
         $router->add('GET', '/api/v1/projects/{id}/messages', function (
@@ -197,17 +173,11 @@ final class ChatRoutes
                 self::sinceId($request),
                 $request->header('If-None-Match'),
             );
-            if ($result['not_modified']) {
-                return Response::notModified([
-                    'ETag' => $result['etag'],
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
-
-            return Response::json(200, ['messages' => $result['messages']], [
-                'ETag' => $result['etag'],
-                'Cache-Control' => 'no-cache',
-            ]);
+            return Response::conditionalJson(
+                $result['etag'],
+                $result['not_modified'],
+                fn (): array => ['messages' => $result['messages']],
+            );
         });
 
         $router->add('POST', '/api/v1/projects/{id}/presence', function (

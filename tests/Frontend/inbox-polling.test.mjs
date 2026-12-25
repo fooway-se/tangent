@@ -11,6 +11,7 @@ import { inboxEventPagePath, mergeInboxEventPage } from '../../public/assets/inb
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
 const inboxUi = await readFile(new URL('../../frontend/src/inbox-ui.ts', import.meta.url), 'utf8');
 const inboxEventsSource = await readFile(new URL('../../frontend/src/inbox-events.ts', import.meta.url), 'utf8');
+const apiSource = await readFile(new URL('../../frontend/src/api.ts', import.meta.url), 'utf8');
 
 test('inbox collection diff reports only changed, added, removed, and reordered rows', () => {
   const before = [
@@ -47,8 +48,10 @@ test('inbox updates defer while the user is working in the list or an action is 
 
 test('inbox polling uses conditional requests and reconciles rows in place', () => {
   assert.match(inboxUi, /function fetchConditionalInboxCollection/);
-  assert.match(inboxUi, /headers\.set\('If-None-Match', etag\)/);
-  assert.match(inboxUi, /response\.status === 304/);
+  assert.match(inboxUi, /fetchConditional\(fetcher, `\$\{apiBaseUrl\}\$\{path\}`, etag\)/);
+  assert.match(apiSource, /headers\.set\('If-None-Match', etag\)/);
+  assert.match(inboxUi, /if \(notModified\) return \{ items: null, etag: responseEtag \}/);
+  assert.match(apiSource, /response\.status === 304/);
   assert.match(inboxUi, /fetchConditionalInboxCollection<InboxIssue>\('\/inbox', 'issues'/);
   assert.match(inboxUi, /fetchConditionalInboxCollection<InboxEvent>\(inboxEventPagePath\(inboxTab\), 'events'/);
   assert.match(inboxUi, /function schedulePoll\(/);

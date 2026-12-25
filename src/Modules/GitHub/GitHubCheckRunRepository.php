@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tangent\Modules\GitHub;
 
 use PDO;
+use Tangent\Core\Database;
 use Tangent\Modules\Projects\ProjectTransferSnapshot;
 
 /** @phpstan-import-type CheckRun from GitHubCheckRun */
@@ -77,18 +78,12 @@ final class GitHubCheckRunRepository
         }
         if ($pullRequestIds === []) return $runsByPullRequest;
 
-        $placeholders = [];
-        $parameters = [];
-        foreach ($pullRequestIds as $index => $id) {
-            $placeholder = 'pull_request_' . $index;
-            $placeholders[] = ':' . $placeholder;
-            $parameters[$placeholder] = $id;
-        }
+        [$placeholders, $parameters] = Database::integerList($pullRequestIds, 'pull_request');
         $statement = $this->pdo->prepare(
             'SELECT pull_request_id, github_check_run_id, name, html_url, status, conclusion,
                     started_at, completed_at, github_updated_at
              FROM issue_pull_request_checks
-             WHERE pull_request_id IN (' . implode(', ', $placeholders) . ')
+             WHERE pull_request_id IN (' . $placeholders . ')
              ORDER BY pull_request_id, github_updated_at DESC, github_check_run_id DESC'
         );
         $statement->execute($parameters);

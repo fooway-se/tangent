@@ -1,7 +1,9 @@
+import { requireElements } from './dom-helpers.js';
 import { PROJECT_STATUS_HINTS, PROJECT_STATUS_LABELS, } from './types.js';
 import { parseGitHubRepositorySelection } from './github-repository-selection.js';
 export function initProjectEditUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'project edit');
     const dialog = required('#project-edit-dialog');
     const form = required('#project-edit-form');
     const closeButton = required('#project-edit-close');
@@ -15,12 +17,6 @@ export function initProjectEditUi(options) {
     const editButton = required('#edit-project-button');
     const repositorySelect = required('#project-edit-github-repository');
     const listeners = new AbortController();
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing project edit element: ${selector}`);
-        return element;
-    }
     function updateStatusHint() {
         const project = options.getProject();
         const status = statusSelect.value;

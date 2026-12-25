@@ -1,6 +1,8 @@
+import { requireElements } from './dom-helpers.js';
 import { api, ApiFailure } from './api.js';
 export function initScratchpadUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'scratchpad');
     const dialog = required('#scratchpad-dialog');
     const closeButton = required('#scratchpad-close');
     const body = required('#scratchpad-body');
@@ -10,12 +12,6 @@ export function initScratchpadUi(options) {
     let saving = null;
     let editRevision = 0;
     let openRevision = 0;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing scratchpad element: ${selector}`);
-        return element;
-    }
     function reportError(error, fallback) {
         if (error instanceof ApiFailure && error.status === 401) {
             options.onUnauthorized();

@@ -1,4 +1,4 @@
-import { nextMentionSelectionIndex } from './chat-mentions.js';
+import { filterMentionMembers, findMentionQuery, mentionEmptyMessage, nextMentionSelectionIndex, replaceMentionQuery, } from './chat-mentions.js';
 export function handleMentionKeydown(event, input, list, matches, selectedIndex, setSelectedIndex, selectMember, dismiss) {
     if (list.hidden)
         return false;
@@ -34,4 +34,101 @@ export function handleMentionKeydown(event, input, list, matches, selectedIndex,
         return true;
     }
     return false;
+}
+export function initChatMentionsUi(options) {
+    const { doc, input, list, getMembers, getUserId, optionPrefix, scope, signal } = options;
+    let activeQuery = null;
+    let matches = [];
+    let selectedIndex = 0;
+    let dismissed = false;
+    function updateMentionSuggestions() {
+        if (dismissed)
+            return;
+        const query = findMentionQuery(input.value, input.selectionStart);
+        if (query === null) {
+            hideMentionSuggestions();
+            return;
+        }
+        const members = getMembers();
+        const userId = getUserId();
+        const matchingMembers = filterMentionMembers(members, query.query, userId);
+        if (matchingMembers.length === 0) {
+            activeQuery = query;
+            matches = [];
+            selectedIndex = 0;
+            const empty = doc.createElement('div');
+            empty.className = 'chat-mention-empty';
+            empty.setAttribute('role', 'option');
+            empty.setAttribute('aria-disabled', 'true');
+            empty.setAttribute('aria-selected', 'false');
+            empty.textContent = mentionEmptyMessage(members, query.query, userId, scope);
+            list.replaceChildren(empty);
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            input.removeAttribute('aria-activedescendant');
+            return;
+        }
+        activeQuery = query;
+        matches = matchingMembers;
+        selectedIndex = Math.min(selectedIndex, matchingMembers.length - 1);
+        list.replaceChildren(...matchingMembers.map((member, index) => {
+            const option = doc.createElement('button');
+            option.type = 'button';
+            option.id = `${optionPrefix}-${index}`;
+            option.className = 'chat-mention-option';
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', String(index === selectedIndex));
+            const name = doc.createElement('strong');
+            name.textContent = member.name;
+            const email = doc.createElement('span');
+            email.textContent = member.email;
+            option.append(name, email);
+            option.addEventListener('mousedown', (event) => event.preventDefault());
+            option.addEventListener('click', () => selectMention(member));
+            return option;
+        }));
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        input.setAttribute('aria-activedescendant', `${optionPrefix}-${selectedIndex}`);
+    }
+    function hideMentionSuggestions() {
+        activeQuery = null;
+        matches = [];
+        selectedIndex = 0;
+        list.hidden = true;
+        list.replaceChildren();
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    }
+    function selectMention(member) {
+        if (activeQuery === null)
+            return;
+        const insertion = replaceMentionQuery(input.value, activeQuery, member.name);
+        input.value = insertion.value;
+        input.setSelectionRange(insertion.cursor, insertion.cursor);
+        dismissed = true;
+        hideMentionSuggestions();
+        input.focus();
+    }
+    function onKeydown(event) {
+        return handleMentionKeydown(event, input, list, matches, selectedIndex, (index) => { selectedIndex = index; }, selectMention, () => {
+            dismissed = true;
+            hideMentionSuggestions();
+        });
+    }
+    input.addEventListener('input', () => {
+        dismissed = false;
+        updateMentionSuggestions();
+    }, { signal });
+    input.addEventListener('click', updateMentionSuggestions, { signal });
+    input.addEventListener('select', updateMentionSuggestions, { signal });
+    input.addEventListener('keyup', updateMentionSuggestions, { signal });
+    input.addEventListener('blur', hideMentionSuggestions, { signal });
+    return {
+        onKeydown,
+        reset() {
+            dismissed = false;
+            hideMentionSuggestions();
+        },
+    };
 }

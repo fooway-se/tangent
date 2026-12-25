@@ -41,6 +41,7 @@ function withPage(t) {
   });
   return { view, elements };
 }
+const apiSource = await readFile(new URL('../../frontend/src/api.ts', import.meta.url), 'utf8');
 
 test('project Stats tab opens a project-scoped stats panel beside Notes', () => {
   assert.match(html, /id="notes-tab"[\s\S]*id="stats-tab"/);
@@ -48,7 +49,8 @@ test('project Stats tab opens a project-scoped stats panel beside Notes', () => 
   assert.match(html, /id="project-stats-view"[^>]*role="tabpanel"[^>]*aria-labelledby="stats-tab"/);
   assert.match(app, /function switchProjectTab\(tab: 'issues' \| 'members' \| 'notes' \| 'stats'/);
   assert.match(app, /\/projects\/\$\{projectId\}\/stats/);
-  assert.match(app, /If-None-Match/);
+  assert.match(app, /fetchConditional\(fetch, `\$\{apiBaseUrl\}\/projects\/\$\{projectId\}\/stats`, etag\)/);
+  assert.match(apiSource, /headers\.set\('If-None-Match', etag\)/);
 });
 
 test('project statistics render themed workload and an eight week completion chart', async (t) => {

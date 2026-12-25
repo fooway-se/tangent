@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import {
   type GitHubRepository,
   type GitHubRepositoryOptionSelection,
@@ -25,6 +26,7 @@ export function initGithubProjectUi(options: {
   doc?: Document;
 }): GithubProjectUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'GitHub project');
   const createRepositorySelect = required<HTMLSelectElement>('#project-github-repository');
   const editRepositorySelect = required<HTMLSelectElement>('#project-edit-github-repository');
   const createStatus = required<HTMLElement>('#github-project-selection-status');
@@ -36,12 +38,6 @@ export function initGithubProjectUi(options: {
   const listeners = new AbortController();
   let repositories: GitHubRepository[] = [];
   let loadGeneration = 0;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing GitHub project element: ${selector}`);
-    return element;
-  }
 
   function createOption(label: string, value: string): HTMLOptionElement {
     const option = doc.createElement('option');

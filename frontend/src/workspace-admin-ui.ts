@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import { api } from './api.js';
 import type {
   InviteDelivery,
@@ -42,6 +43,7 @@ export function initWorkspaceAdminUi(options: {
   doc?: Document;
 }): WorkspaceAdminUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'workspace administration');
   const request = options.request ?? api;
   const tabs = required<HTMLElement>('#workspace-admin-tabs');
   const membersTab = required<HTMLButtonElement>('#workspace-admin-members-tab');
@@ -114,12 +116,6 @@ export function initWorkspaceAdminUi(options: {
   } | null = null;
   let guestProjectsTarget: { member: WorkspaceMember; button: HTMLButtonElement } | null = null;
   let agentRevokeTarget: { agent: AgentIdentity; button: HTMLButtonElement } | null = null;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing workspace administration element: ${selector}`);
-    return element;
-  }
 
   function switchTab(tab: WorkspaceAdminTab): void {
     if (tab === 'workspaces') renameWorkspaceName.value = options.getWorkspace()?.name ?? '';

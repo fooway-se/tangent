@@ -1,5 +1,7 @@
+import { requireElements } from './dom-helpers.js';
 export function initProjectMembersUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'project member');
     const memberList = required('#member-list');
     const memberForm = required('#member-form');
     const memberAddControls = required('#member-add-controls');
@@ -13,12 +15,6 @@ export function initProjectMembersUi(options) {
     const membersView = required('#members-view');
     const listeners = new AbortController();
     let removalTarget = null;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing project member element: ${selector}`);
-        return element;
-    }
     function updatePanelTabIndex() {
         const hasFocusableContent = Array.from(membersView.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')).some((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.closest('[hidden]') === null);
         membersView.tabIndex = hasFocusableContent ? -1 : 0;

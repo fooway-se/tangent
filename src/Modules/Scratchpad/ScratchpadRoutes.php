@@ -23,12 +23,8 @@ final class ScratchpadRoutes
             AuthenticatedUser $user,
         ): Response {
             $note = $this->service->read($user);
-            $etag = '"' . hash('sha256', json_encode($note, JSON_THROW_ON_ERROR)) . '"';
-            $headers = ['ETag' => $etag, 'Cache-Control' => 'no-cache'];
-            if (self::matchesEtag($request->header('If-None-Match'), $etag)) {
-                return Response::notModified($headers);
-            }
-            return Response::json(200, $note, $headers);
+            $etag = Response::etag(json_encode($note, JSON_THROW_ON_ERROR));
+            return Response::conditionalJson($etag, $request->matchesIfNoneMatch($etag), fn (): array => $note);
         });
 
         $router->add('PUT', '/api/v1/scratchpad', function (
@@ -38,15 +34,5 @@ final class ScratchpadRoutes
         ): Response {
             return Response::json(200, $this->service->save($user, $request->body));
         });
-    }
-
-    private static function matchesEtag(?string $header, string $etag): bool
-    {
-        if ($header === null) return false;
-        foreach (explode(',', $header) as $candidate) {
-            $candidate = trim($candidate);
-            if ($candidate === '*' || preg_replace('/^W\//', '', $candidate) === $etag) return true;
-        }
-        return false;
     }
 }

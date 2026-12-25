@@ -1,4 +1,5 @@
-import { ApiFailure, api, apiBaseUrl } from './api.js';
+import { renderChatReplyCount } from './chat-reply-ui.js';
+import { ApiFailure, api, apiBaseUrl, fetchConditional } from './api.js';
 import { formatChatTimestamp } from './chat-time.js';
 import type { RealtimeUpdates } from './realtime-transport.js';
 import type { ChatMessage } from './types.js';
@@ -433,37 +434,7 @@ export function initLoungeDmUi(options: {
   }
 
   function updateMessageReplyCount(message: ChatMessage): void {
-    const item = messageList?.querySelector<HTMLElement>(`.chat-message[data-message-id="${message.id}"]`);
-    if (item === null || item === undefined) return;
-    const replies = Array.from(messages.values()).filter((candidate) => candidate.parent_id === message.id);
-    const replyCount = Math.max(message.reply_count ?? 0, replies.length);
-    const loadedFirstReplyId = replies.reduce<number | null>((firstId, reply) =>
-      firstId === null || reply.id < firstId ? reply.id : firstId, null);
-    const firstReplyId = message.first_reply_id === null || message.first_reply_id === undefined
-      ? loadedFirstReplyId
-      : loadedFirstReplyId === null ? message.first_reply_id : Math.min(message.first_reply_id, loadedFirstReplyId);
-    message.reply_count = replyCount;
-    message.first_reply_id = firstReplyId;
-    const existing = item.querySelector<HTMLButtonElement>('.chat-message-reply-count');
-    if (replyCount === 0 || firstReplyId === null) {
-      existing?.remove();
-      return;
-    }
-    const button = existing ?? doc.createElement('button');
-    button.className = 'chat-message-reply-count';
-    button.type = 'button';
-    button.dataset.firstReplyId = String(firstReplyId);
-    const label = `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
-    button.textContent = label;
-    button.title = `Show ${label} to ${message.author_name}'s message`;
-    button.setAttribute('aria-label', `Jump to the first of ${label} to ${message.author_name}'s message`);
-    if (existing === null) {
-      button.addEventListener('click', () => {
-        const targetId = Number(button.dataset.firstReplyId);
-        if (Number.isSafeInteger(targetId)) void focusMessageById(targetId);
-      });
-      item.append(button);
-    }
+    renderChatReplyCount(doc, messageList, messages.values(), message, focusMessageById);
   }
 
   function setReplyParent(message: ChatMessage): void {
@@ -512,14 +483,9 @@ export function initLoungeDmUi(options: {
     messages: ChatMessage[];
     etag: string | null;
   }> {
-    const headers = new Headers();
-    if (etag !== null) headers.set('If-None-Match', etag);
     const query = sinceId === null ? '' : `?since=${sinceId}`;
-    const response = await fetcher(`${apiBaseUrl}/lounge/dms/${userId}/messages${query}`, {
-      headers,
-      credentials: 'same-origin',
-    });
-    if (response.status === 304) return { messages: [], etag: response.headers.get('ETag') ?? etag };
+    const { response, notModified } = await fetchConditional(fetcher, `${apiBaseUrl}/lounge/dms/${userId}/messages${query}`, etag);
+    if (notModified) return { messages: [], etag: response.headers.get('ETag') ?? etag };
     const payload = await response.json() as { messages?: ChatMessage[]; error?: { message?: string } };
     if (!response.ok) {
       throw new ApiFailure(payload.error?.message ?? 'Could not load direct messages.', response.status);

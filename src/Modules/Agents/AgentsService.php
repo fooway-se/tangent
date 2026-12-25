@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tangent\Modules\Agents;
 
 use PDO;
-use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Auth\RateLimiter;
 use Tangent\Modules\Auth\TokenRepository;
@@ -59,9 +59,7 @@ final class AgentsService
 
         $this->limitTokenCreation($actor, $remoteAddress);
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($actor, $name, $projectIds, $capabilities, $expiresInDays): array {
             if (count($this->projects->eligibleProjectIdsForUpdate($actor->workspaceId, $projectIds)) !== count($projectIds)) {
                 throw new ApiException(422, 'validation_failed', 'Every agent project must be active or paused in this workspace.');
             }
@@ -74,12 +72,8 @@ final class AgentsService
             );
             $token = $this->createAgentToken($actor, $agentId, $name, $expiresInDays);
             $agent = $this->agents->find($actor->workspaceId, $agentId);
-            if ($ownsTransaction) $this->pdo->commit();
             return ['agent' => $agent, ...$token];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -91,38 +85,26 @@ final class AgentsService
         $this->requireManagement($actor);
         $expiresInDays = self::expiresInDays($input['expires_in_days'] ?? 90);
         $this->limitTokenCreation($actor, $remoteAddress);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($actor, $agentId, $expiresInDays): array {
             $agent = $this->agents->find($actor->workspaceId, $agentId, true);
             if ($agent === null || !$agent['is_active']) {
                 throw new ApiException(404, 'not_found', 'The agent was not found.');
             }
             $this->agents->revokeActiveTokens($actor->workspaceId, $agentId);
             $token = $this->createAgentToken($actor, $agentId, $agent['name'], $expiresInDays);
-            if ($ownsTransaction) $this->pdo->commit();
             return ['agent_id' => $agentId, ...$token];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     public function revoke(AuthenticatedUser $actor, int $agentId): void
     {
         $this->requireManagement($actor);
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        Database::transaction($this->pdo, function () use ($actor, $agentId): void {
             if ($this->agents->find($actor->workspaceId, $agentId, true) === null) {
                 throw new ApiException(404, 'not_found', 'The agent was not found.');
             }
             $this->agents->setInactive($actor->workspaceId, $agentId);
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -192,9 +174,7 @@ final class AgentsService
             throw new ApiException(422, 'validation_failed', 'Discussion message must be between 1 and 10000 characters.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($agent, $issueId, $issue, $body): array {
             if (!$this->discussion->lockIssue($agent->workspaceId, $issueId)) {
                 throw new ApiException(404, 'not_found', 'The issue was not found.');
             }
@@ -207,12 +187,8 @@ final class AgentsService
                 $agent->agentId,
             );
             $this->issues->bumpDiscussionRevision($agent->workspaceId, $issue['project_id']);
-            if ($ownsTransaction) $this->pdo->commit();
             return ['message' => $message];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -236,9 +212,7 @@ final class AgentsService
             return ['issue' => $this->issues->findForAgent($agent->workspaceId, $issueId) ?? []];
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($agent, $issueId, $issue, $status): array {
             $current = $this->issues->find($agent->workspaceId, $issueId, true);
             if ($current === null) throw new ApiException(404, 'not_found', 'The issue was not found.');
             if (in_array($current['status'], ['done', 'cancelled'], true)) {
@@ -265,12 +239,8 @@ final class AgentsService
                 );
             }
             $updated = $this->issues->findForAgent($agent->workspaceId, $issueId);
-            if ($ownsTransaction) $this->pdo->commit();
             return ['issue' => $updated ?? []];
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     private function requireManagement(AuthenticatedUser $actor): void

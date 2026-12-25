@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import type { Issue } from './types.js';
 import type { IssueStatus } from './issue-board.js';
 
@@ -23,6 +24,7 @@ export function initIssueStatusPickerUi(options: {
   doc?: Document;
 }): IssueStatusPickerUiController {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'issue status picker');
   const issueStatusPicker = required<HTMLDialogElement>('#issue-status-picker');
   const issueStatusPickerClose = required<HTMLButtonElement>('#issue-status-picker-close');
   const issueStatusPickerDescription = required<HTMLElement>('#issue-status-picker-description');
@@ -32,12 +34,6 @@ export function initIssueStatusPickerUi(options: {
   let returnFocus: HTMLElement | null = null;
   let selectedOptionIndex = 0;
   let visibleOptions: readonly { value: IssueStatus; label: string }[] = [];
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing issue status picker element: ${selector}`);
-    return element;
-  }
 
   function focusOption(index: number): void {
     const buttons = Array.from(issueStatusPickerOptions.querySelectorAll<HTMLButtonElement>('.issue-status-option'));

@@ -6,12 +6,12 @@ namespace Tangent\Modules\Chat;
 
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Modules\Inbox\InboxEvents;
 use Tangent\Modules\Projects\ProjectLifecycle;
 use Tangent\Modules\Projects\ProjectRepository;
 use PDO;
-use Throwable;
 
 /**
  * @phpstan-type ChatFeed array{messages: list<array<string, mixed>>, etag: string, not_modified: bool}
@@ -41,21 +41,7 @@ final class ChatService
         ?string $ifNoneMatch,
     ): array {
         $channelId = $this->visibleProjectChannel($user, $projectId);
-        $latestId = $this->chat->latestMessageId($user->workspaceId, $channelId);
-        $etag = '"chat-' . $channelId . '-' . $latestId . '"';
-        $noNewMessages = $sinceId !== null && $sinceId >= $latestId;
-        $notModified = $ifNoneMatch !== null
-            && hash_equals($etag, trim($ifNoneMatch))
-            && ($sinceId === null || $noNewMessages);
-        $messages = $noNewMessages || $notModified
-            ? []
-            : $this->chat->listMessages($user->workspaceId, $channelId, $sinceId);
-
-        return [
-            'messages' => $messages,
-            'etag' => $etag,
-            'not_modified' => $notModified,
-        ];
+        return $this->messageFeed($user->workspaceId, $channelId, 'chat-' . $channelId, $sinceId, $ifNoneMatch);
     }
 
     /** @return ChatFeed */
@@ -69,21 +55,7 @@ final class ChatService
         }
 
         $channelId = $this->chat->findOrCreateLoungeChannel($user->workspaceId);
-        $latestId = $this->chat->latestMessageId($user->workspaceId, $channelId);
-        $etag = '"lounge-' . $channelId . '-' . $latestId . '"';
-        $noNewMessages = $sinceId !== null && $sinceId >= $latestId;
-        $notModified = $ifNoneMatch !== null
-            && hash_equals($etag, trim($ifNoneMatch))
-            && ($sinceId === null || $noNewMessages);
-        $messages = $noNewMessages || $notModified
-            ? []
-            : $this->chat->listMessages($user->workspaceId, $channelId, $sinceId);
-
-        return [
-            'messages' => $messages,
-            'etag' => $etag,
-            'not_modified' => $notModified,
-        ];
+        return $this->messageFeed($user->workspaceId, $channelId, 'lounge-' . $channelId, $sinceId, $ifNoneMatch);
     }
 
     /** @return array{conversations: list<array<string, mixed>>} */
@@ -110,21 +82,8 @@ final class ChatService
         $lowUserId = min($user->id, $recipientId);
         $highUserId = max($user->id, $recipientId);
         $channelId = $this->chat->findDmChannel($user->workspaceId, $user->id, $recipientId);
-        $latestId = $channelId === null ? 0 : $this->chat->latestMessageId($user->workspaceId, $channelId);
-        $etag = '"lounge-dm-' . $user->workspaceId . '-' . $lowUserId . '-' . $highUserId . '-' . $latestId . '"';
-        $noNewMessages = $sinceId !== null && $sinceId >= $latestId;
-        $notModified = $ifNoneMatch !== null
-            && hash_equals($etag, trim($ifNoneMatch))
-            && ($sinceId === null || $noNewMessages);
-        $messages = $channelId === null || $noNewMessages || $notModified
-            ? []
-            : $this->chat->listMessages($user->workspaceId, $channelId, $sinceId);
-
-        return [
-            'messages' => $messages,
-            'etag' => $etag,
-            'not_modified' => $notModified,
-        ];
+        $scope = 'lounge-dm-' . $user->workspaceId . '-' . $lowUserId . '-' . $highUserId;
+        return $this->messageFeed($user->workspaceId, $channelId, $scope, $sinceId, $ifNoneMatch);
     }
 
     /**
@@ -147,9 +106,7 @@ final class ChatService
             $parentId = self::positiveInteger($input['parent_id']);
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($user, $recipientId, $body, $parentId): array {
             if (!$this->chat->lockLoungeDmMembers($user->workspaceId, $user->id, $recipientId)) {
                 throw new ApiException(404, 'not_found', 'The Lounge member was not found.');
             }
@@ -166,12 +123,8 @@ final class ChatService
                 $this->assertReplyDepthAllowed($root);
             }
             $message = $this->chat->createMessage($user->workspaceId, $channelId, $user->id, $parentId, $body);
-            if ($ownsTransaction) $this->pdo->commit();
             return $message;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @return array{members: list<array{id: int, name: mixed, email: mixed}>} */
@@ -306,6 +259,31 @@ final class ChatService
         );
     }
 
+    /** @return ChatFeed */
+    private function messageFeed(
+        int $workspaceId,
+        ?int $channelId,
+        string $scope,
+        ?int $sinceId,
+        ?string $ifNoneMatch,
+    ): array {
+        $latestId = $channelId === null ? 0 : $this->chat->latestMessageId($workspaceId, $channelId);
+        $etag = '"' . $scope . '-' . $latestId . '"';
+        $noNewMessages = $sinceId !== null && $sinceId >= $latestId;
+        $notModified = $ifNoneMatch !== null
+            && hash_equals($etag, trim($ifNoneMatch))
+            && ($sinceId === null || $noNewMessages);
+        $messages = $channelId === null || $noNewMessages || $notModified
+            ? []
+            : $this->chat->listMessages($workspaceId, $channelId, $sinceId);
+
+        return [
+            'messages' => $messages,
+            'etag' => $etag,
+            'not_modified' => $notModified,
+        ];
+    }
+
     /**
      * @param list<int> $projectIds
      * @return EventFeed
@@ -362,9 +340,15 @@ final class ChatService
             $threadParticipants = $this->chat->threadParticipantIds($user->workspaceId, $channelId, $root['id']);
             $clientVisible = $root['is_client_visible'];
         }
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use (
+            $user,
+            $projectId,
+            $channelId,
+            $body,
+            $parentId,
+            $threadParticipants,
+            $clientVisible,
+        ): array {
             $feedCursor = $this->chat->nextEventCursor($user->workspaceId);
             $message = $this->chat->createMessage(
                 $user->workspaceId,
@@ -377,12 +361,8 @@ final class ChatService
             );
             /** @var array{id: int, body: string} $message */
             $this->inboxEvents->recordMessage($user->workspaceId, $projectId, $user->id, $message, $threadParticipants);
-            if ($ownsTransaction) $this->pdo->commit();
             return $message;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /**
@@ -396,9 +376,7 @@ final class ChatService
         if ($body === '' || mb_strlen($body, 'UTF-8') > 2000) {
             throw new ApiException(422, 'validation_failed', 'Comment must be between 1 and 2000 characters.');
         }
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($user, $projectId, $channelId, $body): array {
             $feedCursor = $this->chat->nextEventCursor($user->workspaceId);
             $message = $this->chat->createMessage(
                 $user->workspaceId,
@@ -411,12 +389,8 @@ final class ChatService
             );
             /** @var array{id: int} $message */
             $this->inboxEvents->recordClientComment($user->workspaceId, $projectId, $user->id, (int) $message['id'], $body);
-            if ($ownsTransaction) $this->pdo->commit();
             return $message;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
+        });
     }
 
     /** @return array{project_id: int, channel_id: int, root_message_id: int, title: string} */

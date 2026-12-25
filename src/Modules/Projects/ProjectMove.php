@@ -9,6 +9,7 @@ use PDOException;
 use Throwable;
 use Tangent\Core\ApiException;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Core\WorkspaceRealtimeFeed;
 use Tangent\Modules\Agents\AgentRepository;
@@ -139,27 +140,16 @@ final class ProjectMove
         }
         $this->requireTransferAdmins($user, $sourceId, $destinationId);
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) {
-            $this->pdo->beginTransaction();
-        } else {
-            $this->pdo->exec('SAVEPOINT project_move');
-        }
         try {
-            // Use one lock order for project moves and workspace deletion scheduling.
-            foreach ([min($sourceId, $destinationId), max($sourceId, $destinationId)] as $workspaceId) {
-                $this->workspaces->stateForUpdate($workspaceId);
-            }
-            $this->requireTransferAdmins($user, $sourceId, $destinationId, forUpdate: true);
-            $result = $work($sourceId, $destinationId);
-            if ($ownsTransaction) $this->pdo->commit();
-            else $this->pdo->exec('RELEASE SAVEPOINT project_move');
-            return $result;
+            return Database::transaction($this->pdo, function () use ($user, $sourceId, $destinationId, $work): array {
+                // Use one lock order for project moves and workspace deletion scheduling.
+                foreach ([min($sourceId, $destinationId), max($sourceId, $destinationId)] as $workspaceId) {
+                    $this->workspaces->stateForUpdate($workspaceId);
+                }
+                $this->requireTransferAdmins($user, $sourceId, $destinationId, forUpdate: true);
+                return $work($sourceId, $destinationId);
+            }, 'project_move');
         } catch (Throwable $exception) {
-            if ($this->pdo->inTransaction()) {
-                if ($ownsTransaction) $this->pdo->rollBack();
-                else $this->pdo->exec('ROLLBACK TO SAVEPOINT project_move');
-            }
             if ($exception instanceof PDOException && in_array($exception->getCode(), ['23000', '40001'], true)) {
                 throw new ApiException(409, 'project_move_conflict', 'A destination record conflicts with this project or changed during the move. No project data was moved.');
             }

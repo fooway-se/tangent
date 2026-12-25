@@ -54,9 +54,9 @@ test('saving project details uses the existing PATCH endpoint and refreshes visi
 });
 
 test('project status labels reflect the selected lifecycle state', () => {
-  assert.match(app, /function projectStatusLabel\(status: Project\['status'\]\): string[\s\S]*PROJECT_STATUS_LABELS\[status\]/);
-  assert.match(app, /projectState\.textContent = projectStatusLabel\(project\.status\)/);
-  assert.match(projectListUi, /state\.textContent = projectStatusLabel\(project\.status\)/);
+  assert.match(types, /PROJECT_STATUS_LABELS: Record<Project\['status'\], string>/);
+  assert.match(app, /projectState\.textContent = PROJECT_STATUS_LABELS\[project\.status\]/);
+  assert.match(projectListUi, /state\.textContent = PROJECT_STATUS_LABELS\[project\.status\]/);
   assert.match(types, /archived: 3/);
   assert.match(projectListUi, /const projects = \[\.\.\.result\.projects\]\.sort/);
 });

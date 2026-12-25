@@ -1,5 +1,7 @@
+import { requireElements } from './dom-helpers.js';
 export function initCommandPaletteUi(options = {}) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'command palette');
     const commandPalette = required('#command-palette');
     const commandPaletteClose = required('#command-palette-close');
     const commandSearch = required('#command-search');
@@ -10,12 +12,6 @@ export function initCommandPaletteUi(options = {}) {
     let paletteCommands = [];
     let visibleCommands = [];
     let activeCommandIndex = 0;
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing command palette element: ${selector}`);
-        return element;
-    }
     function renderResults() {
         const query = commandSearch.value.trim().toLocaleLowerCase();
         visibleCommands = paletteCommands.filter((command) => `${command.label} ${command.detail}`.toLocaleLowerCase().includes(query));

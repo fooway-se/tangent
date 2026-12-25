@@ -10,6 +10,7 @@ use PDO;
 use Tangent\Core\ApiException;
 use Tangent\Core\AppConfig;
 use Tangent\Core\AuthenticatedUser;
+use Tangent\Core\Database;
 use Tangent\Core\Permissions;
 use Tangent\Core\Request;
 use Tangent\Core\WorkspaceRealtimeFeed;
@@ -346,11 +347,8 @@ final class GitHubService
             throw new ApiException(400, 'github_webhook_invalid', 'The GitHub webhook headers are invalid.');
         }
 
-        $ownsTransaction = !$this->pdo->inTransaction();
-        if ($ownsTransaction) $this->pdo->beginTransaction();
-        try {
+        return Database::transaction($this->pdo, function () use ($request, $deliveryId, $eventType): array {
             if (!$this->pullRequests->recordDelivery($deliveryId, $eventType)) {
-                if ($ownsTransaction) $this->pdo->commit();
                 return ['accepted' => true, 'duplicate' => true];
             }
             $changedWorkspaceIds = [];
@@ -360,12 +358,8 @@ final class GitHubService
             foreach (array_unique($changedWorkspaceIds) as $workspaceId) {
                 $this->realtimeFeed?->notifyWorkspace($workspaceId);
             }
-            if ($ownsTransaction) $this->pdo->commit();
-        } catch (\Throwable $exception) {
-            if ($ownsTransaction && $this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $exception;
-        }
-        return ['accepted' => true, 'duplicate' => false];
+            return ['accepted' => true, 'duplicate' => false];
+        });
     }
 
     /** @param WebhookPayload $payload

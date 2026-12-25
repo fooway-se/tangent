@@ -1,5 +1,7 @@
+import { requireElements } from './dom-helpers.js';
 export function initIssueDetailEditUi(options) {
     const doc = options.doc ?? document;
+    const required = requireElements(doc, 'issue detail editor');
     const form = required('#issue-detail-edit-form');
     const display = required('#issue-detail-display');
     const editButton = required('#issue-detail-edit-button');
@@ -18,12 +20,6 @@ export function initIssueDetailEditUi(options) {
     const blockedInput = required('#issue-detail-blocked-input');
     const blockingReasonInput = required('#issue-detail-blocking-reason-input');
     const listeners = new AbortController();
-    function required(selector) {
-        const element = doc.querySelector(selector);
-        if (element === null)
-            throw new Error(`Missing issue detail editor element: ${selector}`);
-        return element;
-    }
     function reset() {
         form.reset();
         ongoingInput.disabled = false;

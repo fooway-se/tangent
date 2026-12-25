@@ -9,7 +9,6 @@ use Tangent\Core\PositiveId;
 use Tangent\Core\Request;
 use Tangent\Core\Response;
 use Tangent\Core\Router;
-use Tangent\Modules\Issues\IssueListResponse;
 
 final class InboxRoutes
 {
@@ -24,8 +23,12 @@ final class InboxRoutes
             array $params,
             AuthenticatedUser $user,
         ): Response {
-            $etag = IssueListResponse::etagForRevision('task-inbox:' . $this->service->listRevision($user));
-            return IssueListResponse::conditional($request, $etag, fn (): array => $this->service->list($user));
+            $etag = Response::etag('task-inbox:' . $this->service->listRevision($user));
+            return Response::conditionalJson(
+                $etag,
+                $request->matchesIfNoneMatch($etag),
+                fn (): array => ['issues' => $this->service->list($user)],
+            );
         });
 
         $router->add('GET', '/api/v1/inbox/events', function (Request $request, array $params, AuthenticatedUser $user): Response {
@@ -33,7 +36,7 @@ final class InboxRoutes
                 $page = $this->events->page($user, $request->query['tab'] ?? null, $request->query['before_id'] ?? null);
                 return self::conditionalResponse($request, $page);
             }
-            return self::conditionalListResponse($request, 'events', $this->events->list($user));
+            return self::conditionalResponse($request, ['events' => $this->events->list($user)]);
         });
 
         $router->add('PATCH', '/api/v1/inbox/events/{id}', function (Request $request, array $params, AuthenticatedUser $user): Response {
@@ -47,32 +50,10 @@ final class InboxRoutes
         });
     }
 
-    /** @param list<non-empty-array<string, bool|int|string|null>> $items */
-    private static function conditionalListResponse(Request $request, string $key, array $items): Response
-    {
-        return self::conditionalResponse($request, [$key => $items]);
-    }
-
     /** @param array<string, mixed> $body */
     private static function conditionalResponse(Request $request, array $body): Response
     {
-        $etag = '"' . hash('sha256', json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) . '"';
-        $headers = ['ETag' => $etag, 'Cache-Control' => 'no-cache'];
-        $ifNoneMatch = $request->header('If-None-Match');
-        if ($ifNoneMatch !== null && self::matchesEtag($ifNoneMatch, $etag)) {
-            return Response::notModified($headers);
-        }
-
-        return Response::json(200, $body, $headers);
+        $etag = Response::etag(json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        return Response::conditionalJson($etag, $request->matchesIfNoneMatch($etag), fn (): array => $body);
     }
-
-    private static function matchesEtag(string $header, string $etag): bool
-    {
-        foreach (explode(',', $header) as $candidate) {
-            $candidate = trim($candidate);
-            if ($candidate === '*' || preg_replace('/^W\//', '', $candidate) === $etag) return true;
-        }
-        return false;
-    }
-
 }

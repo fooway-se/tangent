@@ -85,6 +85,7 @@ if (!is_string($appHtml)
     $fail('The application HTML and content-hashed asset manifest are missing or out of sync. Run npm run build.');
 }
 
+$assetAliases = [];
 $canonicalAssets = [];
 foreach (glob($root . '/public/assets/*.{js,mjs}', GLOB_BRACE) ?: [] as $assetPath) {
     $name = basename($assetPath);
@@ -161,6 +162,10 @@ foreach ($versionedAssets as $sourceName => $asset) {
     ) {
         $fail("The versioned frontend asset is stale: {$versionedPath}. Run npm run build.");
     }
+    // Theme initialization is a classic script that runs before the styles load.
+    if ($sourceName !== 'theme-init.js') {
+        $assetAliases[$sourcePath] = 'export * from "./' . $versionedName . "\";\n";
+    }
 }
 
 $canonicalStyles = [];
@@ -215,6 +220,7 @@ foreach ($versionedStyles as $sourceName => $style) {
     ) {
         $fail("The versioned frontend stylesheet is stale: {$versionedPath}. Run npm run build.");
     }
+    $assetAliases[$sourcePath] = '@import "./' . $versionedName . "\";\n";
 }
 
 $manifest = [];
@@ -333,9 +339,15 @@ if ($opened !== true) {
 }
 
 $prefix = 'tangent-release/';
-$addFile = static function (string $relative, string $archiveName) use ($root, $zip, $trackedSet): void {
+$addFile = static function (string $relative, string $archiveName) use ($root, $zip, $trackedSet, $assetAliases): void {
     $path = $root . '/' . $relative;
-    if (!isset($trackedSet[$relative]) || !is_file($path) || is_link($path) || !$zip->addFile($path, $archiveName)) {
+    if (!isset($trackedSet[$relative]) || !is_file($path) || is_link($path)) {
+        throw new RuntimeException('Unable to add a tracked release file: ' . $relative);
+    }
+    $added = isset($assetAliases[$relative])
+        ? $zip->addFromString($archiveName, $assetAliases[$relative])
+        : $zip->addFile($path, $archiveName);
+    if (!$added) {
         throw new RuntimeException('Unable to add a tracked release file: ' . $relative);
     }
     $zip->setCompressionName($archiveName, ZipArchive::CM_DEFLATE, 6);

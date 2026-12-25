@@ -126,6 +126,18 @@ final class Request
         return self::headerValue($this->headers, $name);
     }
 
+    public function matchesIfNoneMatch(string $etag): bool
+    {
+        $header = $this->header('If-None-Match');
+        if ($header === null) return false;
+
+        foreach (explode(',', $header) as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate === '*' || preg_replace('/^W\\//', '', $candidate) === $etag) return true;
+        }
+        return false;
+    }
+
     public function isSafeMethod(): bool
     {
         return in_array($this->method, ['GET', 'HEAD', 'OPTIONS'], true);

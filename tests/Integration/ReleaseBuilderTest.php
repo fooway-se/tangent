@@ -66,6 +66,9 @@ final class ReleaseBuilderTest extends TestCase
                 $entry = $zip->getNameIndex($index);
                 if (is_string($entry)) $entries[] = $entry;
             }
+            $appAlias = $zip->getFromName('tangent-release/public_html/assets/app.js');
+            $styleAlias = $zip->getFromName('tangent-release/public_html/assets/app.css');
+            $themeInit = $zip->getFromName('tangent-release/public_html/assets/theme-init.js');
             $zip->close();
 
             self::assertNotContains('tangent-release/public_html/local-backup.txt', $entries);
@@ -88,6 +91,9 @@ final class ReleaseBuilderTest extends TestCase
             self::assertIsString($assetManifest['assets']['app.js']['file'] ?? null);
             self::assertIsString($assetManifest['styles']['app.css']['file'] ?? null);
             self::assertIsString($assetManifest['styles']['tokens.css']['file'] ?? null);
+            self::assertSame('export * from "./' . $assetManifest['assets']['app.js']['file'] . "\";\n", $appAlias);
+            self::assertSame('@import "./' . $assetManifest['styles']['app.css']['file'] . "\";\n", $styleAlias);
+            self::assertSame(file_get_contents($root . '/public/assets/theme-init.js'), $themeInit);
             self::assertContains(
                 'tangent-release/public_html/assets/' . $assetManifest['assets']['app.js']['file'],
                 $entries,

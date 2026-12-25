@@ -1,3 +1,4 @@
+import { requireElements } from './dom-helpers.js';
 import { api, ApiFailure } from './api.js';
 
 interface ScratchpadNote {
@@ -17,6 +18,7 @@ export function initScratchpadUi(options: ScratchpadUiOptions): {
   dispose: () => void;
 } {
   const doc = options.doc ?? document;
+  const required = requireElements(doc, 'scratchpad');
   const dialog = required<HTMLDialogElement>('#scratchpad-dialog');
   const closeButton = required<HTMLButtonElement>('#scratchpad-close');
   const body = required<HTMLTextAreaElement>('#scratchpad-body');
@@ -26,12 +28,6 @@ export function initScratchpadUi(options: ScratchpadUiOptions): {
   let saving: Promise<boolean> | null = null;
   let editRevision = 0;
   let openRevision = 0;
-
-  function required<T extends Element>(selector: string): T {
-    const element = doc.querySelector<T>(selector);
-    if (element === null) throw new Error(`Missing scratchpad element: ${selector}`);
-    return element;
-  }
 
   function reportError(error: unknown, fallback: string): void {
     if (error instanceof ApiFailure && error.status === 401) {
