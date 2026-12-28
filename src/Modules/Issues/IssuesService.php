@@ -346,15 +346,17 @@ final class IssuesService
             throw new ApiException(422, 'validation_failed', 'The source message cannot create an empty issue title.');
         }
 
-        return $this->issues->create(
-            $user->workspaceId,
-            $context['project_id'],
-            $title,
-            '',
-            $user->id,
-            $context['channel_id'],
-            $context['root_message_id'],
-        );
+        return Database::transaction($this->pdo, function () use ($user, $context, $title): array {
+            return $this->issues->create(
+                $user->workspaceId,
+                $context['project_id'],
+                $title,
+                '',
+                $user->id,
+                $context['channel_id'],
+                $context['root_message_id'],
+            );
+        });
     }
 
     /**

@@ -117,6 +117,65 @@ final class ProjectConcurrencyTest extends ApiTestCase
         }
     }
 
+    public function testCreateIssueFromMessageRollsBackWhenRevisionBumpFails(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $created = $this->apiCookieRequest('POST', '/api/v1/projects', $admin['cookie'], [
+            'name' => 'Issue revision rollback',
+        ], $admin['csrf']);
+        self::assertSame(201, $created->status, json_encode($created->body));
+        $projectId = (int) $created->body['project']['id'];
+
+        $message = $this->apiCookieRequest(
+            'POST',
+            "/api/v1/projects/{$projectId}/messages",
+            $admin['cookie'],
+            ['body' => 'Issue created from a message'],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $message->status, json_encode($message->body));
+        $messageId = (int) $message->body['message']['id'];
+        $workspaceId = $this->workspaceId;
+        $revision = $this->pdo->prepare(
+            'INSERT INTO project_issue_revisions (workspace_id, project_id, active_revision, task_revision)
+             VALUES (:workspace_id, :project_id, 0, 1)
+             ON DUPLICATE KEY UPDATE task_revision = task_revision'
+        );
+        $revision->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+        $this->pdo->commit();
+
+        $locker = $this->testDatabaseConnection();
+        try {
+            $locker->beginTransaction();
+            $lockRevision = $locker->prepare(
+                'SELECT task_revision FROM project_issue_revisions
+                 WHERE workspace_id = :workspace_id AND project_id = :project_id FOR UPDATE'
+            );
+            $lockRevision->execute(['workspace_id' => $workspaceId, 'project_id' => $projectId]);
+            self::assertSame(1, (int) $lockRevision->fetchColumn());
+            $this->pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+            $response = $this->apiCookieRequest(
+                'POST',
+                "/api/v1/messages/{$messageId}/issue",
+                $admin['cookie'],
+                [],
+                $admin['csrf'],
+            );
+
+            self::assertSame(500, $response->status);
+            $issueCount = $this->pdo->prepare(
+                'SELECT COUNT(*) FROM issues WHERE workspace_id = :workspace_id AND source_message_id = :message_id'
+            );
+            $issueCount->execute(['workspace_id' => $workspaceId, 'message_id' => $messageId]);
+            self::assertSame(0, (int) $issueCount->fetchColumn());
+        } finally {
+            if ($locker->inTransaction()) $locker->rollBack();
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            $this->cleanCommittedWorkspace($workspaceId);
+        }
+    }
+
     private function testDatabaseConnection(): PDO
     {
         return Database::connect(
