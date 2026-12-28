@@ -669,16 +669,27 @@ final class IssuesTest extends ApiTestCase
         self::assertSame('2026-11-30', $created->body['issue']['due_date']);
         $issueId = (int) $created->body['issue']['id'];
 
-        $updated = $this->apiCookieRequest(
+        $priorityUpdated = $this->apiCookieRequest(
             'PATCH',
             "/api/v1/issues/{$issueId}",
             $admin['cookie'],
-            ['priority' => 'low', 'due_date' => null],
+            ['priority' => 'low'],
             $admin['csrf'],
         );
-        self::assertSame(200, $updated->status, json_encode($updated->body));
-        self::assertSame('low', $updated->body['issue']['priority']);
-        self::assertNull($updated->body['issue']['due_date']);
+        self::assertSame(200, $priorityUpdated->status, json_encode($priorityUpdated->body));
+        self::assertSame('low', $priorityUpdated->body['issue']['priority']);
+        self::assertSame('2026-11-30', $priorityUpdated->body['issue']['due_date']);
+
+        $cleared = $this->apiCookieRequest(
+            'PATCH',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            ['due_date' => null],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $cleared->status, json_encode($cleared->body));
+        self::assertSame('low', $cleared->body['issue']['priority']);
+        self::assertNull($cleared->body['issue']['due_date']);
 
         $urgent = $this->apiCookieRequest(
             'PATCH',
@@ -707,6 +718,66 @@ final class IssuesTest extends ApiTestCase
             $admin['csrf'],
         );
         self::assertSame(422, $invalidDueDate->status);
+    }
+
+    public function testOmittedIssueFieldsArePreservedWhileExplicitNullClearsNullableFields(): void
+    {
+        $admin = $this->login($this->adminEmail);
+        $projectId = $this->createProject($admin, 'Omitted and null issue fields');
+        $created = $this->apiCookieRequest(
+            'POST',
+            "/api/v1/projects/{$projectId}/issues",
+            $admin['cookie'],
+            [
+                'title' => 'Keep existing issue details',
+                'description' => 'Existing description',
+                'context' => 'Existing context',
+                'due_date' => '2026-12-15',
+            ],
+            $admin['csrf'],
+        );
+        self::assertSame(201, $created->status, json_encode($created->body));
+        $issueId = (int) $created->body['issue']['id'];
+
+        $omitted = $this->apiCookieRequest(
+            'PATCH',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            ['priority' => 'high'],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $omitted->status, json_encode($omitted->body));
+        self::assertSame('Existing description', $omitted->body['issue']['description']);
+        self::assertSame('Existing context', $omitted->body['issue']['context']);
+        self::assertSame('2026-12-15', $omitted->body['issue']['due_date']);
+
+        $explicitNull = $this->apiCookieRequest(
+            'PATCH',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            ['due_date' => null],
+            $admin['csrf'],
+        );
+        self::assertSame(200, $explicitNull->status, json_encode($explicitNull->body));
+        self::assertSame('Existing description', $explicitNull->body['issue']['description']);
+        self::assertSame('Existing context', $explicitNull->body['issue']['context']);
+        self::assertNull($explicitNull->body['issue']['due_date']);
+
+        $invalidNullText = $this->apiCookieRequest(
+            'PATCH',
+            "/api/v1/issues/{$issueId}",
+            $admin['cookie'],
+            ['description' => null],
+            $admin['csrf'],
+        );
+        self::assertSame(422, $invalidNullText->status);
+        $listed = $this->apiCookieRequest(
+            'GET',
+            "/api/v1/projects/{$projectId}/issues",
+            $admin['cookie'],
+        );
+        self::assertSame(200, $listed->status);
+        self::assertSame('Existing description', $listed->body['issues'][0]['description']);
     }
 
     public function testIssueBriefFieldsCanBeCreatedListedUpdatedAndCleared(): void

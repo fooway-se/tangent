@@ -238,14 +238,10 @@ final class IssuesService
         if (array_intersect($shareFields, array_keys($input)) !== []) {
             $this->requireProjectAccess($user, $projectId, 'issues.share');
         }
-        $title = is_string($input['title'] ?? null) ? trim($input['title']) : '';
-        $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
-        if (mb_strlen($title, 'UTF-8') < 1 || mb_strlen($title, 'UTF-8') > 200) {
-            throw new ApiException(422, 'validation_failed', 'Issue title must be between 1 and 200 characters.');
-        }
-        if (mb_strlen($description, 'UTF-8') > 10_000) {
-            throw new ApiException(422, 'validation_failed', 'Issue description cannot exceed 10000 characters.');
-        }
+        $titleInput = $input['title'] ?? null;
+        $title = self::issueTitle(is_string($titleInput) ? $titleInput : '');
+        $descriptionInput = $input['description'] ?? null;
+        $description = self::issueDescription(is_string($descriptionInput) ? $descriptionInput : '');
         $type = self::issueType($input['type'] ?? 'task');
         $priority = self::issuePriority($input['priority'] ?? 'medium');
         $dueDate = self::issueDueDate($input['due_date'] ?? null);
@@ -254,24 +250,16 @@ final class IssuesService
         $acceptanceCriteria = self::issueBriefText($input, 'acceptance_criteria');
         $assigneeId = self::assigneeId($input['assignee_id'] ?? null);
         $this->requireProjectMemberAssignee($user->workspaceId, $projectId, $assigneeId);
-        $milestoneId = $input['milestone_id'] ?? null;
-        if ($milestoneId !== null && (!is_int($milestoneId) || $milestoneId < 1)) {
-            throw new ApiException(422, 'validation_failed', 'milestone_id must be a positive integer or null.');
-        }
+        $milestoneId = self::milestoneId($input['milestone_id'] ?? null);
         if ($milestoneId !== null && $this->milestones->find($user->workspaceId, $projectId, $milestoneId) === null) {
             throw new ApiException(422, 'validation_failed', 'Milestones must belong to the issue project.');
         }
-        $isOngoing = $input['is_ongoing'] ?? false;
-        if (!is_bool($isOngoing)) throw new ApiException(422, 'validation_failed', 'is_ongoing must be a boolean.');
+        $isOngoing = self::issueBoolean($input['is_ongoing'] ?? false, 'is_ongoing');
         if ($isOngoing && $milestoneId !== null) {
             throw new ApiException(422, 'validation_failed', 'Ongoing issues cannot belong to a milestone.');
         }
-        $isShared = $input['is_shared'] ?? false;
-        if (!is_bool($isShared)) throw new ApiException(422, 'validation_failed', 'is_shared must be a boolean.');
-        $approvalRequested = $input['approval_requested'] ?? false;
-        if (!is_bool($approvalRequested)) {
-            throw new ApiException(422, 'validation_failed', 'approval_requested must be a boolean.');
-        }
+        $isShared = self::issueBoolean($input['is_shared'] ?? false, 'is_shared');
+        $approvalRequested = self::issueBoolean($input['approval_requested'] ?? false, 'approval_requested');
         if ($approvalRequested && !$isShared) {
             throw new ApiException(422, 'validation_failed', 'Guest approval can only be requested for a shared issue.');
         }
@@ -290,46 +278,37 @@ final class IssuesService
             $sourceMessageId = $sourceContext['root_message_id'];
         }
 
-        return Database::transaction($this->pdo, function () use (
-            $user,
-            $projectId,
-            $title,
-            $description,
-            $type,
-            $priority,
-            $dueDate,
-            $context,
-            $expectedOutcome,
-            $acceptanceCriteria,
-            $assigneeId,
-            $milestoneId,
-            $isOngoing,
-            $isShared,
-            $approvalRequested,
-            $sourceChannelId,
-            $sourceMessageId,
-        ): array {
-            $issue = $this->issues->create(
-                $user->workspaceId,
-                $projectId,
-                $title,
-                $description,
-                $user->id,
-                $sourceChannelId,
-                $sourceMessageId,
-                $type,
-                $assigneeId,
-                $milestoneId,
-                $isShared,
-                $isOngoing,
-                $approvalRequested,
-                $priority,
-                $dueDate,
-                $context,
-                $expectedOutcome,
-                $acceptanceCriteria,
+        $newIssue = new NewIssue(
+            workspaceId: $user->workspaceId,
+            projectId: $projectId,
+            title: $title,
+            description: $description,
+            creatorId: $user->id,
+            sourceChannelId: $sourceChannelId,
+            sourceMessageId: $sourceMessageId,
+            type: $type,
+            assigneeId: $assigneeId,
+            milestoneId: $milestoneId,
+            isShared: $isShared,
+            isOngoing: $isOngoing,
+            approvalRequested: $approvalRequested,
+            priority: $priority,
+            dueDate: $dueDate,
+            context: $context,
+            expectedOutcome: $expectedOutcome,
+            acceptanceCriteria: $acceptanceCriteria,
+        );
+
+        return Database::transaction($this->pdo, function () use ($newIssue): array {
+            $issue = $this->issues->create($newIssue);
+            $this->inboxEvents->recordAssigned(
+                $newIssue->workspaceId,
+                $newIssue->projectId,
+                $newIssue->creatorId,
+                $newIssue->assigneeId,
+                (int) $issue['id'],
+                $newIssue->title,
             );
-            $this->inboxEvents->recordAssigned($user->workspaceId, $projectId, $user->id, $assigneeId, (int) $issue['id'], $title);
             return $issue;
         });
     }
@@ -347,15 +326,15 @@ final class IssuesService
         }
 
         return Database::transaction($this->pdo, function () use ($user, $context, $title): array {
-            return $this->issues->create(
-                $user->workspaceId,
-                $context['project_id'],
-                $title,
-                '',
-                $user->id,
-                $context['channel_id'],
-                $context['root_message_id'],
-            );
+            return $this->issues->create(new NewIssue(
+                workspaceId: $user->workspaceId,
+                projectId: $context['project_id'],
+                title: $title,
+                description: '',
+                creatorId: $user->id,
+                sourceChannelId: $context['channel_id'],
+                sourceMessageId: $context['root_message_id'],
+            ));
         });
     }
 
@@ -406,24 +385,12 @@ final class IssuesService
                 'approved_at' => $issue['approved_at'],
             ];
             /** @var IssueUpdate $updated */
-            if (array_key_exists('title', $input)) {
-                if (!is_string($input['title'])) {
-                    throw new ApiException(422, 'validation_failed', 'Issue title must be text.');
-                }
-                $updated['title'] = trim($input['title']);
-            }
-            if (mb_strlen($updated['title'], 'UTF-8') < 1 || mb_strlen($updated['title'], 'UTF-8') > 200) {
-                throw new ApiException(422, 'validation_failed', 'Issue title must be between 1 and 200 characters.');
-            }
-            if (array_key_exists('description', $input)) {
-                if (!is_string($input['description'])) {
-                    throw new ApiException(422, 'validation_failed', 'Issue description must be text.');
-                }
-                $updated['description'] = trim($input['description']);
-            }
-            if (mb_strlen($updated['description'], 'UTF-8') > 10_000) {
-                throw new ApiException(422, 'validation_failed', 'Issue description cannot exceed 10000 characters.');
-            }
+            $updated['title'] = self::issueTitle(
+                array_key_exists('title', $input) ? $input['title'] : $updated['title'],
+            );
+            $updated['description'] = self::issueDescription(
+                array_key_exists('description', $input) ? $input['description'] : $updated['description'],
+            );
             foreach (['context', 'expected_outcome', 'acceptance_criteria'] as $field) {
                 $updated[$field] = self::issueBriefText($input, $field, $updated[$field]);
             }
@@ -447,12 +414,10 @@ final class IssuesService
                 $updated['status'] = $input['status'];
             }
             if (array_key_exists('is_shared', $input)) {
-                if (!is_bool($input['is_shared'])) throw new ApiException(422, 'validation_failed', 'is_shared must be a boolean.');
-                $updated['is_shared'] = $input['is_shared'];
+                $updated['is_shared'] = self::issueBoolean($input['is_shared'], 'is_shared');
             }
             if (array_key_exists('is_ongoing', $input)) {
-                if (!is_bool($input['is_ongoing'])) throw new ApiException(422, 'validation_failed', 'is_ongoing must be a boolean.');
-                $updated['is_ongoing'] = $input['is_ongoing'];
+                $updated['is_ongoing'] = self::issueBoolean($input['is_ongoing'], 'is_ongoing');
             }
             if (array_key_exists('is_blocked', $input)) {
                 if (!is_bool($input['is_blocked'])) throw new ApiException(422, 'validation_failed', 'is_blocked must be a boolean.');
@@ -479,10 +444,7 @@ final class IssuesService
                 $updated['blocking_reason'] = $reason === '' ? null : $reason;
             }
             if (array_key_exists('milestone_id', $input)) {
-                if ($input['milestone_id'] !== null && (!is_int($input['milestone_id']) || $input['milestone_id'] < 1)) {
-                    throw new ApiException(422, 'validation_failed', 'milestone_id must be a positive integer or null.');
-                }
-                $updated['milestone_id'] = $input['milestone_id'];
+                $updated['milestone_id'] = self::milestoneId($input['milestone_id']);
                 if ($updated['milestone_id'] !== null
                     && $this->milestones->find($user->workspaceId, $issue['project_id'], $updated['milestone_id']) === null) {
                     throw new ApiException(422, 'validation_failed', 'Milestones must belong to the issue project.');
@@ -496,8 +458,7 @@ final class IssuesService
                 }
             }
             if (array_key_exists('approval_requested', $input)) {
-                if (!is_bool($input['approval_requested'])) throw new ApiException(422, 'validation_failed', 'approval_requested must be a boolean.');
-                if ($input['approval_requested']) {
+                if (self::issueBoolean($input['approval_requested'], 'approval_requested')) {
                     if ($issue['approval_requested_at'] === null) $updated['approval_requested_at'] = gmdate('Y-m-d H:i:s');
                 } else {
                     $updated['approval_requested_at'] = null;
@@ -792,6 +753,46 @@ final class IssuesService
     {
         if (!is_string($value) || !in_array($value, self::ISSUE_TYPES, true)) {
             throw new ApiException(422, 'validation_failed', 'Issue type must be task, bug, feature, research, or maintenance.');
+        }
+        return $value;
+    }
+
+    private static function issueTitle(mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw new ApiException(422, 'validation_failed', 'Issue title must be text.');
+        }
+        $title = trim($value);
+        if (mb_strlen($title, 'UTF-8') < 1 || mb_strlen($title, 'UTF-8') > 200) {
+            throw new ApiException(422, 'validation_failed', 'Issue title must be between 1 and 200 characters.');
+        }
+        return $title;
+    }
+
+    private static function issueDescription(mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw new ApiException(422, 'validation_failed', 'Issue description must be text.');
+        }
+        $description = trim($value);
+        if (mb_strlen($description, 'UTF-8') > 10_000) {
+            throw new ApiException(422, 'validation_failed', 'Issue description cannot exceed 10000 characters.');
+        }
+        return $description;
+    }
+
+    private static function issueBoolean(mixed $value, string $field): bool
+    {
+        if (!is_bool($value)) {
+            throw new ApiException(422, 'validation_failed', "{$field} must be a boolean.");
+        }
+        return $value;
+    }
+
+    private static function milestoneId(mixed $value): ?int
+    {
+        if ($value !== null && (!is_int($value) || $value < 1)) {
+            throw new ApiException(422, 'validation_failed', 'milestone_id must be a positive integer or null.');
         }
         return $value;
     }

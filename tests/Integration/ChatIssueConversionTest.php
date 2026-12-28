@@ -44,7 +44,20 @@ final class ChatIssueConversionTest extends ApiTestCase
         self::assertSame(201, $created->status, json_encode($created->body));
         self::assertSame($projectId, $created->body['issue']['project_id']);
         self::assertSame('Handle the empty response from the API.', $created->body['issue']['title']);
+        self::assertSame('', $created->body['issue']['description']);
         self::assertSame('backlog', $created->body['issue']['status']);
+        self::assertSame('task', $created->body['issue']['type']);
+        self::assertSame('medium', $created->body['issue']['priority']);
+        self::assertNull($created->body['issue']['due_date']);
+        self::assertSame('', $created->body['issue']['context']);
+        self::assertSame('', $created->body['issue']['expected_outcome']);
+        self::assertSame('', $created->body['issue']['acceptance_criteria']);
+        self::assertNull($created->body['issue']['assignee_id']);
+        self::assertFalse($created->body['issue']['is_shared']);
+        self::assertFalse($created->body['issue']['is_ongoing']);
+        self::assertFalse($created->body['issue']['is_blocked']);
+        self::assertNull($created->body['issue']['milestone_id']);
+        self::assertNull($created->body['issue']['approval_requested_at']);
         self::assertSame($reply->body['message']['channel_id'], $created->body['issue']['source_channel_id']);
         self::assertSame($parent->body['message']['id'], $created->body['issue']['source_message_id']);
     }

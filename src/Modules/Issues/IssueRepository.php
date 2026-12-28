@@ -266,26 +266,8 @@ final class IssueRepository
     }
 
     /** @return Issue */
-    public function create(
-        int $workspaceId,
-        int $projectId,
-        string $title,
-        string $description,
-        int $creatorId,
-        ?int $sourceChannelId = null,
-        ?int $sourceMessageId = null,
-        string $type = 'task',
-        ?int $assigneeId = null,
-        ?int $milestoneId = null,
-        bool $isShared = false,
-        bool $isOngoing = false,
-        bool $approvalRequested = false,
-        string $priority = 'medium',
-        ?string $dueDate = null,
-        string $context = '',
-        string $expectedOutcome = '',
-        string $acceptanceCriteria = '',
-    ): array {
+    public function create(NewIssue $issue): array
+    {
         $statement = $this->pdo->prepare(
             "INSERT INTO issues (
                 workspace_id, project_id, title, description, context, expected_outcome, acceptance_criteria,
@@ -297,38 +279,38 @@ final class IssueRepository
                 :source_channel_id, :source_message_id, :is_shared, :is_ongoing, :milestone_id, :approval_requested_at
              )"
         );
-        $approvalRequestedAt = $approvalRequested ? gmdate('Y-m-d H:i:s') : null;
+        $approvalRequestedAt = $issue->approvalRequested ? gmdate('Y-m-d H:i:s') : null;
         $statement->execute([
-            'workspace_id' => $workspaceId,
-            'project_id' => $projectId,
-            'title' => $title,
-            'description' => $description,
-            'context' => $context,
-            'expected_outcome' => $expectedOutcome,
-            'acceptance_criteria' => $acceptanceCriteria,
-            'type' => $type,
-            'priority' => $priority,
-            'due_date' => $dueDate,
-            'created_by' => $creatorId,
-            'assignee_id' => $assigneeId,
-            'source_channel_id' => $sourceChannelId,
-            'source_message_id' => $sourceMessageId,
-            'is_shared' => $isShared ? 1 : 0,
-            'is_ongoing' => $isOngoing ? 1 : 0,
-            'milestone_id' => $milestoneId,
+            'workspace_id' => $issue->workspaceId,
+            'project_id' => $issue->projectId,
+            'title' => $issue->title,
+            'description' => $issue->description,
+            'context' => $issue->context,
+            'expected_outcome' => $issue->expectedOutcome,
+            'acceptance_criteria' => $issue->acceptanceCriteria,
+            'type' => $issue->type,
+            'priority' => $issue->priority,
+            'due_date' => $issue->dueDate,
+            'created_by' => $issue->creatorId,
+            'assignee_id' => $issue->assigneeId,
+            'source_channel_id' => $issue->sourceChannelId,
+            'source_message_id' => $issue->sourceMessageId,
+            'is_shared' => $issue->isShared ? 1 : 0,
+            'is_ongoing' => $issue->isOngoing ? 1 : 0,
+            'milestone_id' => $issue->milestoneId,
             'approval_requested_at' => $approvalRequestedAt,
         ]);
 
         $issueId = (int) $this->pdo->lastInsertId();
-        $sortOrder = $this->maxSortOrder($workspaceId, $projectId, $milestoneId) + 1;
+        $sortOrder = $this->maxSortOrder($issue->workspaceId, $issue->projectId, $issue->milestoneId) + 1;
         $rank = $this->pdo->prepare(
             'UPDATE issues SET sort_order = :sort_order WHERE workspace_id = :workspace_id AND id = :id'
         );
-        $rank->execute(['workspace_id' => $workspaceId, 'id' => $issueId, 'sort_order' => $sortOrder]);
-        $this->bumpProjectRevisions($workspaceId, $projectId, active: true);
+        $rank->execute(['workspace_id' => $issue->workspaceId, 'id' => $issueId, 'sort_order' => $sortOrder]);
+        $this->bumpProjectRevisions($issue->workspaceId, $issue->projectId, active: true);
         // Keep the existing fallback in case the inserted row cannot be selected again.
         // @phpstan-ignore return.type
-        return $this->find($workspaceId, $issueId) ?? [];
+        return $this->find($issue->workspaceId, $issueId) ?? [];
     }
 
     /** @return Issue|null */
