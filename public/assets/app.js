@@ -294,10 +294,6 @@ const projectMoveUi = initProjectMoveUi({
 });
 let projectMilestones = [];
 let projectIssues = [];
-let issueLoadedProjectId = null;
-let issueLoadingProjectId = null;
-let issueLoadFailedProjectId = null;
-let issueLoadRequestVersion = 0;
 let bulkMoveSelectionMode = false;
 let bulkMovePending = false;
 let selectedBulkMoveIssueIds = new Set();
@@ -402,7 +398,7 @@ const issueBulkActions = initIssueBulkActions({
     focusAssignToggle: () => issueBulkAssignToggle.focus(),
     issueAssigneeLabel,
     report,
-    loadProjectIssues,
+    loadProjectIssues: (projectId) => issuePollingController.load(projectId),
     onUnauthorized: () => showSignedOut(),
     api,
 });
@@ -489,8 +485,8 @@ const issueBoardView = initIssueBoardView({
     grouping: () => issueGrouping.value,
     filter: () => issueFilter.value,
     isMobile: () => window.matchMedia('(max-width: 760px)').matches,
-    isLoading: () => issueLoadingProjectId === activeProject?.id && !issuesView.hidden,
-    hasLoadError: () => issueLoadFailedProjectId === activeProject?.id,
+    isLoading: () => activeProject !== null && issuePollingController.isLoading(activeProject.id) && !issuesView.hidden,
+    hasLoadError: () => activeProject !== null && issuePollingController.hasLoadError(activeProject.id),
     issueAssigneeLabel,
     issueProgress,
     issueProgressHeading,
@@ -518,7 +514,7 @@ const issueDeleteUi = initIssueDeleteUi({
         issueDetailDisplay.hidden = false;
         issueDiscussionUi.clear();
         switchProjectTab('issues', undefined, false);
-        await loadProjectIssues(projectId);
+        await issuePollingController.load(projectId);
         issueFilter.focus();
         return true;
     },
@@ -575,12 +571,12 @@ const issuePollingController = initIssuePollingController({
     loadStatusHistory: (issueId) => issueRelatedUi.loadStatusHistory(issueId),
     loadPullRequests: (issueId) => issueRelatedUi.loadPullRequests(issueId),
     renderBoard: renderProjectIssueBoard,
-    onError: (error) => {
+    onError: (error, fallbackMessage) => {
         if (error instanceof ApiFailure && error.status === 401) {
             showSignedOut();
             return true;
         }
-        report(error instanceof Error ? error.message : 'Could not refresh project issues.', true);
+        report(error instanceof Error ? error.message : fallbackMessage, true);
         return false;
     },
     setTimeout: (callback, delay) => window.setTimeout(callback, delay),
@@ -629,7 +625,7 @@ const quickIssueUi = initQuickIssueUi({
     createIssue: async (projectId, issueInput) => {
         await api(`/projects/${projectId}/issues`, { method: 'POST', body: JSON.stringify(issueInput) });
     },
-    loadIssues: loadProjectIssues,
+    loadIssues: (projectId) => issuePollingController.load(projectId),
     report,
     onOpen: () => {
         issueDiscussionUi.clear();
@@ -2362,7 +2358,7 @@ async function openInboxEvent(event) {
     if (activeProject?.id !== event.project_id || projectView.hidden)
         return;
     if (event.issue_id !== null) {
-        await loadProjectIssues(event.project_id);
+        await issuePollingController.load(event.project_id);
         const issue = projectIssues.find((candidate) => candidate.id === event.issue_id);
         if (issue === undefined)
             report('This issue is no longer available.', true);
@@ -2392,7 +2388,7 @@ async function openInboxIssue(issue) {
     await loadProjectDetail(issue.project_id);
     if (activeProject?.id !== issue.project_id || projectView.hidden)
         return;
-    await loadProjectIssues(issue.project_id);
+    await issuePollingController.load(issue.project_id);
     const currentIssue = projectIssues.find((candidate) => candidate.id === issue.id);
     if (currentIssue === undefined) {
         report('This issue is no longer open and assigned to you.', true);
@@ -2441,9 +2437,6 @@ async function loadProjectDetail(projectId, tab = 'issues', recordHistory = true
         projectState.classList.toggle('is-read-only', result.project.status === 'completed' || result.project.status === 'archived');
         updateProjectReadOnlyNotice(result.project.status);
         projectIssues = [];
-        issueLoadedProjectId = null;
-        issueLoadingProjectId = null;
-        issueLoadFailedProjectId = null;
         issueFilter.value = '';
         issueScope.value = 'active';
         issueOrder.value = 'updated';
@@ -2491,7 +2484,7 @@ async function openEmailNotificationLink(url) {
         return;
     await loadProjectDetail(target.projectId);
     if (target.issueId !== null) {
-        await loadProjectIssues(target.projectId);
+        await issuePollingController.load(target.projectId);
         const issue = projectIssues.find((candidate) => candidate.id === target.issueId);
         if (issue === undefined) {
             report('This issue is no longer available.', true);
@@ -2542,7 +2535,7 @@ function switchProjectTab(tab, returnFocusIssueId, loadIssues = true) {
             issueDiscussionUi.schedulePoll(selectedIssue.id);
         if (!showingIssueDetail && loadIssues) {
             const projectId = activeProject.id;
-            const loadingIssues = loadProjectIssues(projectId);
+            const loadingIssues = issuePollingController.load(projectId);
             if (returnFocusIssueId !== undefined) {
                 issuesTabButton.focus();
                 void loadingIssues.then(() => {
@@ -2567,40 +2560,6 @@ function switchProjectTab(tab, returnFocusIssueId, loadIssues = true) {
     if (tab === 'members') {
         void projectMembersUi.load(activeProject.id);
         return;
-    }
-}
-async function loadProjectIssues(projectId) {
-    issuePollingController.pause();
-    const requestVersion = ++issueLoadRequestVersion;
-    issueLoadingProjectId = issueLoadedProjectId === projectId ? null : projectId;
-    issueLoadFailedProjectId = null;
-    if (issueLoadingProjectId !== null && activeProject?.id === projectId && !issuesView.hidden)
-        renderProjectIssueBoard();
-    try {
-        const result = await fetchConditionalIssueList(projectId, null);
-        if (requestVersion !== issueLoadRequestVersion || activeProject?.id !== projectId || issuesView.hidden)
-            return;
-        issueLoadingProjectId = null;
-        issueLoadFailedProjectId = null;
-        projectIssues = result.issues ?? [];
-        issueLoadedProjectId = projectId;
-        issuePollingController.seedActiveEtag(result.etag);
-        issuePollingController.clearDeferredChanges();
-        issuePollingController.resetDelay();
-        renderProjectIssueBoard();
-        issuePollingController.schedule();
-    }
-    catch (error) {
-        if (requestVersion === issueLoadRequestVersion && activeProject?.id === projectId && !issuesView.hidden) {
-            issueLoadingProjectId = null;
-            issueLoadFailedProjectId = projectId;
-            renderProjectIssueBoard();
-        }
-        if (error instanceof ApiFailure && error.status === 401) {
-            showSignedOut();
-            return;
-        }
-        report(error instanceof Error ? error.message : 'Could not load project issues.', true);
     }
 }
 function synchronizeIssueGroupingForOrder() {

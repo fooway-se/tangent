@@ -19,7 +19,7 @@ export interface IssuePollingControllerOptions {
   loadStatusHistory: (issueId: number) => void | Promise<void>;
   loadPullRequests?: (issueId: number) => void | Promise<void>;
   renderBoard: () => void;
-  onError: (error: unknown) => boolean;
+  onError: (error: unknown, fallbackMessage: string) => boolean;
   setTimeout: (callback: () => void, delay: number) => number;
   clearTimeout: (timer: number) => void;
   realtime?: RealtimeUpdates;
@@ -31,11 +31,13 @@ export function initIssuePollingController(options: IssuePollingControllerOption
   resumeDeferred: () => void;
   isActive: (projectId: number) => boolean;
   schedule: (delay?: number) => void;
+  load: (projectId: number) => Promise<void>;
+  isLoading: (projectId: number) => boolean;
+  hasLoadError: (projectId: number) => boolean;
   poll: (projectId: number) => Promise<void>;
   getDelay: () => number;
   resetDelay: () => void;
   seedActiveEtag: (etag: string | null) => void;
-  clearDeferredChanges: () => void;
   hasDeferredChanges: () => boolean;
   dispose: () => void;
 } {
@@ -44,21 +46,31 @@ export function initIssuePollingController(options: IssuePollingControllerOption
   let activeEtag: string | null = null;
   let hasDeferredChanges = false;
   let inFlightProjectId: number | null = null;
-  let requestVersion = 0;
+  let requestGeneration = 0;
+  let pollRequestVersion = 0;
+  let inFlightLoadProjectId: number | null = null;
+  let loadedProjectId: number | null = null;
+  let loadingProjectId: number | null = null;
+  let loadFailedProjectId: number | null = null;
 
   function pause(): void {
     if (timer !== null) options.clearTimeout(timer);
     timer = null;
-    requestVersion += 1;
+    pollRequestVersion += 1;
     inFlightProjectId = null;
   }
 
   function stop(resetState = true): void {
     pause();
+    requestGeneration += 1;
+    inFlightLoadProjectId = null;
     if (!resetState) return;
     delay = 1000;
     activeEtag = null;
     hasDeferredChanges = false;
+    loadedProjectId = null;
+    loadingProjectId = null;
+    loadFailedProjectId = null;
   }
 
   function schedule(nextDelay = delay): void {
@@ -87,9 +99,50 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     }
   }
 
+  async function load(projectId: number): Promise<void> {
+    pause();
+    const currentRequestGeneration = ++requestGeneration;
+    inFlightLoadProjectId = projectId;
+    loadingProjectId = loadedProjectId === projectId ? null : projectId;
+    loadFailedProjectId = null;
+    if (loadingProjectId !== null && options.isPollingActive(projectId)) options.renderBoard();
+
+    try {
+      const result = await options.fetchConditionalIssueList(projectId, null);
+      if (currentRequestGeneration !== requestGeneration) return;
+      if (!options.isPollingActive(projectId)) {
+        loadingProjectId = null;
+        return;
+      }
+      loadingProjectId = null;
+      loadFailedProjectId = null;
+      options.setIssues(result.issues ?? []);
+      loadedProjectId = projectId;
+      activeEtag = result.etag;
+      hasDeferredChanges = false;
+      delay = 1000;
+      options.renderBoard();
+      schedule();
+    } catch (error) {
+      if (currentRequestGeneration !== requestGeneration) return;
+      if (!options.isPollingActive(projectId)) {
+        loadingProjectId = null;
+        return;
+      }
+      loadingProjectId = null;
+      loadFailedProjectId = projectId;
+      options.renderBoard();
+      options.onError(error, 'Could not load project issues.');
+    } finally {
+      if (currentRequestGeneration === requestGeneration && inFlightLoadProjectId === projectId) {
+        inFlightLoadProjectId = null;
+      }
+    }
+  }
+
   async function poll(projectId: number): Promise<void> {
     if (!options.isPollingActive(projectId)) return;
-    if (inFlightProjectId === projectId) return;
+    if (inFlightLoadProjectId === projectId || inFlightProjectId === projectId) return;
     if (options.isDocumentHidden()) {
       delay = nextIssuePollDelay(delay, false, true);
       schedule(delay);
@@ -99,12 +152,14 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     const deferUpdatesAtStart = options.issueUpdatesAreDeferred();
     const forceDeferredRefresh = hasDeferredChanges && !deferUpdatesAtStart;
     const currentActiveEtag = forceDeferredRefresh ? null : activeEtag;
-    const currentRequestVersion = ++requestVersion;
+    const currentRequestGeneration = requestGeneration;
+    const currentPollRequestVersion = ++pollRequestVersion;
     inFlightProjectId = projectId;
     let changed = false;
     try {
       const activeResult = await options.fetchConditionalIssueList(projectId, currentActiveEtag);
-      if (currentRequestVersion !== requestVersion || !options.isPollingActive(projectId)) return;
+      if (currentRequestGeneration !== requestGeneration || currentPollRequestVersion !== pollRequestVersion
+        || !options.isPollingActive(projectId)) return;
       const deferUpdates = deferUpdatesAtStart || options.issueUpdatesAreDeferred();
 
       const activeDiff = activeResult.issues === null
@@ -145,10 +200,11 @@ export function initIssuePollingController(options: IssuePollingControllerOption
       }
       delay = nextIssuePollDelay(delay, changed && !deferUpdates, false);
     } catch (error) {
-      if (options.onError(error)) return;
+      if (currentRequestGeneration !== requestGeneration || currentPollRequestVersion !== pollRequestVersion) return;
+      if (options.onError(error, 'Could not refresh project issues.')) return;
       delay = nextIssuePollDelay(delay, false, false);
     } finally {
-      if (currentRequestVersion === requestVersion) {
+      if (currentRequestGeneration === requestGeneration && currentPollRequestVersion === pollRequestVersion) {
         if (inFlightProjectId === projectId) inFlightProjectId = null;
         const readyToApplyDeferredChanges = hasDeferredChanges && !options.issueUpdatesAreDeferred();
         if (readyToApplyDeferredChanges) delay = 1000;
@@ -177,11 +233,13 @@ export function initIssuePollingController(options: IssuePollingControllerOption
     resumeDeferred,
     isActive: (projectId) => options.isPollingActive(projectId),
     schedule,
+    load,
+    isLoading: (projectId) => loadingProjectId === projectId,
+    hasLoadError: (projectId) => loadFailedProjectId === projectId,
     poll,
     getDelay: () => delay,
     resetDelay: () => { delay = 1000; },
     seedActiveEtag: (etag) => { activeEtag = etag; },
-    clearDeferredChanges: () => { hasDeferredChanges = false; },
     hasDeferredChanges: () => hasDeferredChanges,
     dispose: unbindRealtime,
   };

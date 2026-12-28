@@ -5,8 +5,8 @@
       "sha256": "e91bd669ba4945b62fc11feeb53e67ec6d022df5945d97af208d61257d3ef18b"
     },
     "app.js": {
-      "file": "app-d38061b7778b.js",
-      "sha256": "d38061b7778bdfbc097a914aad3ffe301100d47be22c6371d559a00989cfb228"
+      "file": "app-ae14e2201d4e.js",
+      "sha256": "ae14e2201d4e69ac00a51889faca187b568e1b9b63f83bb6edee2b376f9cd9ef"
     },
     "auth-ui.js": {
       "file": "auth-ui-b45398838bf4.js",
@@ -153,8 +153,8 @@
       "sha256": "a772ea268388921cf402de8844c7eaf94721c3e634b84706076515ed83ca8fbc"
     },
     "issue-polling-controller.js": {
-      "file": "issue-polling-controller-381a60e3240e.js",
-      "sha256": "381a60e3240e7ab7356d0516c0752da77f7fe5a53432b0d1de9bc728f2f55b1e"
+      "file": "issue-polling-controller-61ab4590d6af.js",
+      "sha256": "61ab4590d6afbbf9051e900e011065e4e37806e201e551daeecc355ee3a3225f"
     },
     "issue-polling.js": {
       "file": "issue-polling-8359ad88b708.js",

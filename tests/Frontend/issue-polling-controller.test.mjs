@@ -193,3 +193,103 @@ test('unauthorized errors are delegated without scheduling a retry', async () =>
   assert.equal(harness.calls.renderBoard, 0);
   assert.equal(harness.timers.size, 0);
 });
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+test('a late successful initial load cannot overwrite issues after reopening the same project', async () => {
+  const firstRequest = deferred();
+  const secondRequest = deferred();
+  let requestNumber = 0;
+  const harness = createHarness({
+    fetchConditionalIssueList: (projectId, etag) => {
+      harness.calls.fetch.push({ projectId, etag });
+      requestNumber += 1;
+      return requestNumber === 1 ? firstRequest.promise : secondRequest.promise;
+    },
+  });
+
+  const firstLoad = harness.controller.load(1);
+  harness.controller.stop();
+  const reopenedLoad = harness.controller.load(1);
+  secondRequest.resolve(response([issue(1, 'Reopened project')], 'reopened-v1'));
+  await reopenedLoad;
+  firstRequest.resolve(response([issue(1, 'Stale project response')], 'stale-v1'));
+  await firstLoad;
+
+  assert.equal(harness.state.issues[0].title, 'Reopened project');
+  assert.equal(harness.controller.isLoading(1), false);
+  assert.equal(harness.controller.hasLoadError(1), false);
+  assert.equal(harness.calls.renderBoard, 3);
+});
+
+test('a late failed initial load cannot mark a reopened project as failed', async () => {
+  const firstRequest = deferred();
+  const secondRequest = deferred();
+  let requestNumber = 0;
+  const harness = createHarness({
+    fetchConditionalIssueList: (projectId, etag) => {
+      harness.calls.fetch.push({ projectId, etag });
+      requestNumber += 1;
+      return requestNumber === 1 ? firstRequest.promise : secondRequest.promise;
+    },
+  });
+
+  const firstLoad = harness.controller.load(1);
+  harness.controller.stop();
+  const reopenedLoad = harness.controller.load(1);
+  secondRequest.resolve(response([issue(1, 'Reopened project')], 'reopened-v1'));
+  await reopenedLoad;
+  firstRequest.reject(new Error('Stale request failed'));
+  await firstLoad;
+
+  assert.equal(harness.state.issues[0].title, 'Reopened project');
+  assert.equal(harness.controller.hasLoadError(1), false);
+  assert.deepEqual(harness.calls.errors, []);
+});
+
+
+test('a late failed live refresh is ignored after reopening the same project', async () => {
+  const refreshRequest = deferred();
+  let requestNumber = 0;
+  const harness = createHarness({
+    fetchConditionalIssueList: (projectId, etag) => {
+      harness.calls.fetch.push({ projectId, etag });
+      requestNumber += 1;
+      if (requestNumber === 1) return refreshRequest.promise;
+      return Promise.resolve(response([issue(1, 'Reopened project')], 'reopened-v1'));
+    },
+  });
+  const refresh = harness.controller.poll(1);
+  harness.controller.stop();
+  harness.queues.active.push(response([issue(1, 'Reopened project')], 'reopened-v1'));
+  await harness.controller.load(1);
+  refreshRequest.reject(new Error('Stale refresh failed'));
+  await refresh;
+
+  assert.equal(harness.state.issues[0].title, 'Reopened project');
+  assert.deepEqual(harness.calls.errors, []);
+  assert.equal(harness.controller.hasLoadError(1), false);
+});
+
+test('pausing live polling for SSE does not discard an initial issue load', async () => {
+  const initialRequest = deferred();
+  const harness = createHarness({
+    fetchConditionalIssueList: () => initialRequest.promise,
+  });
+  const loading = harness.controller.load(1);
+  harness.controller.pause();
+  initialRequest.resolve(response([issue(1, 'Initial load')], 'initial-v1'));
+
+  await loading;
+
+  assert.equal(harness.state.issues[0].title, 'Initial load');
+  assert.equal(harness.controller.isLoading(1), false);
+});
