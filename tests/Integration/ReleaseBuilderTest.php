@@ -55,7 +55,7 @@ final class ReleaseBuilderTest extends TestCase
             $archives = glob($temporaryRoot . '/dist/*.zip') ?: [];
             self::assertCount(1, $archives);
             self::assertMatchesRegularExpression(
-                '/^tangent-1\.0\.0-\d{8}-\d{6}-[a-f0-9]{4}\.zip$/',
+                '/^tangent-1\.0\.1-\d{8}-\d{6}-[a-f0-9]{4}\.zip$/',
                 basename($archives[0]),
             );
 

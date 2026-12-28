@@ -5,7 +5,7 @@ A keyboard-first, self-hosted workspace for small dev teams and freelancers: pro
 ![Project issues grouped by milestone with project chat](assets/screenshots/project-issues.webp)
 
 > [!NOTE]
-> **Tangent 1.0.0 is the first stable release and remains actively developed.** Core project, issue, collaboration, client portal, and installation workflows are implemented. Installation and upgrades have been verified on one shared server; initial installation has also been tested on a second server. Back up the database and uploaded files before applying updates.
+> **Tangent 1.0.1 is the current stable release.** Core project, issue, collaboration, client portal, and installation workflows are implemented. Installation and upgrades have been verified on one shared server; initial installation has also been tested on a second server. Back up the database and uploaded files before applying updates.
 
 ## Why Tangent
 
