@@ -6,12 +6,17 @@ on:
     branches:
       - main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       COMPOSE_FILE: compose.yaml:.github/compose.ci.yaml
     steps:
@@ -19,8 +24,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Build PHP image
+        run: docker compose build php
+
       - name: Start PHP and MySQL
-        run: docker compose up --build --wait php
+        run: docker compose up --no-build --wait php
 
       - name: Verify the MySQL session default
         run: |
@@ -44,6 +52,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
