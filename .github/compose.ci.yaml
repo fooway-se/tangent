@@ -1,5 +1,6 @@
 services:
   php:
+    image: tangent-php:ci
     build:
       target: ci
     volumes:
