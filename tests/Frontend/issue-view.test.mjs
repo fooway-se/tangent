@@ -5,6 +5,7 @@ import test from 'node:test';
 const html = await readFile(new URL('../../public/app.html', import.meta.url), 'utf8');
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
 const issueBoardView = await readFile(new URL('../../frontend/src/issue-board-view.ts', import.meta.url), 'utf8');
+const quickIssueUi = await readFile(new URL('../../frontend/src/quick-issue-ui.ts', import.meta.url), 'utf8');
 const projectChatUi = await readFile(new URL('../../frontend/src/project-chat-ui.ts', import.meta.url), 'utf8');
 const css = await readFile(new URL('../../public/assets/app.css', import.meta.url), 'utf8');
 
@@ -30,16 +31,13 @@ test('the issue grouping control switches between status and milestone groups', 
 });
 
 test('quick add parses optional metadata tokens only when creating an issue', () => {
-  const start = app.indexOf("issueForm.addEventListener('submit'");
-  const end = app.indexOf('function projectStatusLabel', start);
-  const submitHandler = app.slice(start, end);
-  assert.match(submitHandler, /parseQuickIssueInput\(/);
-  assert.match(submitHandler, /parsedIssue\.title === ''/);
-  assert.match(submitHandler, /issueQuickAddTitle\.setCustomValidity/);
-  assert.match(submitHandler, /title: parsedIssue\.title/);
-  assert.match(submitHandler, /type: parsedIssue\.type \?\? values\.get\('type'\)/);
-  assert.match(submitHandler, /parsedIssue\.assigneeId/);
-  assert.match(submitHandler, /parsedIssue\.milestoneId/);
+  assert.match(quickIssueUi, /parseQuickIssueInput\(/);
+  assert.match(quickIssueUi, /parsedIssue\.title === ''/);
+  assert.match(quickIssueUi, /elements\.title\.setCustomValidity/);
+  assert.match(quickIssueUi, /title: parsedIssue\.title/);
+  assert.match(quickIssueUi, /type: parsedIssue\.type \?\? values\.get\('type'\)/);
+  assert.match(quickIssueUi, /parsedIssue\.assigneeId/);
+  assert.match(quickIssueUi, /parsedIssue\.milestoneId/);
   const chatStart = projectChatUi.indexOf('function create(projectId: number)');
   const chatEnd = projectChatUi.indexOf('\n    section.append(heading, nextMessageList, form);', chatStart);
   assert.doesNotMatch(projectChatUi.slice(chatStart, chatEnd), /parseQuickIssueInput/);
@@ -53,28 +51,28 @@ test('quick add has a mouse cancel action and supports complete issue planning',
     assert.ok(html.includes(`id="${id}"`), `${id} exists`);
   }
   assert.match(html, /id="issue-quick-add-cancel"[^>]*>Cancel/);
-  assert.match(app, /issueQuickAddCancelButton\.addEventListener\('click'/);
-  assert.match(app, /issueInput\.milestone_id =/);
-  assert.match(app, /if \(issueQuickAddShared\.checked\) issueInput\.is_shared = true/);
-  assert.match(app, /issueInput\.approval_requested = true/);
+  assert.match(quickIssueUi, /elements\.cancelButton\.addEventListener\('click', cancel\)/);
+  assert.match(quickIssueUi, /issueInput\.milestone_id =/);
+  assert.match(quickIssueUi, /if \(elements\.shared\.checked\) issueInput\.is_shared = true/);
+  assert.match(quickIssueUi, /issueInput\.approval_requested = true/);
   assert.match(css, /\.issue-quick-add-actions\s*\{[^}]*display:\s*flex/);
 });
 
 test('canceling quick add keeps focus inside the active project', () => {
-  assert.match(app, /projectView\.contains\(target\)/);
-  assert.match(app, /issuesTabButton\.focus\(\)/);
+  assert.match(quickIssueUi, /elements\.projectView\.contains\(target\)/);
+  assert.match(quickIssueUi, /elements\.issueTabButton\.focus\(\)/);
 });
 
 test('quick-add controls appear only while the form is active and align as a group', () => {
-  assert.match(app, /issueForm\.classList\.toggle\('is-active', active\)/);
-  assert.match(app, /setIssueQuickAddActive\(true\)/);
-  assert.match(app, /setIssueQuickAddActive\(false\)/);
+  assert.match(quickIssueUi, /elements\.form\.classList\.toggle\('is-active', active\)/);
+  assert.match(quickIssueUi, /setActive\(true\)/);
+  assert.match(quickIssueUi, /setActive\(false\)/);
   assert.match(css, /\.issue-quick-add:not\(\.is-active\) \.issue-description-details,[\s\S]*?\.issue-quick-add:not\(\.is-active\) \.issue-quick-add-actions\s*\{\s*display:\s*none/);
   assert.match(css, /\.issue-quick-add-actions\s*\{[^}]*align-items:\s*center/);
 });
 
 test('Escape dismisses an active quick-add form before leaving the project', () => {
-  const dismissHandler = app.slice(app.indexOf('function dismissCurrentView'), app.indexOf('function focusIssueQuickAddReturnTarget'));
-  assert.match(dismissHandler, /issueForm\.classList\.contains\('is-active'\)/);
-  assert.match(dismissHandler, /cancelIssueQuickAdd\(\)/);
+  const dismissHandler = app.slice(app.indexOf('function dismissCurrentView'), app.indexOf('function projectStatusIsReadOnly'));
+  assert.match(dismissHandler, /quickIssueUi\.shouldDismissOnEscape\(\)/);
+  assert.match(dismissHandler, /quickIssueUi\.cancel\(\)/);
 });

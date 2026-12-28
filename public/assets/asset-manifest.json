@@ -5,8 +5,8 @@
       "sha256": "e91bd669ba4945b62fc11feeb53e67ec6d022df5945d97af208d61257d3ef18b"
     },
     "app.js": {
-      "file": "app-8fc62b0f7797.js",
-      "sha256": "8fc62b0f7797bc392699894a8db9bce60f83caacc0ae84a80f3e20e6e762f215"
+      "file": "app-d38061b7778b.js",
+      "sha256": "d38061b7778bdfbc097a914aad3ffe301100d47be22c6371d559a00989cfb228"
     },
     "auth-ui.js": {
       "file": "auth-ui-b45398838bf4.js",
@@ -263,6 +263,10 @@
     "project-stats-ui.js": {
       "file": "project-stats-ui-a8ee774e87e9.js",
       "sha256": "a8ee774e87e92f76ae638fa61a33facfcbc9c8c0d70ba5661055c877b50c79d3"
+    },
+    "quick-issue-ui.js": {
+      "file": "quick-issue-ui-7fa4a38623eb.js",
+      "sha256": "7fa4a38623eb1d2624c74c30430baec3da0889ee536d4185e9b639ebba6ac5dc"
     },
     "quick-issue.js": {
       "file": "quick-issue-99551ec7544c.js",

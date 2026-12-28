@@ -6,6 +6,7 @@ const html = await readFile(new URL('../../public/app.html', import.meta.url), '
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
 const issueBoardUi = await readFile(new URL('../../frontend/src/issue-board-ui.ts', import.meta.url), 'utf8');
 const issueBoardView = await readFile(new URL('../../frontend/src/issue-board-view.ts', import.meta.url), 'utf8');
+const quickIssueUi = await readFile(new URL('../../frontend/src/quick-issue-ui.ts', import.meta.url), 'utf8');
 const issueBulkUi = await readFile(new URL('../../frontend/src/issue-bulk-ui.ts', import.meta.url), 'utf8');
 const issueBulkActions = await readFile(new URL('../../frontend/src/issue-bulk-actions.ts', import.meta.url), 'utf8');
 const issueActions = await readFile(new URL('../../frontend/src/issue-actions.ts', import.meta.url), 'utf8');
@@ -107,7 +108,7 @@ test('issue selection toolbar groups selection, assignment, and guest-access con
 
 test('ongoing issues are marked separately, grouped apart from unplanned work, and excluded from project progress', () => {
   assert.match(html, /name="is_ongoing"/);
-  assert.match(app, /if \(issueQuickAddOngoing\.checked\) \{\s*issueInput\.is_ongoing = true/);
+  assert.match(quickIssueUi, /if \(elements\.ongoing\.checked\) \{\s*issueInput\.is_ongoing = true/);
   assert.match(issueBoardView, /filterIssuesByMilestoneArchive\(projectIssues, milestones, scope\)/);
   assert.match(issueBoardView, /projectProgress\(boardIssues\)/);
   assert.match(issueBoardView, /group\.isOngoing \? 'milestone:ongoing'/);

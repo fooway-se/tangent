@@ -55,7 +55,7 @@ import { initProjectMembersUi } from './project-members-ui.js';
 import { initProjectEditUi } from './project-edit-ui.js';
 import { initProjectListUi } from './project-list-ui.js';
 import { initGithubProjectUi } from './github-project-ui.js';
-import { parseQuickIssueInput } from './quick-issue.js';
+import { initQuickIssueUi } from './quick-issue-ui.js';
 import { initRoadmapUi } from './roadmap-ui.js';
 import { shouldDeferIssueUpdates } from './issue-polling.js';
 import { dom } from './dom.js';
@@ -604,10 +604,46 @@ const issueActions = initIssueActions({
     report,
 });
 let selectedChatMessageId = null;
-let issueQuickAddEscapePending = false;
-let issueQuickAddReturnFocus = null;
-let issueQuickAddSourceMessageId = null;
-let issueQuickAddSourceProjectId = null;
+const quickIssueUi = initQuickIssueUi({
+    elements: {
+        form: issueForm,
+        title: issueQuickAddTitle,
+        description: issueForm.querySelector('textarea[name="description"]'),
+        type: issueForm.querySelector('select[name="type"]'),
+        priority: issueQuickAddPriority,
+        dueDate: issueQuickAddDueDate,
+        assignee: issueQuickAddAssignee,
+        milestone: issueQuickAddMilestone,
+        ongoing: issueQuickAddOngoing,
+        shared: issueQuickAddShared,
+        approval: issueQuickAddApproval,
+        cancelButton: issueQuickAddCancelButton,
+        descriptionDetails: issueDescriptionDetails,
+        issueTabButton: issuesTabButton,
+        projectView,
+        projectChatColumn,
+    },
+    getProjectId: () => activeProject?.id ?? null,
+    getMembers: () => activeProjectMembers,
+    getMilestones: () => projectMilestones,
+    createIssue: async (projectId, issueInput) => {
+        await api(`/projects/${projectId}/issues`, { method: 'POST', body: JSON.stringify(issueInput) });
+    },
+    loadIssues: loadProjectIssues,
+    report,
+    onOpen: () => {
+        issueDiscussionUi.clear();
+        selectedIssue = null;
+        issueDetailEditForm.hidden = true;
+        issueDetailDisplay.hidden = false;
+        switchProjectTab('issues');
+    },
+    resumeDeferred: () => issuePollingController.resumeDeferred(),
+    isProjectViewVisible: () => !projectView.hidden,
+    getActiveElement: () => document.activeElement instanceof HTMLElement ? document.activeElement : null,
+    schedule: (callback) => { window.setTimeout(callback, 0); },
+    submitFormOnEnter,
+});
 const goPrefixUi = initGoPrefixUi({
     setTimeout: (callback, delay) => window.setTimeout(callback, delay),
     clearTimeout: (timer) => window.clearTimeout(timer),
@@ -904,9 +940,7 @@ function showSignedOut() {
     authUi.resetForms();
     workspaceHistory.clear();
     projectReturnFocusId = null;
-    issueQuickAddSourceMessageId = null;
-    issueQuickAddSourceProjectId = null;
-    issueQuickAddReturnFocus = null;
+    quickIssueUi.clear();
     issuePollingController.stop();
     issueDiscussionUi.clear();
     inboxUi.reset();
@@ -1225,7 +1259,7 @@ function issueUpdatesAreDeferred() {
         || milestoneUi.deleteConfirmation.open || milestoneUi.managerDialog.open;
     return shouldDeferIssueUpdates({
         issueEditorOpen: !issueDetailEditForm.hidden,
-        quickAddActive: issueForm.classList.contains('is-active') || issueQuickAddHasDraft(),
+        quickAddActive: quickIssueUi.isActive() || quickIssueUi.hasDraft(),
         filterFocused: document.activeElement === issueFilter,
         dialogOpen,
     });
@@ -1472,7 +1506,7 @@ function shortcutContext(target) {
             || workspacePickerUi.isOpen() || scratchpadUi.isOpen(),
         canDismiss: commandPaletteUi.isPaletteOpen() || commandPaletteUi.isShortcutHelpOpen() || scratchpadUi.isOpen() || (!workspacePanel.hidden && (workspacePickerUi.hasPendingSwitch()
             || (!projectView.hidden && (!issueDetailView.hidden || !issueDetailEditForm.hidden
-                || issueQuickAddEscapePending || projectChatUi.hasReplyParent()))
+                || quickIssueUi.shouldDismissOnEscape() || projectChatUi.hasReplyParent()))
             || (isProjectChatActive() && projectChatUi.hasReplyParent())
             || (!isProjectChatActive() && !loungeView.hidden
                 && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent()))
@@ -1579,7 +1613,7 @@ function beginCreateIssue() {
     issueDiscussionUi.clear();
     selectedIssue = null;
     switchProjectTab('issues');
-    issueQuickAddTitle.focus();
+    quickIssueUi.open();
 }
 function editSelectedIssue() {
     if (selectedIssue === null) {
@@ -1618,32 +1652,7 @@ function beginCreateIssueFromChatMessage(message, trigger) {
     const projectId = activeProject?.id;
     if (projectId === undefined || projectChatUi.activeProjectId() !== projectId)
         return;
-    if (issueQuickAddSourceMessageId === message.id && issueQuickAddSourceProjectId === projectId) {
-        issueQuickAddTitle.focus();
-        return;
-    }
-    if (issueQuickAddHasDraft()) {
-        report('Finish or cancel the current issue draft first.');
-        issueQuickAddTitle.focus();
-        return;
-    }
-    issueForm.reset();
-    updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone);
-    issueQuickAddSourceMessageId = message.id;
-    issueQuickAddSourceProjectId = projectId;
-    issueQuickAddReturnFocus = trigger;
-    issueQuickAddTitle.value = Array.from(message.body).slice(0, 200).join('');
-    issueDescriptionDetails.open = false;
-    issueQuickAddEscapePending = false;
-    updateIssueQuickAddApproval();
-    issueDiscussionUi.clear();
-    selectedIssue = null;
-    issueDetailEditForm.hidden = true;
-    issueDetailDisplay.hidden = false;
-    switchProjectTab('issues');
-    setIssueQuickAddActive(true);
-    issueQuickAddTitle.focus();
-    issueQuickAddTitle.setSelectionRange(issueQuickAddTitle.value.length, issueQuickAddTitle.value.length);
+    quickIssueUi.beginFromChat(message, projectId, trigger);
 }
 function getPaletteCommands() {
     const hasSelectedIssue = hasSelectedIssueInVisibleView();
@@ -1839,8 +1848,8 @@ function dismissCurrentView() {
         projectListUi.closeForm();
     }
     else if (!workspacePanel.hidden && !projectView.hidden
-        && (issueQuickAddEscapePending || issueForm.classList.contains('is-active'))) {
-        cancelIssueQuickAdd();
+        && quickIssueUi.shouldDismissOnEscape()) {
+        quickIssueUi.cancel();
     }
     else if (!workspacePanel.hidden && !isProjectChatActive() && !loungeView.hidden
         && (loungeDmUi?.hasActiveConversation() ? loungeDmUi.hasReplyParent() : loungeChatUi.hasReplyParent())) {
@@ -1856,57 +1865,10 @@ function dismissCurrentView() {
         goBackWorkspaceView();
     }
 }
-function focusIssueQuickAddReturnTarget() {
-    const target = issueQuickAddReturnFocus;
-    const dialog = target?.closest('dialog') ?? null;
-    if (target !== null && (projectView.contains(target) || projectChatColumn.contains(target))
-        && target.isConnected && target.closest('[hidden]') === null
-        && (dialog === null || dialog.open)) {
-        target.focus();
-    }
-    else {
-        issuesTabButton.focus();
-    }
-}
-function setIssueQuickAddActive(active) {
-    issueForm.classList.toggle('is-active', active);
-    issueQuickAddCancelButton.hidden = !active;
-}
-function updateIssueQuickAddApproval() {
-    issueQuickAddApproval.disabled = !issueQuickAddShared.checked;
-    if (issueQuickAddApproval.disabled)
-        issueQuickAddApproval.checked = false;
-}
 function updateOngoingMilestoneControl(ongoing, milestone) {
     if (ongoing.checked)
         milestone.value = '';
     milestone.disabled = ongoing.checked;
-}
-function cancelIssueQuickAdd() {
-    issueForm.reset();
-    updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone);
-    issueQuickAddTitle.setCustomValidity('');
-    issueQuickAddSourceMessageId = null;
-    issueQuickAddSourceProjectId = null;
-    issueDescriptionDetails.open = false;
-    issueQuickAddEscapePending = false;
-    setIssueQuickAddActive(false);
-    updateIssueQuickAddApproval();
-    focusIssueQuickAddReturnTarget();
-    issueQuickAddReturnFocus = null;
-    issuePollingController.resumeDeferred();
-}
-function issueQuickAddHasDraft() {
-    const description = issueForm.querySelector('textarea[name="description"]');
-    const type = issueForm.querySelector('select[name="type"]');
-    return issueQuickAddTitle.value.trim() !== ''
-        || (description?.value.trim() ?? '') !== ''
-        || (type?.value ?? 'task') !== 'task'
-        || issueQuickAddAssignee.value !== ''
-        || issueQuickAddMilestone.value !== ''
-        || issueQuickAddOngoing.checked
-        || issueQuickAddShared.checked
-        || issueQuickAddApproval.checked;
 }
 function projectStatusIsReadOnly(status) {
     return status === 'completed' || status === 'archived';
@@ -1966,15 +1928,7 @@ function blurTextInput() {
         return;
     focused.blur();
     if (issueForm.contains(focused)) {
-        if (issueQuickAddHasDraft()) {
-            issueQuickAddEscapePending = true;
-        }
-        else {
-            issueQuickAddEscapePending = false;
-            issueDescriptionDetails.open = false;
-            setIssueQuickAddActive(false);
-            focusIssueQuickAddReturnTarget();
-        }
+        quickIssueUi.onTextInputBlur();
         return;
     }
     if (adminView.contains(focused)) {
@@ -2281,43 +2235,8 @@ projectTabs.addEventListener('keydown', (event) => {
     nextTab?.focus();
     nextTab?.click();
 });
-const issueDescriptionInput = issueForm.querySelector('textarea[name="description"]');
-const rememberIssueQuickAddOpener = (event) => {
-    const previous = event.relatedTarget;
-    if (previous instanceof HTMLElement && !issueForm.contains(previous)) {
-        issueQuickAddReturnFocus = previous;
-    }
-    else if (issueQuickAddReturnFocus === null) {
-        issueQuickAddReturnFocus = issuesTabButton;
-    }
-    issueQuickAddEscapePending = false;
-};
-issueForm.addEventListener('focusin', (event) => {
-    rememberIssueQuickAddOpener(event);
-    setIssueQuickAddActive(true);
-});
-issueForm.addEventListener('focusout', (event) => {
-    if (event.relatedTarget instanceof Node && issueForm.contains(event.relatedTarget))
-        return;
-    setTimeout(() => {
-        if (issueForm.contains(document.activeElement) || issueQuickAddHasDraft())
-            return;
-        issueDescriptionDetails.open = false;
-        issueQuickAddEscapePending = false;
-        setIssueQuickAddActive(false);
-    }, 0);
-});
-issueDescriptionDetails.addEventListener('toggle', () => {
-    if (issueDescriptionDetails.open)
-        setIssueQuickAddActive(true);
-});
-issueQuickAddCancelButton.addEventListener('click', cancelIssueQuickAdd);
-issueQuickAddShared.addEventListener('change', updateIssueQuickAddApproval);
-issueQuickAddOngoing.addEventListener('change', () => updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone));
-issueQuickAddTitle.addEventListener('input', () => issueQuickAddTitle.setCustomValidity(''));
 projectForm.querySelector('textarea[name="description"]')
     ?.addEventListener('keydown', (event) => submitFormOnEnter(event, projectForm));
-issueDescriptionInput?.addEventListener('keydown', (event) => submitFormOnEnter(event, issueForm));
 issueFilter.addEventListener('input', () => {
     clearBulkMoveSelection();
     renderProjectIssueBoard();
@@ -2370,70 +2289,6 @@ issueBulkAssignCancel.addEventListener('click', () => {
     clearBulkAssignSelection();
     renderProjectIssueBoard();
     issueBulkAssignToggle.focus();
-});
-issueForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (activeProject === null)
-        return;
-    const projectId = activeProject.id;
-    const values = new FormData(issueForm);
-    const parsedIssue = parseQuickIssueInput(String(values.get('title') ?? ''), activeProjectMembers, projectMilestones);
-    if (parsedIssue.title === '') {
-        issueQuickAddTitle.setCustomValidity('Enter an issue title before the optional fields.');
-        issueQuickAddTitle.reportValidity();
-        return;
-    }
-    issueQuickAddTitle.setCustomValidity('');
-    const assigneeValue = values.get('assignee_id');
-    const milestoneValue = values.get('milestone_id');
-    const dueDateValue = values.get('due_date');
-    const issueInput = {
-        title: parsedIssue.title,
-        description: values.get('description'),
-        type: parsedIssue.type ?? values.get('type'),
-        priority: parsedIssue.priority ?? values.get('priority'),
-        due_date: parsedIssue.dueDate ?? (typeof dueDateValue === 'string' && dueDateValue !== '' ? dueDateValue : null),
-        assignee_id: parsedIssue.assigneeId
-            ?? (typeof assigneeValue === 'string' && assigneeValue !== '' ? Number(assigneeValue) : null),
-    };
-    if (issueQuickAddOngoing.checked) {
-        issueInput.is_ongoing = true;
-        issueInput.milestone_id = null;
-    }
-    else if (parsedIssue.milestoneId !== undefined)
-        issueInput.milestone_id = parsedIssue.milestoneId;
-    else if (typeof milestoneValue === 'string' && milestoneValue !== '')
-        issueInput.milestone_id = Number(milestoneValue);
-    if (issueQuickAddShared.checked)
-        issueInput.is_shared = true;
-    if (issueQuickAddApproval.checked)
-        issueInput.approval_requested = true;
-    if (issueQuickAddSourceMessageId !== null)
-        issueInput.source_message_id = issueQuickAddSourceMessageId;
-    try {
-        await api(`/projects/${projectId}/issues`, {
-            method: 'POST',
-            body: JSON.stringify(issueInput),
-        });
-        issueForm.reset();
-        updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone);
-        issueQuickAddTitle.setCustomValidity('');
-        issueQuickAddSourceMessageId = null;
-        issueQuickAddSourceProjectId = null;
-        issueQuickAddReturnFocus = issuesTabButton;
-        issueDescriptionDetails.open = false;
-        issueQuickAddEscapePending = false;
-        updateIssueQuickAddApproval();
-        report('Issue created.');
-        await loadProjectIssues(projectId);
-        if (activeProject?.id === projectId && !projectView.hidden)
-            issueQuickAddTitle.focus();
-    }
-    catch (error) {
-        if (activeProject?.id === projectId)
-            issueQuickAddTitle.focus();
-        report(error instanceof Error ? error.message : 'Could not create the issue.', true);
-    }
 });
 function createScrollMoreIndicator() {
     const indicator = document.createElement('span');
@@ -2554,17 +2409,7 @@ async function loadProjectDetail(projectId, tab = 'issues', recordHistory = true
         milestoneUi.close();
     projectChatUi.stop();
     issuePollingController.stop();
-    if (issueQuickAddSourceProjectId !== null && issueQuickAddSourceProjectId !== projectId) {
-        issueForm.reset();
-        updateOngoingMilestoneControl(issueQuickAddOngoing, issueQuickAddMilestone);
-        issueQuickAddSourceMessageId = null;
-        issueQuickAddSourceProjectId = null;
-        issueQuickAddReturnFocus = null;
-        issueQuickAddEscapePending = false;
-        issueDescriptionDetails.open = false;
-        setIssueQuickAddActive(false);
-        updateIssueQuickAddApproval();
-    }
+    quickIssueUi.resetForProject(projectId);
     selectedIssue = null;
     projectNotesUi.reset();
     projectStatsUi.reset();

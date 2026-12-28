@@ -5,6 +5,7 @@ import test from 'node:test';
 const html = await readFile(new URL('../../public/app.html', import.meta.url), 'utf8');
 const app = await readFile(new URL('../../frontend/src/app.ts', import.meta.url), 'utf8');
 const issueDetailView = await readFile(new URL('../../frontend/src/issue-detail-view.ts', import.meta.url), 'utf8');
+const quickIssueUi = await readFile(new URL('../../frontend/src/quick-issue-ui.ts', import.meta.url), 'utf8');
 const issueRelatedUi = await readFile(new URL('../../frontend/src/issue-related-ui.ts', import.meta.url), 'utf8');
 const issueDetailEditUi = await readFile(new URL('../../frontend/src/issue-detail-edit-ui.ts', import.meta.url), 'utf8');
 const css = await readFile(new URL('../../public/assets/app.css', import.meta.url), 'utf8');
@@ -81,7 +82,7 @@ test('issue edit form groups compact fields and keeps its layout responsive', ()
 test('issue detail can save existing editable fields and jump to its source message', () => {
   assert.match(issueDetailEditUi, /api<\{ issue: Issue \}>\(`\/issues\/\$\{issue\.id\}`/);
   assert.match(issueDetailEditUi, /method:\s*'PATCH'/);
-  assert.match(app, /source_message_id/);
+  assert.match(quickIssueUi, /source_message_id/);
   assert.match(app, /scrollIntoView/);
   assert.match(issueDetailEditUi, /priority:\s*priorityInput\.value/);
   assert.match(issueDetailEditUi, /due_date:\s*dueDateInput\.value === '' \? null : dueDateInput\.value/);
@@ -92,8 +93,8 @@ test('issue detail can save existing editable fields and jump to its source mess
 test('issue quick add exposes priority and due date syntax', () => {
   assert.match(html, /priority:high/);
   assert.match(html, /due:YYYY-MM-DD/);
-  assert.match(app, /priority:\s*parsedIssue\.priority/);
-  assert.match(app, /due_date:\s*parsedIssue\.dueDate/);
+  assert.match(quickIssueUi, /priority:\s*parsedIssue\.priority/);
+  assert.match(quickIssueUi, /due_date:\s*parsedIssue\.dueDate/);
 });
 
 test('issue detail loads a compact status history with actor and time', () => {
