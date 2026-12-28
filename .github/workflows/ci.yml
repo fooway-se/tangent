@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: compose.yaml:.github/compose.ci.yaml
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Start PHP and MySQL
+        run: docker compose up --build --wait php
+
+      - name: Verify the MySQL session default
+        run: |
+          docker compose exec -T mysql sh -ec '
+            zone=$(MYSQL_PWD="$MYSQL_PASSWORD" mysql --host=127.0.0.1 --user="$MYSQL_USER" \
+              --batch --skip-column-names --execute="SELECT @@SESSION.time_zone")
+            if [ "$zone" != "+05:30" ]; then
+              echo "Expected MySQL sessions to default to +05:30, got $zone" >&2
+              exit 1
+            fi
+          '
+
+      - name: Install Composer dependencies
+        run: docker compose exec -T php composer install --no-interaction --prefer-dist
+
+      - name: Install TypeScript for the release smoke test
+        run: docker compose --profile frontend run --rm --build -T frontend ci
+
+      - name: Run backend tests and static analysis
+        run: docker compose exec -T php composer test -- --fail-on-skipped
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Install npm dependencies
+        run: |
+          docker compose --profile frontend run --rm --build -T frontend ci
+          # The root test runner also discovers the MCP adapter tests.
+          docker compose --profile frontend run --rm -T frontend ci --prefix tools/agent-mcp
+
+      - name: Run frontend tests
+        run: docker compose --profile frontend run --rm -T frontend test
