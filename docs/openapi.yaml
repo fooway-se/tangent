@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tangent API
-  version: 1.0.0
+  version: 1.0.1
   description: Authentication, workspace membership and switching, a private scratchpad note, internal project work, scoped coding-agent identities and issue tools, event inbox, and a permission-filtered guest client view.
 servers:
   - url: /api/v1
