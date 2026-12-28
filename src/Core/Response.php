@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tangent\Core;
 
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 
 final class Response
 {
@@ -35,7 +37,7 @@ final class Response
             $normalized[strtolower($name)] = $value;
         }
 
-        return new self($status, $body, $normalized);
+        return new self($status, self::normalizeTimestamps($body), $normalized);
     }
 
     /** @param array<string, mixed> $headers */
@@ -53,6 +55,42 @@ final class Response
     public static function etag(string $value): string
     {
         return '"' . hash('sha256', $value) . '"';
+    }
+
+    /** @param array<array-key, mixed> $body
+     *  @return array<array-key, mixed>
+     */
+    private static function normalizeTimestamps(array $body): array
+    {
+        foreach ($body as $key => $value) {
+            if (is_array($value)) {
+                $body[$key] = self::normalizeTimestamps($value);
+                continue;
+            }
+
+            if (!is_string($key) || !str_ends_with($key, '_at') || !is_string($value)) {
+                continue;
+            }
+
+            if (preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})?$/D', $value) !== 1) {
+                continue;
+            }
+
+            try {
+                $timestamp = new DateTimeImmutable($value, new DateTimeZone('UTC'));
+            } catch (\Exception) {
+                continue;
+            }
+
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+                continue;
+            }
+
+            $body[$key] = $timestamp->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s\\Z');
+        }
+
+        return $body;
     }
 
     /** @param callable(): array<array-key, mixed> $loadBody */

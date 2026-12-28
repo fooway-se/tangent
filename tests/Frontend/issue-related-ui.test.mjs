@@ -37,6 +37,8 @@ const selectors = [
 ];
 
 test('issue relations load, render and link a pull request', async (t) => {
+  const previousTimeZone = process.env.TZ;
+  process.env.TZ = 'Europe/Stockholm';
   const previous = {
     document: globalThis.document,
     window: globalThis.window,
@@ -67,7 +69,7 @@ test('issue relations load, render and link a pull request', async (t) => {
   let pendingPullRequests = null;
   let resolvePendingPullRequests = null;
   const transition = {
-    id: 52, from_status: 'todo', to_status: 'doing', actor_name: 'Sam', created_at: '2026-11-22 09:00:00',
+    id: 52, from_status: 'todo', to_status: 'doing', actor_name: 'Sam', created_at: '2026-11-22T09:00:00Z',
   };
   const commit = {
     repository_full_name: 'acme/app',
@@ -101,6 +103,8 @@ test('issue relations load, render and link a pull request', async (t) => {
   });
   t.after(() => {
     ui.dispose();
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
     if (previous.document === undefined) delete globalThis.document;
     else globalThis.document = previous.document;
     if (previous.window === undefined) delete globalThis.window;
@@ -116,6 +120,13 @@ test('issue relations load, render and link a pull request', async (t) => {
   assert.equal(elements.get('#issue-pull-requests-list').children[0].children[0].children[2].href, 'https://github.com/acme/app/runs/81');
   assert.equal(elements.get('#issue-status-history-list').children.length, 1);
   assert.equal(elements.get('#issue-status-history-count').textContent, '1');
+  const renderedStatusTime = elements.get('#issue-status-history-list').children[0].children[2];
+  assert.equal(renderedStatusTime.dateTime, '2026-11-22T09:00:00Z');
+  assert.equal(
+    renderedStatusTime.textContent,
+    new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      .format(new Date('2026-11-22T09:00:00Z')),
+  );
   assert.equal(elements.get('#issue-commits').hidden, false);
   assert.equal(elements.get('#issue-commits-list').children.length, 1);
   assert.equal(elements.get('#issue-commits-list').children[0].children[0].href, commit.html_url);

@@ -14,6 +14,7 @@ final class Database
         $this->connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $this->connection->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+        $this->connection->exec("SET time_zone = '+00:00'");
     }
 
     public static function connect(

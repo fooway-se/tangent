@@ -174,7 +174,7 @@ final class EmailNotificationsTest extends ApiTestCase
             'title' => 'Still blocked',
         ], $admin['csrf']);
         self::assertSame(200, $stillBlocked->status, json_encode($stillBlocked->body));
-        self::assertSame('2026-01-01 00:00:00', $stillBlocked->body['issue']['blocked_at']);
+        self::assertSame('2026-01-01T00:00:00Z', $stillBlocked->body['issue']['blocked_at']);
 
         $unblocked = $this->cookieRequest('PATCH', "/api/v1/issues/{$issueId}", $admin['cookie'], [
             'is_blocked' => false,

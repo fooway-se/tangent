@@ -380,10 +380,15 @@ final class IssuesTest extends ApiTestCase
         self::assertSame(['testing', 'doing', 'todo', 'backlog'], array_column($history->body['transitions'], 'from_status'));
         self::assertSame(['Admin', 'Admin', 'Admin', 'Admin'], array_column($history->body['transitions'], 'actor_name'));
         self::assertNotEmpty($history->body['transitions'][0]['created_at']);
+        self::assertStringEndsWith('Z', $history->body['transitions'][0]['created_at']);
     }
 
     public function testProjectStatisticsSummarizeScopedWorkloadAndRecentCompletions(): void
     {
+        $this->pdo->exec("SET time_zone = '+02:00'");
+        new Database($this->pdo);
+        self::assertSame('+00:00', (string) $this->pdo->query('SELECT @@session.time_zone')->fetchColumn());
+
         $admin = $this->login($this->adminEmail);
         $developer = $this->login($this->developerEmail);
         $projectId = $this->createProject($admin, 'Project statistics');
@@ -521,6 +526,9 @@ final class IssuesTest extends ApiTestCase
 
     public function testIssueCanBeCreatedWithMilestoneAndGuestVisibilityFields(): void
     {
+        $this->pdo->exec("SET time_zone = '+02:00'");
+        new Database($this->pdo);
+
         $admin = $this->login($this->adminEmail);
         $projectId = $this->createProject($admin, 'Complete quick add');
         $milestone = $this->apiCookieRequest(
@@ -551,7 +559,11 @@ final class IssuesTest extends ApiTestCase
         self::assertSame(201, $created->status, json_encode($created->body));
         self::assertSame($milestoneId, $created->body['issue']['milestone_id']);
         self::assertTrue($created->body['issue']['is_shared']);
-        self::assertNotNull($created->body['issue']['approval_requested_at']);
+        self::assertStringEndsWith('Z', $created->body['issue']['approval_requested_at']);
+        $approvalRequestedAt = strtotime($created->body['issue']['approval_requested_at']);
+        self::assertNotFalse($approvalRequestedAt);
+        self::assertGreaterThanOrEqual(time() - 5, $approvalRequestedAt);
+        self::assertLessThanOrEqual(time() + 1, $approvalRequestedAt);
         self::assertSame('feature', $created->body['issue']['type']);
         self::assertSame($admin['user']['id'], $created->body['issue']['assignee_id']);
 

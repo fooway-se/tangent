@@ -84,6 +84,8 @@ const selectors = [
 ];
 
 test('issue discussion UI loads messages and posts a reply for the selected issue', async (t) => {
+  const previousTimeZone = process.env.TZ;
+  process.env.TZ = 'Europe/Stockholm';
   const previous = {
     document: globalThis.document,
     window: globalThis.window,
@@ -110,11 +112,11 @@ test('issue discussion UI loads messages and posts a reply for the selected issu
   const issue = { id: 12, project_id: 3 };
   const initialMessage = {
     id: 21, issue_id: 12, author_id: 7, author_agent_id: 99, author_name: 'Build agent', body: 'First note',
-    parent_id: null, parent_body: null, parent_author_name: null, created_at: '2026-11-22 10:00:00',
+    parent_id: null, parent_body: null, parent_author_name: null, created_at: '2026-11-22T10:00:00Z',
   };
   const postedMessage = {
     ...initialMessage, id: 22, author_id: 7, author_name: 'Sam', body: 'A follow-up',
-    created_at: '2026-11-22 10:05:00',
+    created_at: '2026-11-22T10:05:00Z',
   };
   const requests = [];
   const discussionCounts = [];
@@ -137,6 +139,8 @@ test('issue discussion UI loads messages and posts a reply for the selected issu
   });
   t.after(() => {
     ui.dispose();
+    if (previousTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimeZone;
     for (const key of Object.keys(previous)) {
       if (previous[key] === undefined) delete globalThis[key];
       else globalThis[key] = previous[key];
@@ -147,6 +151,14 @@ test('issue discussion UI loads messages and posts a reply for the selected issu
   assert.equal(requests[0].path, '/issues/12/discussion');
   assert.equal(elements.get('#issue-discussion-count').textContent, '1');
   assert.equal(elements.get('#issue-discussion-list').children.length, 1);
+  const renderedTime = elements.get('#issue-discussion-list').children[0].children[1].children
+    .find((child) => child.tagName === 'time');
+  assert.equal(renderedTime.dateTime, '2026-11-22T10:00:00Z');
+  assert.equal(
+    renderedTime.textContent,
+    new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      .format(new Date('2026-11-22T10:00:00Z')),
+  );
   assert.equal(
     elements.get('#issue-discussion-list').children[0].findByClass('issue-discussion-action'),
     null,

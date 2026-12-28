@@ -219,8 +219,8 @@ export function initIssueRelatedUi(options: {
     actor.className = 'issue-status-history-actor';
     actor.textContent = transition.actor_name;
     const time = doc.createElement('time');
-    time.dateTime = transition.created_at.replace(' ', 'T');
-    const parsedDate = new Date(transition.created_at.replace(' ', 'T'));
+    time.dateTime = transition.created_at;
+    const parsedDate = new Date(transition.created_at);
     time.textContent = Number.isNaN(parsedDate.getTime())
       ? transition.created_at
       : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(parsedDate);

@@ -271,8 +271,8 @@ function createIssueDiscussionMessage(
   author.className = 'issue-discussion-author';
   author.textContent = message.author_name;
   const time = doc.createElement('time');
-  time.dateTime = message.created_at.replace(' ', 'T');
-  const parsedDate = new Date(message.created_at.replace(' ', 'T'));
+  time.dateTime = message.created_at;
+  const parsedDate = new Date(message.created_at);
   time.textContent = Number.isNaN(parsedDate.getTime())
     ? message.created_at
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(parsedDate);
