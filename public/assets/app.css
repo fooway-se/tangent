@@ -823,8 +823,8 @@ dialog::backdrop { background: var(--backdrop); }
 .scratchpad-content .dialog-heading { margin: 0 0 12px; }
 .scratchpad-intro { margin: 0 18px 12px; color: var(--screen-muted); font-size: 13px; }
 .scratchpad-editor-label { display: block; margin: 0 18px 6px; color: var(--screen-muted); font-size: 12px; font-weight: 700; }
-.scratchpad-body { display: block; width: calc(100% - 36px); min-height: 220px; margin: 0 18px; resize: vertical; border-color: var(--accent-edge); color: var(--accent-ink); background: var(--accent); box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.12); font: 400 14px/1.6 var(--font-display); }
-.scratchpad-body::placeholder { color: var(--accent-ink); }
+.scratchpad-body { display: block; width: calc(100% - 36px); min-height: 220px; margin: 0 18px; resize: vertical; border-color: var(--screen-border); color: var(--screen-ink); background: var(--screen-field); box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.12); font: 400 14px/1.6 var(--font-display); }
+.scratchpad-body::placeholder { color: var(--screen-muted); }
 .scratchpad-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 18px 0; }
 .scratchpad-footer [role="status"] { min-height: 1.4em; color: var(--screen-muted); font-size: 12px; }
 .dialog-heading { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--header-height); margin: 0 0 20px; padding: 0 18px; background: var(--screen-header); }
@@ -1819,7 +1819,7 @@ dialog::backdrop { background: var(--backdrop); }
 :root[data-theme="desk"] .button:not(.button-quiet):not(.button-secondary).button-danger:not(.button-primary) {
   color: var(--danger);
 }
-:root[data-theme="desk"] .button-primary.button-danger {
+:root[data-theme="desk"] .button.button-primary.button-danger {
   border-color: var(--case-error);
   color: var(--case-ink);
   background: var(--danger);
@@ -1955,4 +1955,14 @@ dialog::backdrop { background: var(--backdrop); }
   border-radius: 2px;
   background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 4px), linear-gradient(180deg, var(--grille-top), var(--grille-bottom));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 3px rgba(0, 0, 0, 0.78), 0 1px 0 var(--case-light);
+}
+
+/* Footer hints: let long rows wrap under their label instead of running into the next column. */
+@media (min-width: 761px) {
+  .keyboard-hint-group-items > span { white-space: normal; line-height: 22px; }
+  .keyboard-hint-group-items > span:has(> .keyboard-hint-sublabel) { padding-left: 76px; text-indent: -76px; }
+  .keyboard-hint-group-items > span > :is(kbd, em, span) { text-indent: 0; }
+}
+@media (min-width: 1051px) {
+  .keyboard-hints { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr); }
 }

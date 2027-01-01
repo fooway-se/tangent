@@ -82,6 +82,13 @@
   --focus-ring: rgba(240, 160, 44, 0.4);
   --signal-stripe: linear-gradient(to bottom, #a85f18 0 25%, #d17a1c 25% 50%, #eba52a 50% 75%, #f4cf68 75% 100%);
 
+  /* Accent as used on the screen. Follows the case accent unless a theme with a
+   * light screen overrides it (the case stays dark while the screen is light). */
+  --screen-accent: var(--accent);
+  --screen-accent-edge: var(--accent-edge);
+  --screen-accent-ink: var(--accent-ink);
+  --screen-focus-ring: var(--focus-ring);
+
   /* Shading that the dark screens use for depth (scanlines, recessed fields) */
   --scanline: rgba(0, 0, 0, 0.28);
   --inset-shade: rgba(0, 0, 0, 0.7);
@@ -304,26 +311,26 @@
   --plate-ink: #f1ecdd;
   --plate-muted: #c5c1b5;
 
-  --screen: #14221b;
-  --screen-rim: #101411;
-  --screen-glow: rgba(170, 206, 130, 0.12);
-  --screen-vignette: rgba(66, 93, 59, 0.12);
-  --screen-ink: #dceab9;
-  --screen-muted: #bfccb0;
+  --screen: #0b0c0d;
+  --screen-rim: #000000;
+  --screen-glow: rgba(225, 230, 235, 0.07);
+  --screen-vignette: rgba(190, 200, 205, 0.09);
+  --screen-ink: #eceee9;
+  --screen-muted: #b9bcb7;
   --screen-header: rgba(255, 255, 255, 0.04);
   --screen-highlight: rgba(255, 255, 255, 0.06);
   --backdrop: rgba(18, 22, 17, 0.66);
-  --screen-panel: #202f29;
-  --screen-control-top: #293a32;
-  --screen-inset: #101814;
-  --screen-field: #0d1511;
-  --screen-border: #53645a;
-  --screen-line: #35463c;
-  --screen-hover: #2a3a30;
-  --screen-track: #0d1712;
-  --screen-group: #273830;
-  --screen-group-top: #3a4a40;
-  --screen-group-bottom: #303f36;
+  --screen-panel: #161819;
+  --screen-control-top: #222527;
+  --screen-inset: #060707;
+  --screen-field: #000000;
+  --screen-border: #54595a;
+  --screen-line: #303436;
+  --screen-hover: #232628;
+  --screen-track: #060707;
+  --screen-group: #1b1e1f;
+  --screen-group-top: #2c3031;
+  --screen-group-bottom: #232627;
 
   --accent: #ff766e;
   --accent-edge: #9d4039;
@@ -333,7 +340,7 @@
   --danger: #ff766e;
   --power-light: #d7a449;
   --focus-ring: rgba(255, 118, 110, 0.48);
-  --signal-stripe: linear-gradient(to right, #c8443f 0 14%, #242624 14% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 88%, #c8443f 88% 94%, #242624 94% 100%);
 }
 
 /* Cassette & Colour: graphite CPC case, blue CRT, and green/red/blue key signals. */
@@ -427,10 +434,10 @@
   --key-ink: #202122;
   --key-depth: 1px;
   --key-depth-lg: 1px;
-  --content-button-top: #111314;
-  --content-button-bottom: #050607;
-  --content-button-edge: #383b3c;
-  --content-button-ink: #e3e5e2;
+  --content-button-top: #ffffff;
+  --content-button-bottom: #dcdcd6;
+  --content-button-edge: #6a6a64;
+  --content-button-ink: #111111;
 
   --cap-top: #151617;
   --cap-bottom: #08090a;
@@ -439,36 +446,45 @@
   --plate-ink: #f1f3ef;
   --plate-muted: #c6cac7;
 
-  --screen: #050607;
+  --screen: #e9e9e4;
   --screen-rim: #000000;
-  --screen-glow: rgba(220, 230, 225, 0.04);
-  --screen-vignette: rgba(130, 150, 145, 0.06);
-  --screen-ink: #f1f2ef;
-  --screen-muted: #bdc3c1;
-  --screen-header: rgba(255, 255, 255, 0.04);
-  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --screen-glow: rgba(255, 255, 255, 0.7);
+  --screen-vignette: rgba(60, 60, 50, 0.16);
+  --screen-ink: #111111;
+  --screen-muted: #45453f;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(0, 0, 0, 0.74);
-  --screen-panel: #101214;
-  --screen-control-top: #1a1c1e;
-  --screen-inset: #030405;
-  --screen-field: #000000;
-  --screen-border: #555b5a;
-  --screen-line: #303436;
-  --screen-hover: #1a1d1e;
-  --screen-track: #090b0c;
-  --screen-group: #17191a;
-  --screen-group-top: #292c2d;
-  --screen-group-bottom: #202223;
+  --screen-panel: #f4f4f0;
+  --screen-control-top: #ffffff;
+  --screen-inset: #ffffff;
+  --screen-field: #ffffff;
+  --screen-border: #8c8c86;
+  --screen-line: #8c8c86;
+  --screen-hover: #ffffff;
+  --screen-track: #d2d2ca;
+  --screen-group: #f4f4f0;
+  --screen-group-top: #ffffff;
+  --screen-group-bottom: #f4f4f0;
 
   --accent: #c64032;
   --accent-edge: #78251d;
   --accent-ink: #fff4ef;
   --accent-shine: rgba(255, 255, 255, 0.3);
-  --success: #a4d7b1;
-  --danger: #ffa99e;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #d9dcda;
   --focus-ring: rgba(198, 64, 50, 0.5);
   --signal-stripe: linear-gradient(to bottom, #c64032 0 20%, #d5d6d2 20% 40%, #a4a7a4 40% 60%, #696d6c 60% 80%, #292b2c 80% 100%);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(60, 60, 50, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(60, 60, 50, 0.07);
+  --screen-accent: #9a2418;
+  --screen-accent-edge: #66160e;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(154, 36, 24, 0.4);
 }
 
 /* Stripe & Signal: warm 800XL shell, dark keybed, silver controls, and a quiet Atari stripe. */
@@ -631,30 +647,30 @@
   --plate-ink: #f0ecdf;
   --plate-muted: #c4c5bb;
 
-  --screen: #0b1510;
-  --screen-rim: #060907;
-  --screen-glow: rgba(155, 194, 122, 0.07);
-  --screen-vignette: rgba(100, 140, 80, 0.06);
-  --screen-ink: #d3dfc6;
-  --screen-muted: #b0c39f;
+  --screen: #0b0c0d;
+  --screen-rim: #000000;
+  --screen-glow: rgba(225, 230, 235, 0.07);
+  --screen-vignette: rgba(190, 200, 205, 0.09);
+  --screen-ink: #eceee9;
+  --screen-muted: #b9bcb7;
   --screen-header: rgba(238, 239, 225, 0.045);
   --screen-highlight: rgba(238, 239, 225, 0.07);
   --backdrop: rgba(10, 14, 11, 0.76);
-  --screen-panel: #17211a;
-  --screen-control-top: #202a22;
-  --screen-inset: #080f0b;
-  --screen-field: #080e0a;
-  --screen-border: #414d42;
-  --screen-line: #2b382d;
-  --screen-hover: #242f26;
-  --screen-track: #080e0a;
-  --screen-group: #19231b;
-  --screen-group-top: #333f34;
-  --screen-group-bottom: #252f27;
+  --screen-panel: #161819;
+  --screen-control-top: #222527;
+  --screen-inset: #060707;
+  --screen-field: #000000;
+  --screen-border: #54595a;
+  --screen-line: #303436;
+  --screen-hover: #232628;
+  --screen-track: #060707;
+  --screen-group: #1b1e1f;
+  --screen-group-top: #2c3031;
+  --screen-group-bottom: #232627;
 
-  --accent: #b8ce9d;
-  --accent-edge: #708253;
-  --accent-ink: #1d2617;
+  --accent: #d9dbd5;
+  --accent-edge: #85887f;
+  --accent-ink: #17181a;
   --accent-shine: rgba(255, 255, 255, 0.34);
   --special-key: #f0942e;
   --special-key-edge: #9d581a;
@@ -662,8 +678,8 @@
   --success: #a4d98a;
   --danger: #ff9d89;
   --power-light: #d94e43;
-  --focus-ring: rgba(184, 206, 157, 0.48);
-  --signal-stripe: linear-gradient(to right, #232625 0 42%, #c9c5bb 42% 96%, #a8bd91 96% 100%);
+  --focus-ring: rgba(217, 219, 213, 0.5);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #232625 82% 88%, #c9c5bb 88% 94%, #a8bd91 94% 100%);
 
   --radius-screen: 8px;
   --radius-panel: 3px;
@@ -705,36 +721,36 @@
   --plate-ink: #f0f0ed;
   --plate-muted: #bdc0be;
 
-  --screen: #10294d;
-  --screen-rim: #0d1b31;
-  --screen-glow: rgba(144, 184, 242, 0.1);
-  --screen-vignette: rgba(73, 113, 178, 0.12);
-  --screen-ink: #e6edfa;
-  --screen-muted: #c0cfe7;
-  --screen-header: rgba(255, 255, 255, 0.05);
-  --screen-highlight: rgba(255, 255, 255, 0.07);
+  --screen: #8fdce4;
+  --screen-rim: #2f8c98;
+  --screen-glow: rgba(255, 255, 255, 0.3);
+  --screen-vignette: rgba(0, 60, 70, 0.16);
+  --screen-ink: #07181b;
+  --screen-muted: #1c3d42;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(12, 19, 31, 0.7);
-  --screen-panel: #183866;
-  --screen-control-top: #22467a;
-  --screen-inset: #0b1e3a;
-  --screen-field: #09182e;
-  --screen-border: #435f83;
-  --screen-line: #2c4b74;
-  --screen-hover: #214477;
-  --screen-track: #0b1e3a;
-  --screen-group: #244578;
-  --screen-group-top: #35578a;
-  --screen-group-bottom: #2a4b7a;
+  --screen-panel: #b4e8ed;
+  --screen-control-top: #d6f4f6;
+  --screen-inset: #d6f4f6;
+  --screen-field: #d6f4f6;
+  --screen-border: #3d858f;
+  --screen-line: #3d858f;
+  --screen-hover: #d6f4f6;
+  --screen-track: #6fc0ca;
+  --screen-group: #b4e8ed;
+  --screen-group-top: #d6f4f6;
+  --screen-group-bottom: #b4e8ed;
 
   --accent: #ff7c6a;
   --accent-edge: #982f2d;
   --accent-ink: #21100f;
   --accent-shine: rgba(255, 255, 255, 0.34);
-  --success: #9cdaa9;
-  --danger: #ff9f91;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #f04c43;
   --focus-ring: rgba(255, 124, 106, 0.52);
-  --signal-stripe: linear-gradient(to right, #222526 0 42%, #c9c6bd 42% 96%, #e64b43 96% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #222526 82% 88%, #c9c6bd 88% 94%, #e64b43 94% 100%);
 
   --radius-screen: 8px;
   --radius-panel: 4px;
@@ -742,6 +758,15 @@
   --radius-cap: 2px;
   --key-depth: 2px;
   --key-depth-lg: 3px;
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(0, 60, 70, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(0, 60, 70, 0.07);
+  --screen-accent: #111111;
+  --screen-accent-edge: #000000;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(0, 0, 0, 0.4);
 }
 
 /* Blue & Byte: ivory VIC-20 case, black keybed, and cobalt display. */
@@ -776,35 +801,35 @@
   --plate-ink: #f1ead9;
   --plate-muted: #c8c0ae;
 
-  --screen: #153e96;
-  --screen-rim: #101722;
-  --screen-glow: rgba(123, 178, 255, 0.1);
-  --screen-vignette: rgba(4, 25, 82, 0.13);
-  --screen-ink: #f0f3f6;
-  --screen-muted: #c5d3e4;
-  --screen-header: rgba(255, 255, 255, 0.055);
-  --screen-highlight: rgba(255, 255, 255, 0.08);
+  --screen: #fbfbf6;
+  --screen-rim: #8fe0e6;
+  --screen-glow: rgba(255, 255, 255, 0.7);
+  --screen-vignette: rgba(40, 70, 130, 0.16);
+  --screen-ink: #232a8c;
+  --screen-muted: #434895;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(6, 19, 39, 0.74);
-  --screen-panel: #183982;
-  --screen-control-top: #1b438c;
-  --screen-inset: #102857;
-  --screen-field: #122d62;
-  --screen-border: #617da9;
-  --screen-line: #2b4b83;
-  --screen-hover: #20478d;
-  --screen-track: #0d2450;
-  --screen-group: #153574;
-  --screen-group-top: #2b4d86;
-  --screen-group-bottom: #20417c;
+  --screen-panel: #eef3f5;
+  --screen-control-top: #ffffff;
+  --screen-inset: #ffffff;
+  --screen-field: #ffffff;
+  --screen-border: #8fadba;
+  --screen-line: #8fadba;
+  --screen-hover: #ffffff;
+  --screen-track: #d6e4ea;
+  --screen-group: #eef3f5;
+  --screen-group-top: #ffffff;
+  --screen-group-bottom: #eef3f5;
 
-  --accent: #f0a13b;
-  --accent-edge: #a45f16;
-  --accent-ink: #24180c;
+  --accent: #d9b47c;
+  --accent-edge: #96743f;
+  --accent-ink: #241a0c;
   --accent-shine: rgba(255, 255, 255, 0.42);
-  --success: #96d985;
-  --danger: #ff9d8b;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #e95643;
-  --focus-ring: rgba(240, 161, 59, 0.52);
+  --focus-ring: rgba(217, 180, 124, 0.6);
   --signal-stripe: linear-gradient(to right, #d94a3b 0 20%, #ef8e2e 20% 40%, #f2cf49 40% 60%, #5cae67 60% 80%, #398bc4 80% 100%);
 
   --radius-screen: 10px;
@@ -813,6 +838,15 @@
   --radius-cap: 2px;
   --key-depth: 2px;
   --key-depth-lg: 3px;
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(40, 70, 130, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(40, 70, 130, 0.07);
+  --screen-accent: #232a8c;
+  --screen-accent-edge: #151a5c;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(35, 42, 140, 0.4);
 }
 
 /* Cartridge & Cobalt: warm SVI-style keys around an MSX blue screen. */
@@ -985,36 +1019,45 @@
   --plate-ink: #f2f0e9;
   --plate-muted: #c8c7c1;
 
-  --screen: #17191c;
-  --screen-rim: #101113;
-  --screen-glow: rgba(204, 206, 210, 0.08);
-  --screen-vignette: rgba(236, 232, 217, 0.05);
-  --screen-ink: #f1efe9;
-  --screen-muted: #c4c3bd;
-  --screen-header: rgba(255, 255, 255, 0.035);
-  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --screen: #f5f5f2;
+  --screen-rim: #000000;
+  --screen-glow: rgba(255, 255, 255, 0.7);
+  --screen-vignette: rgba(40, 40, 30, 0.16);
+  --screen-ink: #000000;
+  --screen-muted: #3f3f3b;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(22, 23, 25, 0.72);
-  --screen-panel: #292b30;
-  --screen-control-top: #383a40;
-  --screen-inset: #101114;
-  --screen-field: #1d1f23;
-  --screen-border: #46484e;
-  --screen-line: #34363b;
-  --screen-hover: #35373d;
-  --screen-track: #101114;
-  --screen-group: #2f3136;
-  --screen-group-top: #45474d;
-  --screen-group-bottom: #383a40;
+  --screen-panel: #ffffff;
+  --screen-control-top: #ffffff;
+  --screen-inset: #ffffff;
+  --screen-field: #ffffff;
+  --screen-border: #55554f;
+  --screen-line: #55554f;
+  --screen-hover: #ffffff;
+  --screen-track: #d6d6cf;
+  --screen-group: #ffffff;
+  --screen-group-top: #ffffff;
+  --screen-group-bottom: #ffffff;
 
   --accent: #a6c1d1;
   --accent-edge: #648398;
   --accent-ink: #252b2f;
   --accent-shine: rgba(255, 255, 255, 0.48);
-  --success: #8bd0a0;
-  --danger: #ff9a8c;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #d34f4f;
   --focus-ring: rgba(166, 193, 209, 0.48);
-  --signal-stripe: linear-gradient(to bottom, #f2f0e9 0 25%, #b9b8b4 25% 50%, #8e9eb0 50% 75%, #d8836c 75% 100%);
+  --signal-stripe: repeating-linear-gradient(to bottom, #000000 0 1px, #f5f5f2 1px 3px);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(40, 40, 30, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(40, 40, 30, 0.07);
+  --screen-accent: #000000;
+  --screen-accent-edge: #000000;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(0, 0, 0, 0.35);
 }
 
 /* Copper & Chroma: warm A500 plastic, dark keyboard panel, and Workbench blue. */
@@ -1077,7 +1120,7 @@
   --danger: #ffaaa0;
   --power-light: #ff9d2e;
   --focus-ring: rgba(255, 178, 63, 0.55);
-  --signal-stripe: linear-gradient(to right, #004b98 0 25%, #f2f0e8 25% 50%, #17191c 50% 75%, #ff9d2e 75% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #f2f0e8 82% 88%, #17191c 88% 94%, #ff9d2e 94% 100%);
 
   --scanline: rgba(0, 0, 0, 0.12);
   --inset-shade: rgba(0, 0, 0, 0.45);
@@ -1420,7 +1463,7 @@
   --danger: #ff9c82;
   --power-light: #eb7b34;
   --focus-ring: rgba(235, 154, 67, 0.5);
-  --signal-stripe: linear-gradient(to right, #171916 0 25%, #f16312 25% 50%, #171916 50% 75%, #f16312 75% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #f16312 82% 88%, #171916 88% 94%, #f16312 94% 100%);
 }
 
 /* Daisy & Data Pack: paper keys, black function keys, and the ADAM rainbow badge. */
@@ -1582,36 +1625,45 @@
   --plate-ink: #f3f1eb;
   --plate-muted: #c8c6c1;
 
-  --screen: #081a30;
-  --screen-rim: #050e1a;
-  --screen-glow: rgba(58, 166, 216, 0.14);
-  --screen-vignette: rgba(39, 113, 178, 0.09);
-  --screen-ink: #f1eee5;
-  --screen-muted: #bdc9d3;
-  --screen-header: rgba(255, 255, 255, 0.04);
-  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --screen: #e9e9e4;
+  --screen-rim: #000000;
+  --screen-glow: rgba(255, 255, 255, 0.7);
+  --screen-vignette: rgba(60, 60, 50, 0.16);
+  --screen-ink: #111111;
+  --screen-muted: #45453f;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(6, 13, 22, 0.78);
-  --screen-panel: #1b2d41;
-  --screen-control-top: #29415a;
-  --screen-inset: #09172a;
-  --screen-field: #0c1d32;
-  --screen-border: #45617a;
-  --screen-line: #2d4358;
-  --screen-hover: #263e56;
-  --screen-track: #091729;
-  --screen-group: #182b3e;
-  --screen-group-top: #36536d;
-  --screen-group-bottom: #263f56;
+  --screen-panel: #f4f4f0;
+  --screen-control-top: #ffffff;
+  --screen-inset: #ffffff;
+  --screen-field: #ffffff;
+  --screen-border: #8c8c86;
+  --screen-line: #8c8c86;
+  --screen-hover: #ffffff;
+  --screen-track: #d2d2ca;
+  --screen-group: #f4f4f0;
+  --screen-group-top: #ffffff;
+  --screen-group-bottom: #f4f4f0;
 
   --accent: #39a6d7;
   --accent-edge: #17658e;
   --accent-ink: #081927;
   --accent-shine: rgba(255, 255, 255, 0.48);
-  --success: #7ECB72;
-  --danger: #ff887e;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #49BAD2;
   --focus-ring: rgba(57, 166, 215, 0.55);
   --signal-stripe: linear-gradient(to bottom, #3784b4 0 22%, #34383d 22% 58%, #3784b4 58% 80%, #34383d 80% 100%);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(60, 60, 50, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(60, 60, 50, 0.07);
+  --screen-accent: #0b5578;
+  --screen-accent-edge: #073a53;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(11, 85, 120, 0.4);
 }
 
 /* Wedge & Raster: pale case, black keys, and Dragon's multicolour badge. */
@@ -1646,36 +1698,45 @@
   --plate-ink: #f2ead9;
   --plate-muted: #c7bda9;
 
-  --screen: #111F1B;
-  --screen-rim: #080f0d;
-  --screen-glow: rgba(83, 139, 199, 0.12);
-  --screen-vignette: rgba(194, 54, 51, 0.08);
-  --screen-ink: #F1EADB;
-  --screen-muted: #c3c8b6;
-  --screen-header: rgba(255, 255, 255, 0.04);
-  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --screen: #9fd98c;
+  --screen-rim: #10240f;
+  --screen-glow: rgba(255, 255, 255, 0.3);
+  --screen-vignette: rgba(10, 50, 10, 0.16);
+  --screen-ink: #08200a;
+  --screen-muted: #1c3d18;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.5);
   --backdrop: rgba(16, 11, 8, 0.78);
-  --screen-panel: #1b2c25;
-  --screen-control-top: #2a3e34;
-  --screen-inset: #0c1713;
-  --screen-field: #111b16;
-  --screen-border: #43584c;
-  --screen-line: #2e4138;
-  --screen-hover: #2b4036;
-  --screen-track: #0a1510;
-  --screen-group: #182821;
-  --screen-group-top: #365045;
-  --screen-group-bottom: #273c32;
+  --screen-panel: #b4e3a4;
+  --screen-control-top: #cdeec1;
+  --screen-inset: #cdeec1;
+  --screen-field: #cdeec1;
+  --screen-border: #3f7a32;
+  --screen-line: #3f7a32;
+  --screen-hover: #cdeec1;
+  --screen-track: #83bd72;
+  --screen-group: #b4e3a4;
+  --screen-group-top: #cdeec1;
+  --screen-group-bottom: #b4e3a4;
 
   --accent: #6FA9E8;
   --accent-edge: #3d6c9f;
   --accent-ink: #14243a;
   --accent-shine: rgba(255, 255, 255, 0.48);
-  --success: #88bd70;
-  --danger: #EF6962;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #d7443c;
   --focus-ring: rgba(111, 169, 232, 0.52);
   --signal-stripe: linear-gradient(to right, #d63d3b 0 25%, #f1d23d 25% 50%, #43a458 50% 75%, #315fae 75% 100%);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(10, 50, 10, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(10, 50, 10, 0.07);
+  --screen-accent: #123a72;
+  --screen-accent-edge: #0a2448;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(18, 58, 114, 0.4);
 }
 
 /* Color BASIC & RGB: CoCo 2's cream case, dark keywell, green display, and badge colors. */
@@ -1684,19 +1745,19 @@
   --night-glow: #32402a;
   --night-muted: #dce8d0;
 
-  --case-top: #e9e1cf;
-  --case-mid: #d9cfbc;
-  --case-bottom: #c9bea7;
-  --case-shade: #a89d84;
-  --case-edge: #857962;
-  --case-light: #f5efdf;
-  --case-ink: #292821;
-  --case-muted: #4a463c;
+  --case-top: #e6e8e9;
+  --case-mid: #d5d8da;
+  --case-bottom: #c2c6c9;
+  --case-shade: #8f9497;
+  --case-edge: #71767a;
+  --case-light: #f6f7f8;
+  --case-ink: #24272a;
+  --case-muted: #41464a;
   --case-error: #a73027;
-  --vent-dark: #a99f87;
-  --vent-light: #e8e1d0;
-  --footer-top: #d4c9b3;
-  --footer-bottom: #c2b69d;
+  --vent-dark: #a4a9ac;
+  --vent-light: #eef0f1;
+  --footer-top: #d2d5d7;
+  --footer-bottom: #bbbfc2;
 
   --key-top: #fffbed;
   --key-bottom: #e4ddcc;
@@ -1710,26 +1771,26 @@
   --plate-ink: #efeee6;
   --plate-muted: #c4c6b9;
 
-  --screen: #081a10;
-  --screen-rim: #040d08;
-  --screen-glow: rgba(114, 186, 90, 0.13);
-  --screen-vignette: rgba(57, 120, 55, 0.09);
-  --screen-ink: #b3e5a5;
-  --screen-muted: #91bd84;
-  --screen-header: rgba(255, 255, 255, 0.04);
-  --screen-highlight: rgba(255, 255, 255, 0.07);
+  --screen: #9fd98c;
+  --screen-rim: #10240f;
+  --screen-glow: rgba(255, 255, 255, 0.3);
+  --screen-vignette: rgba(10, 50, 10, 0.16);
+  --screen-ink: #08200a;
+  --screen-muted: #1c3d18;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.5);
   --backdrop: rgba(12, 17, 11, 0.76);
-  --screen-panel: #13271a;
-  --screen-control-top: #1e3522;
-  --screen-inset: #07140b;
-  --screen-field: #09170d;
-  --screen-border: #435a3d;
-  --screen-line: #243a26;
-  --screen-hover: #203a24;
-  --screen-track: #07140b;
-  --screen-group: #13271a;
-  --screen-group-top: #324a35;
-  --screen-group-bottom: #243c28;
+  --screen-panel: #b4e3a4;
+  --screen-control-top: #cdeec1;
+  --screen-inset: #cdeec1;
+  --screen-field: #cdeec1;
+  --screen-border: #3f7a32;
+  --screen-line: #3f7a32;
+  --screen-hover: #cdeec1;
+  --screen-track: #83bd72;
+  --screen-group: #b4e3a4;
+  --screen-group-top: #cdeec1;
+  --screen-group-bottom: #b4e3a4;
 
   --accent: #8ecf6c;
   --accent-edge: #567d3f;
@@ -1739,17 +1800,17 @@
   --special-key-deep: #b61f24;
   --special-key-edge: #7f1d1d;
   --special-key-ink: #ffffff;
-  --success: #79c968;
-  --danger: #ff9380;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #e34b43;
   --focus-ring: rgba(142, 207, 108, 0.48);
   --signal-stripe: linear-gradient(to right, #d9453f 0 33.33%, #37924b 33.33% 66.66%, #3268b7 66.66% 100%);
 
-  --scanline: rgba(0, 0, 0, 0.22);
-  --inset-shade: rgba(0, 0, 0, 0.52);
-  --inset-shade-soft: rgba(0, 0, 0, 0.38);
-  --inset-wash: rgba(0, 0, 0, 0.18);
-  --inset-wash-strong: rgba(0, 0, 0, 0.28);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(10, 50, 10, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(10, 50, 10, 0.07);
 
   --radius-screen: 8px;
   --radius-panel: 3px;
@@ -1757,6 +1818,10 @@
   --radius-cap: 2px;
   --key-depth: 2px;
   --key-depth-lg: 3px;
+  --screen-accent: #86150f;
+  --screen-accent-edge: #560c08;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(134, 21, 15, 0.4);
 }
 
 /* Ivory & Assembly: Atom's cream shell, charcoal keyboard, and Acorn green. */
@@ -1888,7 +1953,7 @@
   --danger: #f18475;
   --power-light: #d9473b;
   --focus-ring: rgba(97, 169, 209, 0.5);
-  --signal-stripe: linear-gradient(to right, #171a1e 0 35%, #286e9e 35% 43%, #171a1e 43% 70%, #d2b26e 70% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #286e9e 82% 88%, #171a1e 88% 94%, #d2b26e 94% 100%);
 }
 
 /* Membrane & Gold: pale Atari plastic, dark membrane bed, and yellow badge and function keys. */
@@ -1952,7 +2017,7 @@
   --danger: #e77668;
   --power-light: #ce4a3e;
   --focus-ring: rgba(230, 185, 54, 0.5);
-  --signal-stripe: linear-gradient(to right, #2a251c 0 28%, #e6b936 28% 76%, #f2e5c9 76% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #e6b936 82% 88%, #2a251c 88% 94%, #f2e5c9 94% 100%);
   --special-key: #e6b936;
   --special-key-deep: #c68f1d;
   --special-key-edge: #866116;
@@ -1985,10 +2050,10 @@
   --key-ink: #ffffff;
   --key-depth: 1px;
   --key-depth-lg: 1px;
-  --content-button-top: #3d6f9e;
-  --content-button-bottom: #2b5279;
-  --content-button-edge: #1d3d5c;
-  --content-button-ink: #ffffff;
+  --content-button-top: #ffffff;
+  --content-button-bottom: #dcdcd6;
+  --content-button-edge: #6a6a64;
+  --content-button-ink: #111111;
 
   --cap-top: #151617;
   --cap-bottom: #08090a;
@@ -1997,36 +2062,45 @@
   --plate-ink: #f1f3ef;
   --plate-muted: #c6cac7;
 
-  --screen: #050607;
+  --screen: #e9e9e4;
   --screen-rim: #000000;
-  --screen-glow: rgba(220, 230, 225, 0.04);
-  --screen-vignette: rgba(130, 150, 145, 0.06);
-  --screen-ink: #f1f2ef;
-  --screen-muted: #bdc3c1;
-  --screen-header: rgba(255, 255, 255, 0.04);
-  --screen-highlight: rgba(255, 255, 255, 0.06);
+  --screen-glow: rgba(255, 255, 255, 0.7);
+  --screen-vignette: rgba(60, 60, 50, 0.16);
+  --screen-ink: #111111;
+  --screen-muted: #45453f;
+  --screen-header: rgba(0, 0, 0, 0.03);
+  --screen-highlight: rgba(255, 255, 255, 0.85);
   --backdrop: rgba(0, 0, 0, 0.74);
-  --screen-panel: #101214;
-  --screen-control-top: #1a1c1e;
-  --screen-inset: #030405;
-  --screen-field: #000000;
-  --screen-border: #555b5a;
-  --screen-line: #303436;
-  --screen-hover: #1a1d1e;
-  --screen-track: #090b0c;
-  --screen-group: #17191a;
-  --screen-group-top: #292c2d;
-  --screen-group-bottom: #202223;
+  --screen-panel: #f4f4f0;
+  --screen-control-top: #ffffff;
+  --screen-inset: #ffffff;
+  --screen-field: #ffffff;
+  --screen-border: #8c8c86;
+  --screen-line: #8c8c86;
+  --screen-hover: #ffffff;
+  --screen-track: #d2d2ca;
+  --screen-group: #f4f4f0;
+  --screen-group-top: #ffffff;
+  --screen-group-bottom: #f4f4f0;
 
   --accent: #e09a3a;
   --accent-edge: #9c6120;
   --accent-ink: #2c2114;
   --accent-shine: rgba(255, 255, 255, 0.3);
-  --success: #a4d7b1;
-  --danger: #ffa99e;
+  --success: #0d4a18;
+  --danger: #7a0e08;
   --power-light: #d97032;
   --focus-ring: rgba(224, 154, 58, 0.48);
-  --signal-stripe: linear-gradient(to right, #f0ede4 0 24%, #4d82b3 24% 52%, #e09a3a 52% 70%, #13171b 70% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #f0ede4 82% 88%, #4d82b3 88% 94%, #e09a3a 94% 100%);
+  --scanline: rgba(0, 0, 0, 0);
+  --inset-shade: rgba(60, 60, 50, 0.18);
+  --inset-shade-soft: rgba(0, 0, 0, 0.08);
+  --inset-wash: rgba(0, 0, 0, 0);
+  --inset-wash-strong: rgba(60, 60, 50, 0.07);
+  --screen-accent: #1f5180;
+  --screen-accent-edge: #143754;
+  --screen-accent-ink: #ffffff;
+  --screen-focus-ring: rgba(31, 81, 128, 0.4);
 }
 
 /* Keys & Cartridge: Sord’s two-tone case, charcoal keyboard, and cartridge colors. */
@@ -2090,7 +2164,7 @@
   --danger: #e67c61;
   --power-light: #e0b343;
   --focus-ring: rgba(227, 189, 85, 0.48);
-  --signal-stripe: linear-gradient(to right, #252827 0 28%, #d2ad38 28% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 88%, #252827 88% 94%, #d2ad38 94% 100%);
 }
 
 /* Hit Bit & Hotkey: a dark Sony shell, pale keycaps, blue function keys, and a red stop key. */
@@ -2162,7 +2236,7 @@
   --danger: #ef7456;
   --power-light: #f05a3b;
   --focus-ring: rgba(75, 156, 217, 0.35);
-  --signal-stripe: linear-gradient(to right, #202328 0 32%, #67b5e5 32% 42%, #d95537 42% 50%, #d9e0e0 50% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #67b5e5 82% 88%, #d95537 88% 94%, #d9e0e0 94% 100%);
   --special-key: #d95537;
   --special-key-deep: #b93c2a;
   --special-key-edge: #7b271d;
@@ -2244,7 +2318,7 @@
   --danger: #e7795d;
   --power-light: #e4bb48;
   --focus-ring: rgba(74, 145, 211, 0.36);
-  --signal-stripe: linear-gradient(to right, #202529 0 34%, #56a9e3 34% 43%, #e4bb48 43% 51%, #d2d1c9 51% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #56a9e3 82% 88%, #e4bb48 88% 94%, #d2d1c9 94% 100%);
   --special-key: #e4bb48;
   --special-key-deep: #bd8b28;
   --special-key-edge: #80601c;
@@ -2326,7 +2400,7 @@
   --danger: #ed826b;
   --power-light: #72b78b;
   --focus-ring: rgba(198, 75, 140, 0.34);
-  --signal-stripe: linear-gradient(to right, #34383b 0 30%, #e078a5 30% 39%, #72b78b 39% 48%, #d5d6d3 48% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #e078a5 82% 88%, #72b78b 88% 94%, #d5d6d3 94% 100%);
   --special-key: #b53e7c;
   --special-key-deep: #8e2f61;
   --special-key-edge: #622046;
@@ -2490,7 +2564,7 @@
   --danger: #a92f2f;
   --power-light: #bd3b37;
   --focus-ring: rgba(49, 95, 138, 0.32);
-  --signal-stripe: linear-gradient(to right, #d6d0c2 0 38%, #bd3b37 38% 46%, #37779a 46% 54%, #e4e0d4 54% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #bd3b37 82% 88%, #37779a 88% 94%, #e4e0d4 94% 100%);
   --special-key: #bd3b37;
   --special-key-deep: #982b28;
   --special-key-edge: #6b1d1a;
@@ -2554,7 +2628,7 @@
   --backdrop: rgba(5, 12, 19, 0.56);
   --screen-panel: #c7e4f0;
   --screen-control-top: #89b9d1;
-  --screen-inset: #8ab4c8;
+  --screen-inset: #dff1f8;
   --screen-field: #edf8fc;
   --screen-border: #4e849c;
   --screen-line: #9fc8d8;
@@ -2572,7 +2646,7 @@
   --danger: #983530;
   --power-light: #4bafc6;
   --focus-ring: rgba(54, 117, 153, 0.35);
-  --signal-stripe: linear-gradient(to right, #20252a 0 34%, #2371a8 34% 44%, #e2b63e 44% 51%, #e5e3d8 51% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #2371a8 82% 88%, #e2b63e 88% 94%, #e5e3d8 94% 100%);
   --special-key: #2371a8;
   --special-key-deep: #18547f;
   --special-key-edge: #113c5b;
@@ -2654,7 +2728,7 @@
   --danger: #ff8875;
   --power-light: #48b56b;
   --focus-ring: rgba(227, 75, 59, 0.42);
-  --signal-stripe: linear-gradient(to right, #171a18 0 25%, #f2f4f2 25% 35%, #d63f33 35% 45%, #48b56b 45% 55%, #171a18 55% 100%);
+  --signal-stripe: linear-gradient(to right, transparent 0 82%, #f2f4f2 82% 88%, #d63f33 88% 94%, #48b56b 94% 100%);
   --special-key: #d63f33;
   --special-key-deep: #b52e25;
   --special-key-edge: #70211c;
@@ -2977,4 +3051,46 @@
   --chevron-pc88: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23282624' stroke-width='1.8'/%3E%3C/svg%3E");
   --chevron-silver: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%2325292b' stroke-width='1.8'/%3E%3C/svg%3E");
   --chevron-desk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23262724' stroke-width='1.8'/%3E%3C/svg%3E");
+}
+
+/* Everything drawn on the screen takes the screen accent. --progress-fill is
+ * repeated because it resolves var(--accent) where it is declared. */
+:root :is(.workspace-screen, .project-chat-column, .login-panel, .guest-main, dialog) {
+  --accent: var(--screen-accent);
+  --accent-edge: var(--screen-accent-edge);
+  --accent-ink: var(--screen-accent-ink);
+  --focus-ring: var(--screen-focus-ring);
+  --progress-fill: repeating-linear-gradient(90deg, var(--accent) 0 9px, transparent 9px 11px);
+}
+
+/* Light screens: dark select arrows (all of them), and for the converted themes white text on filled danger buttons. */
+:root:is([data-theme="mono"], [data-theme="blue"], [data-theme="silver"], [data-theme="desktop"], [data-theme="zx80"], [data-theme="oric-1"], [data-theme="coco-2"], [data-theme="dragon-32"], [data-theme="plus-4"], [data-theme="archimedes-a3000"], [data-theme="aquarius"], [data-theme="clean"]) :is(.workspace-screen, .project-chat-column, .login-panel, .guest-main, dialog) {
+  --chevron-light: var(--chevron-silver);
+}
+:root:is([data-theme="mono"], [data-theme="blue"], [data-theme="silver"], [data-theme="desktop"], [data-theme="zx80"], [data-theme="oric-1"], [data-theme="coco-2"], [data-theme="dragon-32"], [data-theme="aquarius"], [data-theme="archimedes-a3000"], [data-theme="clean"]) :is(.workspace-screen, dialog) .button-primary.button-danger {
+  color: #ffffff;
+}
+
+/* CPC 464: the Esc key is red. */
+:root[data-theme="cassette"] .dialog-heading .button-quiet {
+  border: 1px solid #7d201c;
+  border-radius: var(--radius-key);
+  color: #ffffff;
+  background: #b8302a;
+}
+
+/* Dark-case themes with a light --danger: --case-ink is light there, so filled danger buttons need dark text. */
+:root:is([data-theme="rainbow"], [data-theme="cassette"], [data-theme="x68000"], [data-theme="sony-msx2"], [data-theme="sega-sc-3000"], [data-theme="sinclair-ql"], [data-theme="clean-dark"]) :is(.workspace-screen, dialog) .button.button-primary.button-danger {
+  color: #1c0906;
+}
+
+/* Secondary button text was too faint on these screens. */
+:root:is([data-theme="jupiter-ace"], [data-theme="fm-towns"], [data-theme="aquarius"]) .github-connect-button {
+  color: var(--screen-ink);
+}
+
+/* Altair's keycap face fades into --case-error, so neither ink works on it: use a solid dark red. */
+:root[data-theme="altair"] :is(.workspace-screen, dialog) .button.button-primary.button-danger {
+  color: #fff;
+  background: var(--case-error);
 }
