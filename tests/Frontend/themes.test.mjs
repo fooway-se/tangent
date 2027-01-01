@@ -187,23 +187,25 @@ test('new computer palettes pick out their case, keyboard and signal colors', ()
   assert.equal(pet['--plate'], '#171a1e');
   assert.equal(pet['--accent'], '#61a9d1');
   assert.equal(pet['--special-key'], '#c33b36');
-  assert.equal(pet['--signal-stripe'], 'linear-gradient(to right, #171a1e 0 35%, #286e9e 35% 43%, #171a1e 43% 70%, #d2b26e 70% 100%)');
+  assert.equal(pet['--signal-stripe'], 'linear-gradient(to right, transparent 0 82%, #286e9e 82% 88%, #171a1e 88% 94%, #d2b26e 94% 100%)');
   assert.match(pet['--screen'], /^#[01][\da-f]{5}$/i);
   assert.match(pet['--screen-ink'], /^#[\da-f]{6}$/i);
-  assert.match(atari['--signal-stripe'], /#2a251c.*#e6b936/i);
+  assert.equal(atari['--signal-stripe'], 'linear-gradient(to right, transparent 0 82%, #e6b936 82% 88%, #2a251c 88% 94%, #f2e5c9 94% 100%)');
   assert.equal(atari['--special-key'], '#e6b936');
   assert.equal(zx80['--key-top'], '#3d6f9e');
   assert.equal(zx80['--key-ink'], '#ffffff');
-  assert.equal(zx80['--content-button-top'], '#3d6f9e');
-  assert.equal(zx80['--content-button-bottom'], '#2b5279');
-  assert.equal(zx80['--content-button-ink'], '#ffffff');
-  for (const background of [zx80['--key-top'], zx80['--key-bottom'], zx80['--content-button-top'], zx80['--content-button-bottom']]) {
-    assert.ok(contrast('#ffffff', background) >= 4.5, `ZX80 button text on ${background} has sufficient contrast`);
+  assert.equal(zx80['--content-button-top'], '#ffffff');
+  assert.equal(zx80['--content-button-bottom'], '#dcdcd6');
+  assert.equal(zx80['--content-button-ink'], '#111111');
+  for (const prefix of ['--key', '--content-button']) {
+    for (const finish of ['top', 'bottom']) {
+      assert.ok(contrast(zx80[`${prefix}-ink`], zx80[`${prefix}-${finish}`]) >= 4.5, `ZX80 ${prefix} text on ${finish} has sufficient contrast`);
+    }
   }
   assert.equal(zx80['--accent'], '#e09a3a');
   assert.equal(sord['--key-top'], '#34383b');
   assert.equal(sord['--accent'], '#e3bd55');
-  assert.equal(sord['--signal-stripe'], 'linear-gradient(to right, #252827 0 28%, #d2ad38 28% 100%)');
+  assert.equal(sord['--signal-stripe'], 'linear-gradient(to right, transparent 0 88%, #252827 88% 94%, #d2ad38 94% 100%)');
   assert.equal(sony['--case-top'], '#1d2027');
   assert.equal(sony['--special-key'], '#d95537');
   assert.equal(sony['--screen'], '#101b36');
@@ -251,9 +253,9 @@ test('PET active navigation key uses the red key color with readable white text'
   assert.ok(contrast(pet['--special-key-ink'], pet['--special-key-deep']) >= 4.5);
 });
 
-test('CoCo 2 vent grille stays as subtle as the Dragon 32 light case', () => {
-  assert.equal(themes['coco-2']['--vent-dark'], themes['dragon-32']['--vent-dark']);
-  assert.equal(themes['coco-2']['--vent-light'], themes['dragon-32']['--vent-light']);
+test('CoCo 2 vent grille uses the gray case palette', () => {
+  assert.equal(themes['coco-2']['--vent-dark'], '#a4a9ac');
+  assert.equal(themes['coco-2']['--vent-light'], '#eef0f1');
 });
 
 test('horizontal-grille themes use horizontal vent slots', () => {
@@ -372,13 +374,27 @@ const contrastMinimums = new Map([
   ['putty --case-muted on --case-bottom', 4.48],
 ]);
 
+const screenTokens = declarations(block(':root :is(.workspace-screen, .project-chat-column, .login-panel, .guest-main, dialog)'));
+
+function screenColor(values, token) {
+  // Resolve the scope's alias first, then resolve any references inherited from :root.
+  const scopedValue = screenTokens[token];
+  const alias = scopedValue?.match(/^var\((--[\w-]+)\)$/);
+  const rootValue = alias ? values[alias[1]] : scopedValue ?? values[token];
+  const reference = rootValue?.match(/^var\((--[\w-]+)\)$/);
+  return reference ? values[reference[1]] : rootValue;
+}
+
 for (const [id, values] of Object.entries(themes)) {
   test(`${id}: text contrast meets its minimum`, () => {
     for (const [fg, bg] of pairs) {
-      const ratio = contrast(values[fg], values[bg]);
+      const ratio = contrast(screenColor(values, fg), screenColor(values, bg));
       const minimum = contrastMinimums.get(`${id} ${fg} on ${bg}`) ?? 4.5;
       assert.ok(ratio >= minimum, `${id} ${fg} on ${bg} is ${ratio.toFixed(2)}:1`);
     }
+    const caseAccentRatio = contrast(values['--accent-ink'], values['--accent']);
+    const minimum = contrastMinimums.get(`${id} --accent-ink on --accent`) ?? 4.5;
+    assert.ok(caseAccentRatio >= minimum, `${id} case accent text contrast is ${caseAccentRatio.toFixed(2)}:1`);
   });
 }
 

@@ -343,12 +343,12 @@
   },
   "styles": {
     "app.css": {
-      "file": "app-ced41f9b09d0.css",
-      "sha256": "ced41f9b09d0c3b8ac32fb2f55ff1f95f9dd1cd174ee4c4227b749c30fd8d6ef"
+      "file": "app-7123615842a5.css",
+      "sha256": "7123615842a5777d35a97523f77e0c2120aa27416715711359f4030730a6ea80"
     },
     "tokens.css": {
-      "file": "tokens-ed026ff3d58f.css",
-      "sha256": "ed026ff3d58f554dc3d248bd02393d84b0bccf40cb62e033261d038a6f55aae9"
+      "file": "tokens-9cb7a67c0c45.css",
+      "sha256": "9cb7a67c0c4531ccd9161772a6a98371850e903086aa8fac642981ca023542ea"
     }
   }
 }
